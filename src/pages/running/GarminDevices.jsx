@@ -1,23 +1,24 @@
-// src/pages/running/GarminDevices.jsx — "Devices" card for /running.
+// src/pages/running/GarminDevices.jsx — the /running/devices tab (default export).
+// Uses RunningLayout's outlet context: prefs.unit for distances, refresh() after a sync or import.
 // Driven entirely by GET /api/garmin/status capabilities, so the business provider can be
 // switched on later with no UI rewrite:
 //   connectMethod 'api_key'  → paste-a-key form (Personal API)
 //   connectMethod 'redirect' → "Connect with Garmin" (OAuth, business)
 //   capabilities.pull        → "Sync now"
-// Also holds the FIT/GPX/TCX/zip drop zone, which every member can use (no Garmin account needed).
+// Also holds the FIT/GPX/TCX/zip importer (GarminImport.jsx), which every member can use.
 //
 // Security: the API key lives only in this component's state until it is POSTed, the field is
 // cleared right after, and it is never put in localStorage. All server text renders as React text.
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  Watch, RefreshCw, Upload, Link2, Unlink, KeyRound, AlertCircle, CheckCircle2, ChevronDown, ExternalLink, Loader2,
+  Watch, RefreshCw, Link2, Unlink, KeyRound, AlertCircle, CheckCircle2, ChevronDown, ExternalLink, Loader2, Upload,
 } from 'lucide-react';
 import authFetch from '../../utils/authFetch';
+import GarminImport from './GarminImport';
 
 const api = import.meta.env.VITE_API_URL;
-const MAX_UPLOAD = 10 * 1024 * 1024;
-const ACCEPT = '.fit,.gpx,.tcx,.zip';
 
 async function readJson(res) {
   try { return await res.json(); } catch { return {}; }
@@ -113,7 +114,7 @@ function ApiKeyForm({ onConnected }) {
 }
 
 // ── One provider row ──────────────────────────────────────────────────────────
-function ProviderRow({ p, onChange }) {
+function ProviderRow({ p, onChange, onSynced }) {
   const { t, i18n } = useTranslation();
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState(null);
@@ -131,7 +132,10 @@ function ProviderRow({ p, onChange }) {
       const body = await readJson(res);
       const r = body.results?.[0];
       if (!res.ok || r?.error) setMsg({ kind: 'error', text: r?.message || body.error || t('running.garmin.syncFailed', 'Sync failed.') });
-      else setMsg({ kind: 'ok', text: t('running.garmin.synced', 'Synced: {{n}} new runs.', { n: r?.inserted ?? 0 }) });
+      else {
+        setMsg({ kind: 'ok', text: t('running.garmin.synced', 'Synced: {{n}} new runs.', { n: r?.inserted ?? 0 }) });
+        if (r?.inserted) onSynced();
+      }
     } catch {
       setMsg({ kind: 'error', text: t('running.garmin.network', 'Network error. Please try again.') });
     } finally {
@@ -155,7 +159,7 @@ function ProviderRow({ p, onChange }) {
   async function oauth() {
     setBusy('oauth'); setMsg(null);
     try {
-      const res = await authFetch(`${api}/garmin/business/authorize`);
+      const res = await authFetch(`${api}/garmin/business/authorize`, { method: 'POST' });
       const body = await readJson(res);
       // Only ever navigate to Garmin's own sign-in page over https.
       const url = typeof body.url === 'string' ? new URL(body.url) : null;
@@ -219,70 +223,11 @@ function ProviderRow({ p, onChange }) {
   );
 }
 
-// ── File / zip drop zone (all members) ────────────────────────────────────────
-export function GarminImport({ onImported }) {
+// ── The tab page ─────────────────────────────────────────────────────────────
+export default function GarminDevices() {
   const { t } = useTranslation();
-  const input = useRef(null);
-  const [drag, setDrag] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState(null);
-
-  async function send(file) {
-    if (!file) return;
-    setMsg(null);
-    const ext = (file.name.match(/\.[^.]+$/)?.[0] || '').toLowerCase();
-    if (!ACCEPT.split(',').includes(ext)) {
-      setMsg({ kind: 'error', text: t('running.garmin.badType', 'Upload a .fit, .gpx, .tcx or .zip file.') }); return;
-    }
-    if (file.size > MAX_UPLOAD) {
-      setMsg({ kind: 'error', text: t('running.garmin.tooBig', 'Files must be 10 MB or smaller.') }); return;
-    }
-    const fd = new FormData();
-    fd.append('file', file);
-    setBusy(true);
-    try {
-      const res = await authFetch(`${api}/running/import`, { method: 'POST', body: fd });
-      const body = await readJson(res);
-      if (!res.ok) { setMsg({ kind: 'error', text: body.error || t('running.garmin.importFailed', 'Import failed.') }); return; }
-      setMsg({
-        kind: 'ok',
-        text: t('running.garmin.imported', 'Imported {{inserted}} runs ({{duplicates}} already here, {{skipped}} not runs).', {
-          inserted: body.inserted ?? 0, duplicates: body.duplicates ?? 0, skipped: body.skipped ?? 0,
-        }),
-      });
-      onImported?.(body);
-    } catch {
-      setMsg({ kind: 'error', text: t('running.garmin.network', 'Network error. Please try again.') });
-    } finally {
-      setBusy(false);
-      if (input.current) input.current.value = '';
-    }
-  }
-
-  return (
-    <div className="space-y-3">
-      <div
-        role="button" tabIndex={0}
-        onClick={() => !busy && input.current?.click()}
-        onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && !busy) { e.preventDefault(); input.current?.click(); } }}
-        onDragOver={e => { e.preventDefault(); setDrag(true); }}
-        onDragLeave={() => setDrag(false)}
-        onDrop={e => { e.preventDefault(); setDrag(false); if (!busy) send(e.dataTransfer.files?.[0]); }}
-        className={`flex flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed px-6 py-8 text-center cursor-pointer transition-colors ${drag ? 'border-brand-500 bg-brand-500/5' : 'border-ink-200 hover:border-brand-500'}`}
-      >
-        {busy ? <Loader2 className="w-6 h-6 animate-spin text-brand-500" aria-hidden="true" /> : <Upload className="w-6 h-6 text-brand-500" aria-hidden="true" />}
-        <p className="font-medium text-ink-800">{t('running.garmin.dropTitle', 'Drop a .FIT, .GPX, .TCX or Garmin export .zip')}</p>
-        <p className="text-sm text-ink-500">{t('running.garmin.dropHint', 'From Garmin Connect, or copied off your watch (GARMIN/Activity). Max 10 MB.')}</p>
-        <input ref={input} type="file" accept={ACCEPT} className="hidden" onChange={e => send(e.target.files?.[0])} />
-      </div>
-      {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
-    </div>
-  );
-}
-
-// ── The card ─────────────────────────────────────────────────────────────────
-export default function GarminDevices({ onImported }) {
-  const { t } = useTranslation();
+  const { prefs, refresh } = useOutletContext() || {};
+  const unit = prefs?.unit === 'mi' ? 'mi' : 'km';
   const [providers, setProviders] = useState(null);
   const [error, setError] = useState('');
 
@@ -299,18 +244,29 @@ export default function GarminDevices({ onImported }) {
 
   useEffect(() => { load(); }, [load]);
 
+  const statsChanged = useCallback(() => { refresh?.(); }, [refresh]);
+
   return (
-    <section className="bg-surface rounded-3xl shadow-card p-6 space-y-5">
-      <h2 className="flex items-center gap-2 font-display text-xl font-bold text-ink-900">
-        <Watch className="w-5 h-5 text-brand-500" aria-hidden="true" />
-        {t('running.garmin.devices', 'Devices')}
-      </h2>
+    <div className="space-y-6">
+      {(providers === null || providers.length > 0 || error) && (
+        <section className="bg-surface rounded-3xl shadow-card p-6 space-y-5">
+          <h2 className="flex items-center gap-2 font-display text-xl font-bold text-ink-900">
+            <Watch className="w-5 h-5 text-brand-500" aria-hidden="true" />
+            {t('running.garmin.devices', 'Devices')}
+          </h2>
+          {error && <Notice kind="error">{error}</Notice>}
+          {providers === null && <Loader2 className="w-5 h-5 animate-spin text-ink-400" aria-label={t('running.garmin.loading', 'Loading')} />}
+          {providers?.map(p => <ProviderRow key={p.kind} p={p} onChange={load} onSynced={statsChanged} />)}
+        </section>
+      )}
 
-      {error && <Notice kind="error">{error}</Notice>}
-      {providers === null && <Loader2 className="w-5 h-5 animate-spin text-ink-400" aria-label={t('running.garmin.loading', 'Loading')} />}
-      {providers?.map(p => <ProviderRow key={p.kind} p={p} onChange={load} />)}
-
-      <GarminImport onImported={onImported} />
-    </section>
+      <section className="bg-surface rounded-3xl shadow-card p-6 space-y-5">
+        <h2 className="flex items-center gap-2 font-display text-xl font-bold text-ink-900">
+          <Upload className="w-5 h-5 text-brand-500" aria-hidden="true" />
+          {t('running.garmin.importTitle', 'Import activities')}
+        </h2>
+        <GarminImport unit={unit} onImported={statsChanged} />
+      </section>
+    </div>
   );
 }
