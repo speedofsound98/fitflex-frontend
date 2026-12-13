@@ -94,3 +94,42 @@ describe('weekLabel', () => {
     expect(weekLabel('2026-12-07', 'he-IL')).not.toBe('Dec 7')
   })
 })
+
+describe('round 2: parseClock edge cases', () => {
+  it('"90" means 90 minutes, not 90 seconds', () => {
+    expect(parseClock('90')).toBe(5400)
+    expect(parseClock('0')).toBe(0)
+  })
+  it('h:mm:ss with an hour', () => {
+    expect(parseClock('1:05:00')).toBe(3900)
+    expect(parseClock('01:05:00')).toBe(3900)
+    expect(parseClock('10:00:00')).toBe(36000)
+  })
+  it('rejects 60 in the minutes or seconds field, letters and signs', () => {
+    for (const bad of ['1:60', '1:60:00', '1:00:60', 'abc', '1:ab', '+5', '5:', ':30', '1::30', '1 : 30', '١:٣٠']) {
+      expect(parseClock(bad), bad).toBeNaN()
+    }
+  })
+  it('still accepts 59 in every field', () => {
+    expect(parseClock('59:59')).toBe(3599)
+    expect(parseClock('1:59:59')).toBe(7199)
+  })
+})
+
+describe('round 2: formatPace rounding and km↔mi', () => {
+  it('rounds :59.5 and up to the next minute, never shows :60', () => {
+    expect(formatPace(299.5, 1000)).toBe('5:00 /km')
+    expect(formatPace(299.4, 1000)).toBe('4:59 /km')
+    expect(formatPace(59.6 + 60 * 9, 1000)).toBe('10:00 /km')
+    for (let s = 240; s < 600; s += 0.1) expect(formatPace(s, 1000)).not.toMatch(/:60 /)
+  })
+  it('converts km and miles both ways', () => {
+    expect(toUnit(10 * 1609.344, 'mi')).toBeCloseTo(10, 10)
+    expect(toUnit(10000, 'mi')).toBeCloseTo(6.2137, 4)
+    expect(formatDistance(42195)).toBe('42.2 km') // 42.195 → 2 decimals, float rounds to 42.2
+    expect(formatDistance(42195, 'mi')).toBe('26.22 mi')
+    // the same pace in the two units: 5:00 /km ≈ 8:03 /mi
+    expect(formatPace(3000, 10000)).toBe('5:00 /km')
+    expect(formatPace(3000, 10000, 'mi')).toBe('8:03 /mi')
+  })
+})
