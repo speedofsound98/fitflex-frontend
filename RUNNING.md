@@ -91,6 +91,8 @@ The weekly buckets are built in SQL with `generate_series` + `date_trunc('week',
 - **Smarter routing: suggestions from a start pin** (decided 2026-12-13: Familiar/Explore toggle, Familiar by default; distance only for now)
   - [x] **A. Your running profile + private heatmap** (backend `running-profile.js`): `GET /api/running/profile` (usual distances, per weekday, pace, climbing/km, loop share, recent long runs) and `GET /api/running/heat` (~28 m cells with how many of your runs crossed each, near a point). Own data only, never shown to others; rebuilt lazily when runs change
   - [x] **B. Suggest a route** (`utils/routeSuggest.js`, `RouteSuggestPanel`): start pin + distance + Familiar/Explore → ~10 candidate loops / out-and-backs snapped by Valhalla (one request each, 2 at a time), the ones off by > 8% retried rescaled, scored on distance error, self-overlap, familiarity and your loop habit → top 3 distinct with reasons (% known/new, +m, est. time) → "Use this route" loads it into the builder
+  - [x] **Avoid closed areas:** suggestions keep out of campuses, schools, kindergartens, hospitals, prisons, military and private areas (OpenStreetMap often draws them open: Givat Ram has no access tag). Loop stops are nudged out, crossing routes re-routed around them (Valhalla `exclude_polygons`, public limit 100 vertices / 10 km), the rest sink and show "Passes through …". Not areas your start is in or that you've run through. Toggle on by default. Data: prebuilt tiles for Israel in `public/closed-areas/il` (≈ 8,200 areas, 2.4 MB, 0.1° tiles loaded on demand), else Overpass from the browser. **Refresh every 1–2 months:** `scripts/closed-areas/build.sh --download` (needs `brew install osmium-tool`; extract kept in `~/Projects/osm-data`, not in git). Data © OpenStreetMap contributors, ODbL
+  - [ ] **"Can't pass here" spots** (backend: agent A4, `running-avoid.js`; frontend done): mark a spot on the map, your suggestions avoid it
   - [ ] **C.** Green / flat / lit styles (Valhalla costing options + edge attributes), heatmap overlay on the builder map
   - [ ] **D.** "What to run today" distance on the dashboard card (weekly goal left, recent long runs, ≤ 10% long-run jumps)
   - [ ] **E.** Learn from what you pick and run (adjust scoring weights); optional fountains/toilets from OpenStreetMap
@@ -100,3 +102,41 @@ The weekly buckets are built in SQL with `generate_series` + `date_trunc('week',
 
 ## Out of scope for now
 Social features (kudos, segments, leaderboards), live GPS recording.
+
+## Roadmap: more sports and a community heatmap (decided 2026-12-13)
+Order: 1 → 2 → 3 → 4. **Running stays exactly as it is, as its own tab.** Every other sport goes under one collapsible **Sports** tab in the menu, which expands to Skiing, Cycling, Swimming, …; each sport has its own page there. Nothing is renamed and Running isn't merged in (decided 2026-12-13).
+
+### 1. Foundation: every sport, not just runs
+- Stop dropping non-running activities at import; store `sport` + `sub_sport` on every activity.
+- Running keeps showing runs only. The Sports tab lists only sports you actually have activities for (plus Skiing once it's built); each opens its own page with its own stats.
+- Then re-import the Garmin export: it already holds the ski days, rides and swims (dedupe prevents copies).
+
+### 2. Skiing (top priority): resort + off-piste in and around the resort ("sidecountry")
+- Descents vs lifts from the watch's per-run laps (Garmin resort skiing); map with descents coloured by speed, lifts grey.
+- Each descent matched to OpenStreetMap pistes (`piste:type=downhill`, `piste:difficulty`, `aerialway=*`): the slope's name and difficulty, or **off-piste**.
+- Day stats: runs, vertical, top speed, time on lifts vs skiing, off-piste runs and vertical. Season stats: days, vertical, best day, off-piste share.
+- Later: suggest marked slopes you haven't skied, at your usual difficulty.
+- **Never** suggest off-piste or touring lines (avalanche safety can't be judged from map data): off-piste is recorded and reviewed only.
+- Cross-country (nordic) can reuse the running engine on `piste:type=nordic` trails if wanted.
+
+### 3. Triathlon
+- Bike: power, cadence, speed pages; route builder + suggestions get a cycling mode (Valhalla `bicycle` costing: road / gravel / mountain).
+- Swim: pool (lengths, pace /100 m, strokes, SWOLF) and open water (GPS map).
+- Multisport FIT files → one race with swim, T1, bike, T2, run inside.
+- Weekly view across sports (hours, distance per sport), combined training load later.
+
+### 4. Community heatmap (what Strava's global heatmap does), per sport
+1. Separate opt-in, off by default, independent of profile visibility (a private profile can still contribute anonymously).
+2. Privacy zones per member (home, work; 200 m–1 km): nothing inside is ever shared, on the community map or a public profile.
+3. Random trim of 200–500 m from each activity's start and end (a fixed cut points at the home).
+4. A cell shows only with ≥ 5 different people on ≥ 10 different days.
+5. Levels (low / medium / high / very high, relative to the area), never counts.
+6. Rebuilt weekly from activities ≥ 7 days old, so a change can't be tied to one activity.
+7. Never shown in sensitive areas (OpenStreetMap military, prisons, …): Strava's 2018 lesson.
+8. Old data fades over 12–24 months; one map per sport.
+9. Input cleaned: driving speeds and GPS glitches dropped.
+10. Activities synced through Garmin's API stay out unless Garmin's terms allow it; imported files are fine with consent.
+11. Opt-out or account deletion removes the member's data at the next rebuild.
+12. Areas with too few contributors stay hidden; suggestions there fall back to your own heatmap.
+- Uses: a "Popular" style in suggestions and a map layer.
+- Before many members: our own Valhalla server (the public one has fair-use limits).

@@ -3,9 +3,10 @@
 // own running (utils/routeSuggest). The page draws the previews on its map and takes the chosen one.
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Sparkles, LocateFixed, Loader2, Mountain, X } from 'lucide-react';
+import { Sparkles, LocateFixed, Loader2, Mountain, X, Ban, TriangleAlert } from 'lucide-react';
 import authFetch from '../../utils/authFetch';
-import { suggestRoutes } from '../../utils/routeSuggest';
+import { suggestRoutes, heatIndex } from '../../utils/routeSuggest';
+import { closedAreasNear, areasToAvoid, spotArea } from '../../utils/closedAreas';
 import { routeVia, heightProfile } from '../../utils/valhalla';
 import { elevationGain } from '../../utils/routeModel';
 import { smooth } from '../../utils/runStreams';
@@ -14,7 +15,12 @@ import { formatDistance, formatDuration, M_PER_MI } from '../../utils/runFormat'
 const api = import.meta.env.VITE_API_URL;
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return 'UTC'; } };
 
-export default function RouteSuggestPanel({ start, onStart, unit, onResults, active, onActive, onUse, onClose }) {
+const AVOID_KEY = 'fitflex.avoidClosed';
+const readAvoid = () => { try { return localStorage.getItem(AVOID_KEY) !== 'off'; } catch { return true; } };
+
+// markMode / onMarkMode / markPoint: "Can't pass here" — the page sends the next map click as markPoint.
+// onAreas: the areas being avoided, for the map to shade.
+export default function RouteSuggestPanel({ start, onStart, unit, onResults, active, onActive, onUse, onClose, markMode = false, onMarkMode, markPoint, onAreas }) {
   const { t } = useTranslation();
   const perUnit = unit === 'mi' ? M_PER_MI : 1000;
   const [profile, setProfile] = useState(null);
@@ -24,6 +30,11 @@ export default function RouteSuggestPanel({ start, onStart, unit, onResults, act
   const [results, setResults] = useState(null);
   const [gains, setGains] = useState({});
   const [error, setError] = useState('');
+  const [avoidOn, setAvoidOn] = useState(readAvoid);
+  const [areasNote, setAreasNote] = useState('');   // why closed areas weren't checked, if they weren't
+  const [spots, setSpots] = useState([]);            // your "can't pass here" spots near the start
+  const [spotsOk, setSpotsOk] = useState(true);      // false when the server doesn't have the feature yet
+  const [spotMsg, setSpotMsg] = useState('');
   const ctrl = useRef(null);
 
   // Your habits: default distance, pace for the time estimate, how often you run loops.
@@ -59,8 +70,28 @@ export default function RouteSuggestPanel({ start, onStart, unit, onResults, act
         const res = await authFetch(`${api}/running/heat?lat=${start[0]}&lng=${start[1]}&radius_m=${radius}`, { signal: c.signal });
         if (res.ok) heat = await res.json();
       }
+      const radius = Math.min(15000, Math.round(target * 0.6));
+      // Your own "can't pass here" spots always count; campuses etc. when the toggle is on.
+      let mySpots = spots;
+      if (spotsOk) {
+        try {
+          const res = await authFetch(`${api}/running/avoid?lat=${start[0]}&lng=${start[1]}&radius_m=${radius}`, { signal: c.signal });
+          if (res.status === 404) setSpotsOk(false);
+          else if (res.ok) { mySpots = (await res.json()).spots || []; setSpots(mySpots); }
+        } catch { if (c.signal.aborted) return; }
+      }
+      let areas = [];
+      setAreasNote('');
+      if (avoidOn) {
+        try { areas = (await closedAreasNear(start, radius, { signal: c.signal })).areas; } catch {
+          if (c.signal.aborted) return;
+          setAreasNote(t('running.suggest.areasUnavailable'));
+        }
+      }
+      const avoid = areasToAvoid([...areas, ...mySpots.map(spotArea)], { start, heat: heatIndex(heat) });
+      onAreas?.(avoid);
       const found = await suggestRoutes({
-        start, target, mode, heat, loopShare: profile?.loop_share ?? null, route: routeVia, signal: c.signal,
+        start, target, mode, heat, avoid, loopShare: profile?.loop_share ?? null, route: routeVia, signal: c.signal,
         onProgress: (done, total) => setBusy({ done, total }),
       });
       if (c.signal.aborted) return;
@@ -82,7 +113,39 @@ export default function RouteSuggestPanel({ start, onStart, unit, onResults, act
     }
   };
 
-  const cancel = () => { ctrl.current?.abort(); setBusy(null); onResults([]); onClose(); };
+  const cancel = () => { ctrl.current?.abort(); setBusy(null); onResults([]); onAreas?.([]); onMarkMode?.(false); onClose(); };
+  const toggleAvoid = () => setAvoidOn(v => { try { localStorage.setItem(AVOID_KEY, v ? 'off' : 'on'); } catch { /* private mode */ } return !v; });
+
+  // A map click in "Can't pass here" mode → save the spot.
+  useEffect(() => {
+    if (!markPoint) return;
+    let live = true;
+    (async () => {
+      setSpotMsg('');
+      try {
+        const res = await authFetch(`${api}/running/avoid`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lat: markPoint[0], lng: markPoint[1] }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!live) return;
+        if (res.status === 404) { setSpotsOk(false); return; }
+        if (!res.ok) throw new Error(data.error);
+        setSpots(s => (s.some(x => x.id === data.spot.id) ? s : [...s, data.spot]));
+        setSpotMsg(t('running.suggest.marked'));
+      } catch (e) {
+        if (live) setSpotMsg(e.message || t('running.saveFailed'));
+      } finally {
+        if (live) onMarkMode?.(false);
+      }
+    })();
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per new point
+  }, [markPoint]);
+
+  const removeSpot = async (id) => {
+    const res = await authFetch(`${api}/running/avoid/${id}`, { method: 'DELETE' });
+    if (res.ok || res.status === 404) setSpots(s => s.filter(x => x.id !== id));
+  };
   const locate = () => navigator.geolocation?.getCurrentPosition(
     (p) => onStart([Math.round(p.coords.latitude * 1e6) / 1e6, Math.round(p.coords.longitude * 1e6) / 1e6]),
     () => setError(t('running.routes.locateFailed')), { timeout: 8000 });
@@ -126,6 +189,10 @@ export default function RouteSuggestPanel({ start, onStart, unit, onResults, act
         </div>
       </div>
       {profile && !profile.runs_with_gps && <p className="text-xs text-ink-500">{t('running.suggest.noHistory')}</p>}
+      <label className="flex items-start gap-2.5 text-sm text-ink-700 cursor-pointer">
+        <input type="checkbox" checked={avoidOn} onChange={toggleAvoid} className="mt-0.5 h-4 w-4 accent-brand-500" />
+        <span>{t('running.suggest.avoidClosed')}<span className="block text-xs text-ink-500">{t('running.suggest.avoidClosedHint')}</span></span>
+      </label>
 
       <button type="button" onClick={suggest} disabled={!start || !validTarget || !!busy}
         className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-brand-500 text-white py-2.5 text-sm font-semibold shadow-pill hover:bg-brand-600 disabled:opacity-50">
@@ -160,6 +227,12 @@ export default function RouteSuggestPanel({ start, onStart, unit, onResults, act
                     {gains[i] != null && <span className="inline-flex items-center gap-1"><Mountain className="w-3 h-3" aria-hidden="true" />+{gains[i]} m</span>}
                     {pace && <span>≈ {formatDuration(pace * r.distance / 1000)}</span>}
                   </div>
+                  {r.closedM > 30 && (
+                    <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-amber-700">
+                      <TriangleAlert className="w-3.5 h-3.5" aria-hidden="true" />
+                      {t('running.suggest.passesThrough', { place: r.crossed?.[0]?.name || t(`running.suggest.kind.${r.crossed?.[0]?.kind || 'private'}`) })}
+                    </p>
+                  )}
                 </button>
               </li>
             );
@@ -171,6 +244,39 @@ export default function RouteSuggestPanel({ start, onStart, unit, onResults, act
           className="w-full rounded-full bg-ink-900 text-surface py-2.5 text-sm font-semibold hover:bg-ink-800">
           {t('running.suggest.use')}
         </button>
+      )}
+      {areasNote && <p className="text-xs text-amber-700 bg-amber-50 rounded-xl p-2.5">{areasNote}</p>}
+
+      {spotsOk && (results || spots.length > 0) && (
+        <div className="space-y-2 border-t border-ink-100 pt-3">
+          {markMode ? (
+            <div className="flex items-center justify-between gap-2 rounded-2xl bg-red-50 p-3 text-sm text-red-800">
+              <span>{t('running.suggest.markHint')}</span>
+              <button type="button" onClick={() => onMarkMode?.(false)} className="shrink-0 text-xs font-semibold underline">{t('running.suggest.cancel')}</button>
+            </div>
+          ) : (
+            <button type="button" onClick={() => { setSpotMsg(''); onMarkMode?.(true); }}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-ink-200 py-2 text-sm font-semibold text-ink-700 hover:bg-ink-50">
+              <Ban className="w-4 h-4" aria-hidden="true" /> {t('running.suggest.cantPass')}
+            </button>
+          )}
+          {spotMsg && <p role="status" className="text-xs text-ink-600">{spotMsg}</p>}
+          {spots.length > 0 && (
+            <details className="text-xs text-ink-600">
+              <summary className="cursor-pointer select-none">{t('running.suggest.yourSpots', { count: spots.length })}</summary>
+              <ul className="mt-1.5 space-y-1">
+                {spots.map((sp, i) => (
+                  <li key={sp.id} className="flex items-center justify-between gap-2">
+                    <span className="truncate">{sp.note || t('running.suggest.spotN', { n: i + 1 })}</span>
+                    <button type="button" onClick={() => removeSpot(sp.id)} className="text-ink-400 hover:text-red-600" aria-label={t('running.suggest.removeSpot')}>
+                      <X className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
       )}
     </section>
   );

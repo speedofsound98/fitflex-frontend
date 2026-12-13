@@ -60,13 +60,15 @@ export async function routeLeg(a, b, { signal } = {}) {
 }
 
 // One request through several stops (a suggested loop): the walking path of each leg, ends pinned
-// to the stops. Optional pedestrian costing options (e.g. { use_hills: 0.2 }).
-export async function routeVia(stops, { signal, costingOptions } = {}) {
+// to the stops. Optional pedestrian costing options (e.g. { use_hills: 0.2 }) and areas to go around
+// (`exclude`: rings of [lon, lat]; the public server allows ≤ 100 vertices / 10 km of outline in all).
+export async function routeVia(stops, { signal, costingOptions, exclude } = {}) {
   if (!Array.isArray(stops) || stops.length < 2 || stops.length > 20 || !stops.every(ok)) throw new Error('valhalla: bad stops');
   const data = await post('/route', {
     locations: stops.map(([lat, lon]) => ({ lat, lon })),
     costing: 'pedestrian',
     ...(costingOptions ? { costing_options: { pedestrian: costingOptions } } : {}),
+    ...(exclude?.length ? { exclude_polygons: exclude } : {}),
     directions_type: 'none',
   }, signal);
   const legs = data?.trip?.legs;
