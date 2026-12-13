@@ -94,11 +94,11 @@ The weekly buckets are built in SQL with `generate_series` + `date_trunc('week',
 Social features (kudos, segments, leaderboards), live GPS recording.
 
 ## Roadmap: more sports and a community heatmap (decided 2026-12-13)
-Order: 1 → 2 → 3 → 4. The section becomes **Activities** (sport filter; `/running/*` links keep working).
+Order: 1 → 2 → 3 → 4. **Running stays exactly as it is.** Each new sport gets its own page and tab (e.g. Skiing, Cycling, Swimming); nothing is renamed or merged into a combined section (decided 2026-12-13).
 
 ### 1. Foundation: every sport, not just runs
 - Stop dropping non-running activities at import; store `sport` + `sub_sport` on every activity.
-- Stats, goals and lists per sport; Activities tab with a sport filter.
+- Running keeps showing runs only. Each new sport has its own page and tab with its own stats.
 - Then re-import the Garmin export: it already holds the ski days, rides and swims (dedupe prevents copies).
 
 ### 2. Skiing (top priority): resort + off-piste in and around the resort ("sidecountry")
