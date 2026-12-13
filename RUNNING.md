@@ -1,0 +1,92 @@
+# Running — plan & spec
+
+Living doc for the `/running` feature: a Strava-style route builder plus progress
+tracking (mainly **weekly mileage**) inside FitFlex. It is for members only (role `user`), like `/nutrition`.
+Update the checklist as pieces ship.
+
+Visual language: the layout follows Strava's (map-first route builder, a weekly-mileage bar
+chart, an activity feed), but it is styled with FitFlex's own tokens from `src/index.css`: `brand-500` orange,
+`ink-*`, `rounded-3xl` cards, Archivo headings, lucide icons. It uses no Strava branding or assets.
+
+## Decisions
+
+| Topic | Choice | Why |
+|-------|--------|-----|
+| Map | **Leaflet + react-leaflet**, OpenStreetMap tiles | Free with no API key, light, and well known |
+| Snap-to-path routing | **Valhalla** public server (`valhalla1.openstreetmap.de`), `pedestrian` costing | No key needed, and it routes on foot paths. The OSRM demo server only does car routing |
+| Fallback | Straight-line segments (toggle "Snap to paths" off) | Works offline or when Valhalla is rate-limited |
+| Elevation | From Valhalla `/height`, taken from the route shape (phase 3b) | Same provider, no key |
+| Units | km by default, with a km/mi toggle stored per user | Weekly mileage in either unit |
+| Week start | Monday | Same as Strava |
+| Charts | Hand-written SVG (no chart library) | Matches the existing dashboard mini-charts and keeps the bundle small |
+| Storage | 2 new tables, created at startup the same way the nutrition tables are | Follows the existing migration pattern in `server.js` |
+
+## Data model
+
+```sql
+run_routes (id, user_id → users, name, waypoints JSONB [[lat,lng],…],
+            geometry JSONB [[lat,lng],…]  -- full snapped polyline,
+            distance_m INT, elevation_gain_m INT NULL, snap BOOL,
+            created_at, updated_at)
+
+run_activities (id, user_id → users, route_id → run_routes NULL ON DELETE SET NULL,
+                title, started_at TIMESTAMPTZ, distance_m INT, duration_s INT,
+                elevation_gain_m INT NULL, notes TEXT NULL,
+                source TEXT CHECK (source IN ('manual','gpx','route')),
+                geometry JSONB NULL, created_at)
+```
+
+Pace is computed from the data (`duration_s / distance_m`) and never stored.
+
+## API (all `requireAuth` + role `user` + owner-scoped)
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| GET | `/api/running/routes` | My saved routes (geometry is left out of the list) |
+| GET | `/api/running/routes/:id` | One route with its geometry |
+| POST | `/api/running/routes` | Save a route |
+| PATCH | `/api/running/routes/:id` | Rename or re-save a route |
+| DELETE | `/api/running/routes/:id` | Delete a route |
+| GET | `/api/running/activities?limit=&before=` | Activity feed, newest first |
+| POST | `/api/running/activities` | Log a run (manual or from a route) |
+| PATCH / DELETE | `/api/running/activities/:id` | Edit or delete a run |
+| GET | `/api/running/stats?weeks=12&tz=Asia/Jerusalem` | Weekly totals (distance, time, runs, elevation), this week, this month, year-to-date, longest run |
+
+The weekly buckets are built in SQL with `generate_series` + `date_trunc('week', started_at AT TIME ZONE $tz)`, so empty weeks come back as zeros.
+
+## Frontend
+
+```
+/running                 → RunningLayout (pill tabs, same pattern as the /dashboard layout)
+  index  → Progress      weekly-mileage chart, this-week card, totals, recent runs
+  routes → RouteList     saved routes as cards (polyline thumbnail, distance)
+  routes/new, routes/:id → RouteBuilder  full-screen map + side panel
+  log    → LogRun        form (it can pre-fill from a route)
+```
+
+### Route builder (copying Strava's)
+- Click the map to add a waypoint; the route snaps to paths between waypoints
+- Side panel: distance (live), elevation gain, waypoint count, est. time at my average pace
+- Tools: **Undo**, **Clear**, **Out & back** (mirror the route), **Loop back to start**, snap toggle
+- Drag a waypoint to move it; click a waypoint to delete it
+- Save (name), then "Log a run on this route"
+- Locate me (browser geolocation) to center the map on first open
+
+### Progress (weekly mileage is the hero)
+- **Weekly bars**, last 12 weeks; the current week highlighted in brand orange; hover shows km, time and runs
+- **This week** card: distance, time, elevation, runs, plus a day strip Mon to Sun (dots sized by distance, as in Strava)
+- Optional weekly goal (km) with a progress ring
+- Totals: this month, year to date, all time, longest run, best avg pace
+- Recent activities feed: title, date, distance · pace · time, and a route thumbnail if it has one
+
+## Phases
+
+- [x] **Phase 1 (backend):** `running.js` (tables, routes/activities CRUD, keyset pagination, prefs, weekly stats); 12 tests in `test/running.test.js`. *Built on branch `feat/running`, not yet committed*
+- [ ] **Phase 2 (progress UI):** `/running` layout, Progress tab with the weekly chart + this-week card, Log Run form, NavBar link, i18n (en + he)
+- [ ] **Phase 3 (route builder):** Leaflet map, waypoints, Valhalla snapping, undo/clear/out-and-back/loop, save/load, route list with thumbnails
+- [ ] **Phase 3b:** elevation profile under the map
+- [ ] **Phase 5 (Garmin, agent A2):** Personal API pull (activities + .FIT + health), FIT/GPX/TCX/zip import, route export as GPX for the watch. See `../RUNNING_AGENTS.md`
+- [ ] **Phase 6 (hardening, agent A3):** security, edge-case tests, lint and Semgrep rules, frontend Vitest. See `../RUNNING_AGENTS.md`
+
+## Out of scope for now
+Social features (kudos, segments, leaderboards), live GPS recording, heart rate.
