@@ -3,6 +3,9 @@
 // GET /api/running/heat) and the target distance. Pure apart from the injected `route` function,
 // so it's testable without the network.
 import { haversine, pathLength } from './routeModel';
+import { crossings, excludeBudget, nudgeOut } from './closedAreas';
+
+const CLOSED_OK_M = 30; // GPS-level nicks at an area's edge don't count
 
 export const DETOUR = 1.25;           // real paths are ~25% longer than the ideal circle
 const BEARINGS = [0, 45, 90, 135, 180, 225, 270, 315];
@@ -109,27 +112,35 @@ export function scoreCandidate(c, target, mode, loopShare = null) {
   const loops = loopShare ?? 0.7;
   s += 12 * (c.kind === 'loop' ? loops : 1 - loops);
   if (c.familiarity !== null) s += 30 * (mode === 'explore' ? 1 - c.familiarity : c.familiarity);
+  // Through a campus, school, military area or a spot you marked: last resort only.
+  if ((c.closedM || 0) > CLOSED_OK_M) s -= 80 + c.closedM / 20;
   return s;
 }
 
 // The whole thing: route every candidate (≤ 2 at a time), re-try the promising ones that came out
 // too short or long with a rescaled shape, score, and return the best 3 that aren't near-copies.
-export async function suggestRoutes({ start, target, mode = 'familiar', heat = null, loopShare = null, route, signal, onProgress }) {
+// `avoid`: areas to keep out of (closedAreas.areasToAvoid). Stops are nudged out of them; routes that
+// still cross one are re-routed around it; any that can't be fixed sink to the bottom.
+export async function suggestRoutes({ start, target, mode = 'familiar', heat = null, loopShare = null, avoid = [], route, signal, onProgress }) {
   const hi = heatIndex(heat);
   const cell = hi?.cell || { lat: 0.00025, lng: 0.0003 };
   const specs = candidateSpecs(target, { loopShare });
   let done = 0;
   let total = specs.length;
-  const evaluate = async (spec, scale = 1) => {
-    const stops = stopsFor(start, target, spec, scale);
+  const evaluate = async (spec, scale = 1, exclude = null) => {
+    const raw = stopsFor(start, target, spec, scale);
+    const stops = avoid.length ? raw.map((p, i) => (i === 0 || i === raw.length - 1 ? p : nudgeOut(p, avoid))) : raw;
     try {
-      const legs = await route(stops, { signal });
+      const legs = await route(stops, { signal, ...(exclude ? { exclude } : {}) });
       const geometry = legs.flatMap((l, i) => (i ? l.slice(1) : l));
       const cells = cellsAlong(geometry, cell);
       const c = {
         ...spec, scale, stops, legs, geometry, distance: pathLength(geometry), cells: new Set(cells),
         overlap: overlap(cells), familiarity: familiarity(cells, hi),
       };
+      const cross = avoid.length ? crossings(geometry, avoid) : { metres: 0, areas: [] };
+      c.closedM = cross.metres;
+      c.crossed = cross.areas.filter(x => x.m > 10).map(x => ({ kind: x.area.kind, name: x.area.name, m: x.m, area: x.area }));
       c.score = scoreCandidate(c, target, mode, loopShare);
       return c;
     } catch (e) {
@@ -161,6 +172,17 @@ export async function suggestRoutes({ start, target, mode = 'familiar', heat = n
     total += retry.length;
     const again = (await pool(retry, (c) => evaluate(c, c.scale * (target / c.distance)))).filter(Boolean);
     found = [...found, ...again];
+  }
+  // Third try: the 4 best that cross an avoided area, re-routed around what they cross.
+  const crossers = found.filter(c => c.closedM > CLOSED_OK_M)
+    .sort((a, b) => (b.score + 80 + b.closedM / 20) - (a.score + 80 + a.closedM / 20)).slice(0, 4);
+  if (crossers.length) {
+    total += crossers.length;
+    const fixed = (await pool(crossers, (c) => {
+      const exclude = excludeBudget(c.crossed);
+      return exclude.length ? evaluate(c, c.scale, exclude) : Promise.resolve(null);
+    })).filter(Boolean);
+    found = [...found, ...fixed];
   }
   found.sort((a, b) => b.score - a.score);
   const picked = [];
