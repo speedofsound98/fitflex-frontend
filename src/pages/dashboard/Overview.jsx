@@ -6,6 +6,7 @@ import {
   CalendarDays, Dumbbell, Building2, Ticket, Sparkles, ArrowRight, Clock, MapPin,
 } from 'lucide-react';
 import ClassCard from '../../components/ClassCard';
+import DashboardRunningCard from '../../components/running/DashboardRunningCard';
 import { sportIcon } from '../../utils/sport';
 
 export default function Overview() {
@@ -77,6 +78,8 @@ export default function Overview() {
           </div>
         ))}
       </div>
+
+      <DashboardRunningCard />
 
       <div className="grid lg:grid-cols-[1fr_1.4fr] gap-6">
         {/* Next class */}

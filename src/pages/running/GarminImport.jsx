@@ -121,7 +121,7 @@ export default function GarminImport({ unit = 'km', onImported }) {
     if (!files.length || busy) return;
     cancelled.current = false;
     setBusy(true); setError('');
-    const p = { phase: 'reading', total: 0, done: 0, inserted: 0, duplicates: 0, skipped: 0, failed: 0, distance_m: 0 };
+    const p = { phase: 'reading', total: 0, done: 0, inserted: 0, upgraded: 0, duplicates: 0, skipped: 0, failed: 0, distance_m: 0 };
     setProgress({ ...p });
     try {
       const { sources, unreadable } = await planSources(files);
@@ -158,6 +158,7 @@ export default function GarminImport({ unit = 'km', onImported }) {
             if (res.ok) {
               p.inserted += body.inserted || 0;
               p.duplicates += body.duplicates || 0;
+              p.upgraded += body.upgraded || 0;
               p.skipped += body.skipped || 0;
               p.failed += body.failed_files || 0;
               p.distance_m += body.distance_m || 0;
@@ -171,11 +172,11 @@ export default function GarminImport({ unit = 'km', onImported }) {
       }
       p.phase = cancelled.current ? 'stopped' : 'done';
       setProgress({ ...p });
-      if (p.inserted) onImported?.();
+      if (p.inserted || p.upgraded) onImported?.();
     } catch {
       setError(t('running.garmin.network', 'Network error. Please try again.'));
       setProgress((x) => (x ? { ...x, phase: 'stopped' } : x));
-      if (p.inserted) onImported?.();
+      if (p.inserted || p.upgraded) onImported?.();
     } finally {
       setBusy(false);
       if (input.current) input.current.value = '';
@@ -222,8 +223,8 @@ export default function GarminImport({ unit = 'km', onImported }) {
             <div className="h-full bg-brand-500 transition-all" style={{ width: `${pct}%` }} />
           </div>
           <p className="text-sm text-ink-600">
-            {t('running.garmin.progressStats', '{{inserted}} new runs ({{distance}}) · {{duplicates}} already here · {{skipped}} not runs · {{failed}} unreadable', {
-              inserted: progress.inserted, duplicates: progress.duplicates, skipped: progress.skipped,
+            {t('running.garmin.progressStats', '{{inserted}} new runs ({{distance}}) · {{upgraded}} updated with more data · {{duplicates}} already here · {{skipped}} not runs · {{failed}} unreadable', {
+              inserted: progress.inserted, upgraded: progress.upgraded, duplicates: progress.duplicates, skipped: progress.skipped,
               failed: progress.failed, distance: formatDistance(progress.distance_m, unit),
             })}
           </p>

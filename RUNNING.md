@@ -83,10 +83,12 @@ The weekly buckets are built in SQL with `generate_series` + `date_trunc('week',
 
 - [x] **Phase 1 (backend):** `running.js` (tables, routes/activities CRUD, keyset pagination, prefs, weekly stats); 12 tests in `test/running.test.js`. *Built on branch `feat/running`, not yet committed*
 - [x] **Phase 2 (progress UI):** `/running` layout (km/mi toggle), Progress tab (this-week card + goal bar + Mon–Sun strip, 12-week chart with a table view, totals, paginated run feed with thumbnails), Log Run form, NavBar link, en + he. Run titles use the runner's timezone. Checked on desktop, light + dark
-- [ ] **Phase 3 (route builder):** Leaflet map, waypoints, Valhalla snapping, undo/clear/out-and-back/loop, save/load, route list with thumbnails
-- [ ] **Phase 3b:** elevation profile under the map
+- [x] **Phase 3 (route builder):** done. Leaflet map, click/drag/remove waypoints, Valhalla foot-path snapping (from the browser, straight-line fallback), undo/clear/out-and-back/loop/locate, save/load (saved geometry seeds the leg cache), route list with thumbnails, "Log a run on this route", GPX export for the watch
+- [x] **Phase 3b:** elevation gain + profile from Valhalla `/height`, smoothed over ~350 m (raw map heights over-count 3-4×)
+- [x] **Run page + rich Garmin data:** `/running/runs/:id` with map, pace/HR/elevation/cadence/power charts (shared hover), splits, laps, Training Effect and running dynamics. Duplicate imports merge: one run, one row, and the copy with more data wins (`garmin/details.js` dataScore)
+- [x] **Dashboard:** Running tab + compact card (this week vs goal, 8-week bars, last run)
 - [x] **Phase 5 (Garmin, agent A2):** merged. Provider layer (personal real, business stub), encrypted keys, FIT/GPX/TCX import + in-browser export unzip with batch upload, GPX route export, Devices tab, cross-instance sync claim, cookie-free OAuth. *Blocked:* the Personal API endpoint paths (from Garmin's Swagger page) are needed before sync pulls data. See `../RUNNING_AGENTS.md`
 - [x] **Phase 6 (hardening, agent A3):** done. 2 rounds: 10 bugs found and fixed (5 in running.js, 5 in Garmin), backend 171 tests, frontend 54 tests + 6 RouteBuilder placeholders. CI: lint, SQL rule, Semgrep auth rule, secret scan, audit
 
 ## Out of scope for now
-Social features (kudos, segments, leaderboards), live GPS recording, heart rate.
+Social features (kudos, segments, leaderboards), live GPS recording.

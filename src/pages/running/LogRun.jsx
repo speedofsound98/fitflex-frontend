@@ -1,6 +1,6 @@
 // src/pages/running/LogRun.jsx — /running/log: manual run entry (route picker arrives in phase 3)
-import React, { useMemo, useState } from 'react';
-import { useNavigate, useOutletContext } from 'react-router-dom';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle } from 'lucide-react';
 import authFetch from '../../utils/authFetch';
@@ -19,6 +19,25 @@ export default function LogRun() {
   });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  // "Log a run on this route" (from the route builder): ?route=<id> pre-fills the distance.
+  const [params] = useSearchParams();
+  const routeParam = params.get('route');
+  const [route, setRoute] = useState(null);
+  useEffect(() => {
+    if (!routeParam || !/^\d{1,9}$/.test(routeParam)) return undefined;
+    let live = true;
+    (async () => {
+      try {
+        const res = await authFetch(`${api}/running/routes/${routeParam}`);
+        if (!res.ok) return;
+        const { route: r } = await res.json();
+        if (!live || !r) return;
+        setRoute(r);
+        setForm(f => (f.distance ? f : { ...f, distance: (r.distance_m / (unit === 'mi' ? M_PER_MI : 1000)).toFixed(2) }));
+      } catch { /* the form still works without it */ }
+    })();
+    return () => { live = false; };
+  }, [routeParam, unit]);
   const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
 
   const distanceM = Math.round(Number(form.distance) * (unit === 'mi' ? M_PER_MI : 1000));
@@ -47,6 +66,7 @@ export default function LogRun() {
           duration_s: durationS,
           elevation_gain_m: form.elevation === '' ? undefined : Number(form.elevation),
           notes: form.notes.trim() || undefined,
+          route_id: route?.id,
           tz: browserTz(),
         }),
       });
@@ -66,6 +86,12 @@ export default function LogRun() {
   return (
     <form onSubmit={submit} className="bg-surface rounded-3xl shadow-card p-6 sm:p-8 max-w-2xl space-y-5">
       <h2 className="font-display font-bold text-xl text-ink-900">{t('running.logTitle')}</h2>
+      {route && (
+        <p className="inline-flex items-center gap-2 rounded-full bg-brand-50 text-brand-700 text-sm font-semibold px-3.5 py-1.5">
+          {t('running.onRoute', { name: route.name })}
+          <button type="button" onClick={() => setRoute(null)} className="text-brand-500 hover:text-brand-800" aria-label={t('running.routes.unlink')}>×</button>
+        </p>
+      )}
 
       {error && (
         <div className="p-3 rounded-2xl bg-red-100 text-red-700 text-sm flex items-center gap-2">
