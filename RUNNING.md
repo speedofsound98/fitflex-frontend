@@ -100,3 +100,41 @@ The weekly buckets are built in SQL with `generate_series` + `date_trunc('week',
 
 ## Out of scope for now
 Social features (kudos, segments, leaderboards), live GPS recording.
+
+## Roadmap: more sports and a community heatmap (decided 2026-12-13)
+Order: 1 → 2 → 3 → 4. **Running stays exactly as it is.** Each new sport gets its own page and tab (e.g. Skiing, Cycling, Swimming); nothing is renamed or merged into a combined section (decided 2026-12-13).
+
+### 1. Foundation: every sport, not just runs
+- Stop dropping non-running activities at import; store `sport` + `sub_sport` on every activity.
+- Running keeps showing runs only. Each new sport has its own page and tab with its own stats.
+- Then re-import the Garmin export: it already holds the ski days, rides and swims (dedupe prevents copies).
+
+### 2. Skiing (top priority): resort + off-piste in and around the resort ("sidecountry")
+- Descents vs lifts from the watch's per-run laps (Garmin resort skiing); map with descents coloured by speed, lifts grey.
+- Each descent matched to OpenStreetMap pistes (`piste:type=downhill`, `piste:difficulty`, `aerialway=*`): the slope's name and difficulty, or **off-piste**.
+- Day stats: runs, vertical, top speed, time on lifts vs skiing, off-piste runs and vertical. Season stats: days, vertical, best day, off-piste share.
+- Later: suggest marked slopes you haven't skied, at your usual difficulty.
+- **Never** suggest off-piste or touring lines (avalanche safety can't be judged from map data): off-piste is recorded and reviewed only.
+- Cross-country (nordic) can reuse the running engine on `piste:type=nordic` trails if wanted.
+
+### 3. Triathlon
+- Bike: power, cadence, speed pages; route builder + suggestions get a cycling mode (Valhalla `bicycle` costing: road / gravel / mountain).
+- Swim: pool (lengths, pace /100 m, strokes, SWOLF) and open water (GPS map).
+- Multisport FIT files → one race with swim, T1, bike, T2, run inside.
+- Weekly view across sports (hours, distance per sport), combined training load later.
+
+### 4. Community heatmap (what Strava's global heatmap does), per sport
+1. Separate opt-in, off by default, independent of profile visibility (a private profile can still contribute anonymously).
+2. Privacy zones per member (home, work; 200 m–1 km): nothing inside is ever shared, on the community map or a public profile.
+3. Random trim of 200–500 m from each activity's start and end (a fixed cut points at the home).
+4. A cell shows only with ≥ 5 different people on ≥ 10 different days.
+5. Levels (low / medium / high / very high, relative to the area), never counts.
+6. Rebuilt weekly from activities ≥ 7 days old, so a change can't be tied to one activity.
+7. Never shown in sensitive areas (OpenStreetMap military, prisons, …): Strava's 2018 lesson.
+8. Old data fades over 12–24 months; one map per sport.
+9. Input cleaned: driving speeds and GPS glitches dropped.
+10. Activities synced through Garmin's API stay out unless Garmin's terms allow it; imported files are fine with consent.
+11. Opt-out or account deletion removes the member's data at the next rebuild.
+12. Areas with too few contributors stay hidden; suggestions there fall back to your own heatmap.
+- Uses: a "Popular" style in suggestions and a map layer.
+- Before many members: our own Valhalla server (the public one has fair-use limits).
