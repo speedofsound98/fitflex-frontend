@@ -206,10 +206,10 @@ export default function Progress() {
           <ul className="divide-y divide-ink-100">
             {runs.map(r => (
               <li key={r.id} className="py-4 flex items-center gap-4">
-                <RouteThumb geometry={r.geometry} className="w-16 h-16 shrink-0" />
+                <Link to={`/running/runs/${r.id}`} className="shrink-0" aria-hidden="true" tabIndex={-1}><RouteThumb geometry={r.geometry} className="w-16 h-16" /></Link>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-2 flex-wrap">
-                    <span className="font-semibold text-ink-900 truncate">{r.title}</span>
+                    <Link to={`/running/runs/${r.id}`} className="font-semibold text-ink-900 truncate hover:text-brand-600">{r.title}</Link>
                     <span className="text-xs text-ink-400">
                       {new Date(r.started_at).toLocaleString(locale, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
                     </span>
@@ -218,6 +218,9 @@ export default function Progress() {
                     <span><span className="text-ink-400 text-xs block">{t('running.distance')}</span><span className="font-semibold text-ink-900">{formatDistance(r.distance_m, unit)}</span></span>
                     <span><span className="text-ink-400 text-xs block">{t('running.pace')}</span><span className="font-semibold text-ink-900">{formatPace(r.duration_s, r.distance_m, unit)}</span></span>
                     <span><span className="text-ink-400 text-xs block">{t('running.time')}</span><span className="font-semibold text-ink-900">{formatDuration(r.duration_s)}</span></span>
+                    {r.summary?.avg_hr && (
+                      <span className="hidden sm:inline"><span className="text-ink-400 text-xs block">{t('running.run.hrShort')}</span><span className="font-semibold text-ink-900">{r.summary.avg_hr}</span></span>
+                    )}
                     {r.elevation_gain_m != null && (
                       <span className="hidden sm:inline"><span className="text-ink-400 text-xs block">{t('running.elevation')}</span><span className="font-semibold text-ink-900">{r.elevation_gain_m} m</span></span>
                     )}

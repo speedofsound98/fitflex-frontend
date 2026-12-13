@@ -36,6 +36,8 @@ import GarminDevices from './pages/running/GarminDevices';
 import GarminCallback from './pages/running/GarminCallback';
 import Runners from './pages/running/Runners';
 import RunnerView from './pages/running/RunnerView';
+// Leaflet is heavy: the run page loads on demand.
+const RunDetail = React.lazy(() => import('./pages/running/RunDetail'));
 import Blog from './pages/Blog';
 import BlogPost from './pages/BlogPost';
 import AdminBlog from './pages/AdminBlog';
@@ -92,6 +94,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
           <Route path="devices/callback" element={<GarminCallback />} />
           <Route path="people" element={<Runners />} />
           <Route path="u/:id" element={<RunnerView />} />
+          <Route path="runs/:id" element={<React.Suspense fallback={<div className="py-16 text-center text-ink-400">…</div>}><RunDetail /></React.Suspense>} />
         </Route>
         <Route path="/settings" element={<RoleRoute allow={['user']}><UserSettings /></RoleRoute>} />
       </Routes>
