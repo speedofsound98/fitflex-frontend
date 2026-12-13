@@ -410,6 +410,16 @@
       "vertRatio": "Vertical ratio",
       "gctBalance": "GCT balance",
       "manualHint": "Logged by hand. Import the Garmin file for this run and it will be filled in with heart rate, splits and the rest (your title and notes stay)."
+    },
+    "dash": {
+      "title": "Running",
+      "open": "Open Running",
+      "ofGoal": "{{pct}}% of {{goal}} weekly goal",
+      "lastWeeks": "Last {{count}} weeks",
+      "weeksAria": "Weekly distance, last {{count}} weeks",
+      "lastRun": "Last run",
+      "emptyTitle": "Track your running",
+      "emptyBody": "Log a run or import your Garmin files to see weekly mileage here."
     }
   }
 }

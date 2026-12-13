@@ -3,7 +3,7 @@ import authFetch from '../../utils/authFetch';
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate, NavLink, Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { LayoutDashboard, Dumbbell, Building2, Ticket } from 'lucide-react';
+import { LayoutDashboard, Dumbbell, Building2, Ticket, Footprints } from 'lucide-react';
 import Navbar from '../../components/NavBar';
 import usePageTitle from '../../hooks/usePageTitle';
 
@@ -14,6 +14,7 @@ export default function UserDashboardLayout() {
     { to: '/dashboard/classes', label: t('dashboard.tabClasses'), Icon: Dumbbell },
     { to: '/dashboard/studios', label: t('dashboard.tabStudios'), Icon: Building2 },
     { to: '/dashboard/bookings', label: t('dashboard.tabBookings'), Icon: Ticket },
+    { to: '/running', label: t('nav.running'), Icon: Footprints },
   ];
   const navigate = useNavigate();
   const userName = localStorage.getItem('userName') || 'User';
