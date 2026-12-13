@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import {
   Bell, Menu, X, Dumbbell, LayoutDashboard, CreditCard, Newspaper,
   Users, MessageSquare, Settings, ClipboardList, LogOut, ChevronRight, Utensils,
-  Sun, Moon, Globe,
+  Sun, Moon, Globe, Footprints,
 } from 'lucide-react';
 import authFetch from '../utils/authFetch';
 
@@ -190,6 +190,7 @@ export default function Navbar() {
         ...(role === 'user' ? [
           { to: '/training-plan', label: t('nav.trainingPlan'), Icon: ClipboardList },
           { to: '/nutrition', label: t('nav.nutrition'), Icon: Utensils },
+          { to: '/running', label: t('nav.running'), Icon: Footprints },
         ] : []),
         { to: '/messages', label: t('nav.messages'), Icon: MessageSquare },
         { to: '/groups', label: t('nav.communities'), Icon: Users },

@@ -1,0 +1,97 @@
+// src/pages/running/RunningLayout.jsx — shell for /running (pill tabs + shared stats/prefs)
+import React, { useCallback, useEffect, useState } from 'react';
+import { NavLink, Outlet } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { TrendingUp, Plus } from 'lucide-react';
+import Navbar from '../../components/NavBar';
+import authFetch from '../../utils/authFetch';
+import usePageTitle from '../../hooks/usePageTitle';
+import { browserTz } from '../../utils/runFormat';
+
+const api = import.meta.env.VITE_API_URL;
+
+export default function RunningLayout() {
+  const { t } = useTranslation();
+  usePageTitle(t('nav.running'));
+  const [stats, setStats] = useState(null);
+  const [error, setError] = useState('');
+  const [version, setVersion] = useState(0); // bumps when runs change so children refetch
+
+  const loadStats = useCallback(async () => {
+    try {
+      const res = await authFetch(`${api}/running/stats?weeks=12&tz=${encodeURIComponent(browserTz())}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed');
+      setStats(data);
+      setError('');
+    } catch {
+      setError(t('running.loadError'));
+    }
+  }, [t]);
+
+  useEffect(() => { loadStats(); }, [loadStats, version]);
+
+  const refresh = useCallback(() => setVersion(v => v + 1), []);
+
+  const savePrefs = useCallback(async (patch) => {
+    const res = await authFetch(`${api}/running/prefs`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(patch),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed');
+    setStats(s => (s ? { ...s, prefs: data.prefs } : s));
+    return data.prefs;
+  }, []);
+
+  const prefs = stats?.prefs || { unit: 'km', weekly_goal_km: null };
+
+  const TABS = [
+    { to: '/running', label: t('running.tabProgress'), Icon: TrendingUp, end: true },
+    { to: '/running/log', label: t('running.tabLog'), Icon: Plus },
+  ];
+  const tabCls = ({ isActive }) =>
+    `inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 text-sm font-semibold rounded-full transition whitespace-nowrap ${
+      isActive ? 'bg-brand-500 text-white shadow-pill' : 'text-ink-500 hover:bg-ink-50'
+    }`;
+
+  return (
+    <div className="min-h-screen bg-paper">
+      <Navbar />
+      <div className="pt-28 pb-16 px-4 max-w-6xl mx-auto">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="font-display font-black text-3xl sm:text-4xl text-ink-900 tracking-tight">{t('running.title')}</h1>
+            <p className="text-ink-500 mt-1.5">{t('running.subtitle')}</p>
+          </div>
+          <div className="flex gap-1 bg-surface rounded-full shadow-card p-1" role="group" aria-label={t('running.units')}>
+            {['km', 'mi'].map(u => (
+              <button
+                key={u}
+                type="button"
+                onClick={() => savePrefs({ unit: u }).catch(() => {})}
+                aria-pressed={prefs.unit === u}
+                className={`px-3.5 py-1.5 text-xs font-bold rounded-full transition ${prefs.unit === u ? 'bg-ink-900 text-surface' : 'text-ink-500 hover:bg-ink-50'}`}
+              >
+                {u}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex gap-1 mb-6 bg-surface rounded-full shadow-card p-1.5 w-fit max-w-full overflow-x-auto">
+          {TABS.map(({ to, label, Icon, end }) => (
+            <NavLink key={to} to={to} end={end} className={tabCls}>
+              <Icon className="w-4 h-4" /> {label}
+            </NavLink>
+          ))}
+        </div>
+
+        {error && <div className="mb-6 p-3.5 rounded-2xl text-sm font-medium bg-red-100 text-red-700">{error}</div>}
+
+        <Outlet context={{ stats, prefs, refresh, savePrefs, version }} />
+      </div>
+    </div>
+  );
+}

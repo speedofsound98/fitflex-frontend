@@ -82,7 +82,7 @@ The weekly buckets are built in SQL with `generate_series` + `date_trunc('week',
 ## Phases
 
 - [x] **Phase 1 (backend):** `running.js` (tables, routes/activities CRUD, keyset pagination, prefs, weekly stats); 12 tests in `test/running.test.js`. *Built on branch `feat/running`, not yet committed*
-- [ ] **Phase 2 (progress UI):** `/running` layout, Progress tab with the weekly chart + this-week card, Log Run form, NavBar link, i18n (en + he)
+- [x] **Phase 2 (progress UI):** `/running` layout (km/mi toggle), Progress tab (this-week card + goal bar + Mon–Sun strip, 12-week chart with a table view, totals, paginated run feed with thumbnails), Log Run form, NavBar link, en + he. Run titles use the runner's timezone. Checked on desktop, light + dark
 - [ ] **Phase 3 (route builder):** Leaflet map, waypoints, Valhalla snapping, undo/clear/out-and-back/loop, save/load, route list with thumbnails
 - [ ] **Phase 3b:** elevation profile under the map
 - [ ] **Phase 5 (Garmin, agent A2):** Personal API pull (activities + .FIT + health), FIT/GPX/TCX/zip import, route export as GPX for the watch. See `../RUNNING_AGENTS.md`

@@ -29,6 +29,9 @@ import Messages from './pages/Messages';
 import Studios from './pages/Studios';
 import WorkoutPlan from './pages/WorkoutPlan';
 import Nutrition from './pages/Nutrition';
+import RunningLayout from './pages/running/RunningLayout';
+import Progress from './pages/running/Progress';
+import LogRun from './pages/running/LogRun';
 import Blog from './pages/Blog';
 import BlogPost from './pages/BlogPost';
 import AdminBlog from './pages/AdminBlog';
@@ -78,6 +81,10 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         </Route>
         <Route path="/training-plan" element={<RoleRoute allow={['user']}><WorkoutPlan /></RoleRoute>} />
         <Route path="/nutrition" element={<RoleRoute allow={['user']}><Nutrition /></RoleRoute>} />
+        <Route path="/running" element={<RoleRoute allow={['user']}><RunningLayout /></RoleRoute>}>
+          <Route index element={<Progress />} />
+          <Route path="log" element={<LogRun />} />
+        </Route>
         <Route path="/settings" element={<RoleRoute allow={['user']}><UserSettings /></RoleRoute>} />
       </Routes>
     </Router>
