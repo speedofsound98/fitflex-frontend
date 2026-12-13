@@ -86,7 +86,7 @@ The weekly buckets are built in SQL with `generate_series` + `date_trunc('week',
 - [ ] **Phase 3 (route builder):** Leaflet map, waypoints, Valhalla snapping, undo/clear/out-and-back/loop, save/load, route list with thumbnails
 - [ ] **Phase 3b:** elevation profile under the map
 - [x] **Phase 5 (Garmin, agent A2):** merged. Provider layer (personal real, business stub), encrypted keys, FIT/GPX/TCX import + in-browser export unzip with batch upload, GPX route export, Devices tab, cross-instance sync claim, cookie-free OAuth. *Blocked:* the Personal API endpoint paths (from Garmin's Swagger page) are needed before sync pulls data. See `../RUNNING_AGENTS.md`
-- [x] **Phase 6 (hardening, agent A3):** round 1 merged (5 bugs found and fixed). Round 2 (Phase 2 UI tests + a Garmin security review) in progress
+- [x] **Phase 6 (hardening, agent A3):** done. 2 rounds: 10 bugs found and fixed (5 in running.js, 5 in Garmin), backend 171 tests, frontend 54 tests + 6 RouteBuilder placeholders. CI: lint, SQL rule, Semgrep auth rule, secret scan, audit
 
 ## Out of scope for now
 Social features (kudos, segments, leaderboards), live GPS recording, heart rate.
