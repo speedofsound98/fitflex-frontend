@@ -34,6 +34,8 @@ import Progress from './pages/running/Progress';
 import LogRun from './pages/running/LogRun';
 import GarminDevices from './pages/running/GarminDevices';
 import GarminCallback from './pages/running/GarminCallback';
+import Runners from './pages/running/Runners';
+import RunnerView from './pages/running/RunnerView';
 import Blog from './pages/Blog';
 import BlogPost from './pages/BlogPost';
 import AdminBlog from './pages/AdminBlog';
@@ -88,6 +90,8 @@ ReactDOM.createRoot(document.getElementById('root')).render(
           <Route path="log" element={<LogRun />} />
           <Route path="devices" element={<GarminDevices />} />
           <Route path="devices/callback" element={<GarminCallback />} />
+          <Route path="people" element={<Runners />} />
+          <Route path="u/:id" element={<RunnerView />} />
         </Route>
         <Route path="/settings" element={<RoleRoute allow={['user']}><UserSettings /></RoleRoute>} />
       </Routes>

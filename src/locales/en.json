@@ -343,6 +343,34 @@
         "watch3": "On a Mac, newer watches may not show up in Finder. Use a file-transfer app such as OpenMTP.",
         "note": "Garmin sometimes renames its menus. If a step looks different, look for \"Export\" in the same place."
       }
+    },
+    "share": {
+      "tab": "Runners",
+      "title": "Who can see your running",
+      "subtitle": "Your choice; you can change it any time.",
+      "private": "Only me",
+      "privateDesc": "Nobody else sees your runs or stats.",
+      "friends": "Friends",
+      "friendsDesc": "People you follow who follow you back.",
+      "public": "Everyone",
+      "publicDesc": "Any signed-in FitFlex member.",
+      "whatShows": "Others see your weekly distance, totals and run titles, dates and times. Never your maps, GPS routes, notes or goal.",
+      "saveError": "Couldn't save. Try again.",
+      "peopleTitle": "Friends and runners",
+      "searchPlaceholder": "Search members by name",
+      "follow": "Follow",
+      "followBack": "Follow back",
+      "following": "Following",
+      "followsYou": "Follows you",
+      "canView": "Shares their running with you",
+      "notShared": "Not shared with you",
+      "noMatches": "No members match that name.",
+      "empty": "No one here yet. Search for friends by name and follow them.",
+      "friendsHint": "To be friends, you follow each other. Then each of you sees the other's running if it's set to Friends or Everyone.",
+      "back": "Back to runners",
+      "notAvailable": "This runner doesn't share their running with you.",
+      "noRuns": "No runs yet.",
+      "thisWeek": "{{distance}} this week"
     }
   }
 }
