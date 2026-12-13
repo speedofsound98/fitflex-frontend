@@ -30,6 +30,11 @@ describe('Map / Satellite', () => {
     expect(screen.getByTestId('url').textContent).toContain('tile.openstreetmap.org')
   })
 
+  it('a key pasted with a stray line break or spaces still works', async () => {
+    const { tiles } = await load('\n  fake-test-key \n')
+    expect(tiles.SATELLITE_LAYER.url).toBe('https://api.maptiler.com/maps/hybrid/256/{z}/{x}/{y}.jpg?key=fake-test-key')
+  })
+
   it('a malformed key is ignored (never put into tile URLs)', async () => {
     const { tiles } = await load('abc"/><script>')
     expect(tiles.SATELLITE_LAYER).toBeNull()

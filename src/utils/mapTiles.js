@@ -4,7 +4,8 @@
 // The choice is remembered and shared by every map on the page.
 import { useCallback, useEffect, useState } from 'react';
 
-const KEY = import.meta.env.VITE_MAPTILER_KEY;
+// Trimmed: a key pasted into Vercel easily picks up a stray line break or space.
+const KEY = typeof import.meta.env.VITE_MAPTILER_KEY === 'string' ? import.meta.env.VITE_MAPTILER_KEY.trim() : undefined;
 const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors';
 
 export const STREET_LAYER = { id: 'map', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: OSM_ATTR, maxZoom: 19 };
