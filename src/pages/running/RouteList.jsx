@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Plus, Map as MapIcon, Mountain } from 'lucide-react';
+import { Plus, Map as MapIcon, Mountain, Sparkles } from 'lucide-react';
 import authFetch from '../../utils/authFetch';
 import RouteThumb from '../../components/running/RouteThumb';
 import { formatDistance } from '../../utils/runFormat';
@@ -32,9 +32,14 @@ export default function RouteList() {
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-display font-bold text-xl text-ink-900">{t('running.routes.title')}</h2>
+        <div className="flex flex-wrap gap-2">
+        <Link to="/running/routes/new?suggest=1" className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full border-2 border-brand-500 text-brand-600 text-sm font-semibold hover:bg-brand-50">
+          <Sparkles className="w-4 h-4" aria-hidden="true" /> {t('running.suggest.tool')}
+        </Link>
         <Link to="/running/routes/new" className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-brand-500 text-white text-sm font-semibold shadow-pill hover:bg-brand-600">
           <Plus className="w-4 h-4" aria-hidden="true" /> {t('running.routes.new')}
         </Link>
+        </div>
       </div>
       {error && <div className="p-3.5 rounded-2xl text-sm font-medium bg-red-100 text-red-700">{error}</div>}
       {routes === null && !error ? (

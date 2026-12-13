@@ -4,11 +4,12 @@
 // Undo / Clear / Out & back / Loop / Snap toggle / Locate me, Save, then export to Garmin or log a run.
 // Lazy-loaded (Leaflet).
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom';
+import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Undo2, Trash2, Repeat, RotateCcw, LocateFixed, Save, Footprints, AlertCircle, Loader2 } from 'lucide-react';
+import { ArrowLeft, Undo2, Trash2, Repeat, RotateCcw, LocateFixed, Save, Footprints, AlertCircle, Loader2, Sparkles } from 'lucide-react';
 import authFetch from '../../utils/authFetch';
 import RouteBuilderMap from '../../components/running/RouteBuilderMap';
+import RouteSuggestPanel from '../../components/running/RouteSuggestPanel';
 import StreamChart from '../../components/running/StreamChart';
 import GarminExportButton from './GarminExportButton';
 import { inputClass } from '../../components/AuthShell';
@@ -63,6 +64,12 @@ export default function RouteBuilder() {
   const [msg, setMsg] = useState(null);                 // { kind: 'error'|'info', text }
   const [savedId, setSavedId] = useState(isNew ? null : Number(id));
   const [dirty, setDirty] = useState(false);
+  // "Suggest a route": a start pin + 3 previews (RouteSuggestPanel). /running/routes/new?suggest=1 opens it.
+  const [params] = useSearchParams();
+  const [suggesting, setSuggesting] = useState(isNew && params.get('suggest') === '1');
+  const [suggestStart, setSuggestStart] = useState(null);
+  const [previews, setPreviews] = useState([]);
+  const [activePreview, setActivePreview] = useState(null);
 
   const push = useCallback((next) => {
     setHistory(h => (next === h[h.length - 1] ? h : [...h.slice(-199), next]));
@@ -125,7 +132,7 @@ export default function RouteBuilder() {
     return () => ctrl.abort();
   }, [waypoints, snap, setCache]);
 
-  const geometry = useMemo(() => buildGeometry(waypoints, cache, snap), [waypoints, cache, snap]);
+  const geometry = useMemo(() => buildGeometry(waypoints, cache), [waypoints, cache]);
   const distance = useMemo(() => pathLength(geometry), [geometry]);
 
   // Elevation profile, debounced; only for the settled route.
@@ -153,6 +160,21 @@ export default function RouteBuilder() {
     if (waypoints.length >= MAX_WAYPOINTS) { setMsg({ kind: 'error', text: t('running.routes.maxWaypoints', { max: MAX_WAYPOINTS }) }); return; }
     setMsg(null);
     push(addWaypoint(waypoints, p));
+  };
+  const openSuggest = () => { setSuggesting(true); setSuggestStart(waypoints[0] || null); setPreviews([]); setActivePreview(null); };
+  const closeSuggest = () => { setSuggesting(false); setPreviews([]); setActivePreview(null); };
+  // Take a suggestion: its stops become the waypoints and its snapped legs seed the cache (no re-routing).
+  const takeSuggestion = (c) => {
+    setCache(prev => {
+      const m = new Map(prev);
+      c.legs.forEach((leg, i) => m.set(legKey(c.stops[i], c.stops[i + 1]), leg));
+      return m;
+    });
+    setSnap(true);
+    push(c.stops);
+    if (!name.trim()) setName(t('running.suggest.defaultName', { dist: formatDistance(c.distance, unit, { digits: 1 }) }));
+    setFit(c.geometry);
+    closeSuggest();
   };
   const undo = () => { if (history.length > 1) { setHistory(h => h.slice(0, -1)); setDirty(true); } };
 
@@ -204,13 +226,17 @@ export default function RouteBuilder() {
       <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
         <div className="relative bg-surface rounded-3xl shadow-card p-2 min-w-0">
           <div className="relative z-0 h-[60vh] min-h-[380px] lg:h-[calc(100vh-15rem)] overflow-hidden rounded-2xl">
-            <RouteBuilderMap center={center} fit={fit} geometry={geometry} waypoints={waypoints} onAdd={add}
+            <RouteBuilderMap center={center} fit={fit}
+              geometry={suggesting && previews.length ? [] : geometry} waypoints={suggesting ? [] : waypoints}
+              onAdd={suggesting ? (p) => setSuggestStart(p) : add}
+              previews={suggesting ? previews.map(r => r.geometry) : []} activePreview={activePreview} onPreviewClick={setActivePreview}
+              startPin={suggesting ? suggestStart : null}
               onMove={(i, p) => push(moveWaypoint(waypoints, i, p))} onRemove={(i) => push(removeWaypoint(waypoints, i))}
               waypointTitle={t('running.routes.waypointHint')} />
           </div>
-          {waypoints.length === 0 && (
+          {(suggesting ? !suggestStart : waypoints.length === 0) && (
             <div className="pointer-events-none absolute inset-x-0 top-6 flex justify-center z-10">
-              <span className="rounded-full bg-ink-900/85 text-white text-sm px-4 py-2 shadow">{t('running.routes.clickHint')}</span>
+              <span className="rounded-full bg-ink-900/85 text-white text-sm px-4 py-2 shadow">{t(suggesting ? 'running.suggest.pickStart' : 'running.routes.clickHint')}</span>
             </div>
           )}
           {routing > 0 && (
@@ -221,6 +247,11 @@ export default function RouteBuilder() {
         </div>
 
         <aside className="bg-surface rounded-3xl shadow-card p-5 space-y-5 min-w-0">
+          {suggesting ? (
+            <RouteSuggestPanel start={suggestStart} onStart={(p) => { setSuggestStart(p); setCenter(p); }} unit={unit}
+              onResults={(r) => { setPreviews(r); if (r.length) setFit(r.flatMap(x => x.geometry)); }}
+              active={activePreview} onActive={setActivePreview} onUse={takeSuggestion} onClose={closeSuggest} />
+          ) : (<>
           <div>
             <label htmlFor="route-name" className="block text-xs font-semibold text-ink-500 uppercase tracking-wide mb-1.5">{t('running.routes.name')}</label>
             <input id="route-name" value={name} maxLength={120} onChange={(e) => { setName(e.target.value); setDirty(true); }} className={inputClass} placeholder={t('running.routes.namePlaceholder')} />
@@ -233,6 +264,10 @@ export default function RouteBuilder() {
           </div>
           <p className="text-xs text-ink-400 -mt-3 text-center">{t('running.routes.waypoints', { count: waypoints.length })}</p>
 
+          <button type="button" onClick={openSuggest}
+            className="w-full inline-flex items-center justify-center gap-2 rounded-full border-2 border-brand-500 text-brand-600 py-2.5 text-sm font-semibold hover:bg-brand-50">
+            <Sparkles className="w-4 h-4" aria-hidden="true" /> {t('running.suggest.tool')}
+          </button>
           <div className="grid grid-cols-3 gap-2">
             <Tool Icon={Undo2} label={t('running.routes.undo')} onClick={undo} disabled={history.length <= 1} />
             <Tool Icon={Trash2} label={t('running.routes.clear')} onClick={() => push([])} disabled={!waypoints.length} />
@@ -271,6 +306,7 @@ export default function RouteBuilder() {
               <button type="button" onClick={remove} className="w-full text-sm font-semibold text-ink-400 hover:text-red-600 py-1.5">{t('running.routes.delete')}</button>
             </div>
           )}
+          </>)}
         </aside>
       </div>
     </div>

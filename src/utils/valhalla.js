@@ -59,6 +59,27 @@ export async function routeLeg(a, b, { signal } = {}) {
   return [a, ...pts.slice(1, -1), b];
 }
 
+// One request through several stops (a suggested loop): the walking path of each leg, ends pinned
+// to the stops. Optional pedestrian costing options (e.g. { use_hills: 0.2 }).
+export async function routeVia(stops, { signal, costingOptions } = {}) {
+  if (!Array.isArray(stops) || stops.length < 2 || stops.length > 20 || !stops.every(ok)) throw new Error('valhalla: bad stops');
+  const data = await post('/route', {
+    locations: stops.map(([lat, lon]) => ({ lat, lon })),
+    costing: 'pedestrian',
+    ...(costingOptions ? { costing_options: { pedestrian: costingOptions } } : {}),
+    directions_type: 'none',
+  }, signal);
+  const legs = data?.trip?.legs;
+  if (!Array.isArray(legs) || legs.length !== stops.length - 1) throw new Error('valhalla: no legs');
+  return legs.map((leg, i) => {
+    const shape = leg?.shape;
+    if (typeof shape !== 'string' || shape.length > 2_000_000) throw new Error('valhalla: no shape');
+    const pts = decodePolyline6(shape).filter(ok);
+    if (pts.length < 2 || pts.length > 20000) throw new Error('valhalla: bad shape');
+    return [stops[i], ...pts.slice(1, -1), stops[i + 1]];
+  });
+}
+
 // Heights along a path (sampled to ≤ 250 points): [{ d: metres from start, h: metres }]
 export async function heightProfile(points, { signal } = {}) {
   if (!points || points.length < 2) return [];
