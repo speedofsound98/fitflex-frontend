@@ -409,7 +409,9 @@
       "stride": "Stride length",
       "vertRatio": "Vertical ratio",
       "gctBalance": "GCT balance",
-      "manualHint": "Logged by hand. Import the Garmin file for this run and it will be filled in with heart rate, splits and the rest (your title and notes stay)."
+      "manualHint": "Logged by hand. Import the Garmin file for this run and it will be filled in with heart rate, splits and the rest (your title and notes stay).",
+      "saveRoute": "Save as route",
+      "openRoute": "Open route"
     },
     "dash": {
       "title": "Running",
@@ -454,6 +456,29 @@
       "delete": "Delete route",
       "deleteConfirm": "Delete \"{{name}}\"?",
       "unlink": "Not on this route"
+    },
+    "suggest": {
+      "tool": "Suggest a route",
+      "title": "Suggest a route",
+      "close": "Close suggestions",
+      "pickStart": "Click the map to drop your start pin",
+      "startSet": "Start pin set. Click the map to move it.",
+      "here": "Start here",
+      "distance": "Distance ({{unit}})",
+      "style": "Style",
+      "familiar": "Familiar",
+      "explore": "Explore",
+      "go": "Suggest routes",
+      "working": "Trying routes… {{done}}/{{total}}",
+      "noHistory": "Import runs with GPS and suggestions will lean toward the streets you know (or away from them).",
+      "none": "Couldn't find good paths from here. Try another start point or distance.",
+      "failed": "Couldn't reach the routing service. Try again in a moment.",
+      "loop": "Loop",
+      "outBack": "Out & back",
+      "knownPct": "{{pct}}% streets you've run",
+      "newPct": "{{pct}}% new to you",
+      "use": "Use this route",
+      "defaultName": "Suggested {{dist}} route"
     }
   }
 }

@@ -15,6 +15,11 @@ const dot = (color) => L.divIcon({
   iconSize: [14, 14], iconAnchor: [7, 7],
 });
 const ICONS = { start: dot('#16a34a'), end: dot('#111827'), mid: dot(BRAND) };
+const PIN = L.divIcon({
+  className: '',
+  html: '<span style="display:block;width:20px;height:20px;border-radius:9999px;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);background:#16a34a"></span>',
+  iconSize: [20, 20], iconAnchor: [10, 10],
+});
 
 function ClickToAdd({ onAdd }) {
   useMapEvents({ click: (e) => onAdd([e.latlng.lat, e.latlng.lng]) });
@@ -27,7 +32,8 @@ function Recenter({ center, fit }) {
   return null;
 }
 
-export default function RouteBuilderMap({ center, fit, geometry, waypoints, onAdd, onMove, onRemove, waypointTitle }) {
+// previews: suggested routes (grey; the active one in brand colour, clickable); startPin: the suggestion start.
+export default function RouteBuilderMap({ center, fit, geometry, waypoints, onAdd, onMove, onRemove, waypointTitle, previews = [], activePreview = null, onPreviewClick, startPin = null }) {
   return (
     <MapContainer center={center || DEFAULT_CENTER} zoom={14} className="h-full w-full" doubleClickZoom={false}>
       <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} maxZoom={19} />
@@ -39,6 +45,17 @@ export default function RouteBuilderMap({ center, fit, geometry, waypoints, onAd
           <Polyline positions={geometry} pathOptions={{ color: BRAND, weight: 4 }} />
         </>
       )}
+      {previews.map((g, i) => (i === activePreview ? null : (
+        <Polyline key={`pv${i}`} positions={g} eventHandlers={{ click: () => onPreviewClick?.(i) }}
+          pathOptions={{ color: '#64748b', weight: 4, opacity: 0.55, bubblingMouseEvents: false }} />
+      )))}
+      {activePreview != null && previews[activePreview] && (
+        <>
+          <Polyline positions={previews[activePreview]} pathOptions={{ color: '#ffffff', weight: 8, opacity: 0.9, bubblingMouseEvents: false }} />
+          <Polyline positions={previews[activePreview]} pathOptions={{ color: BRAND, weight: 5, bubblingMouseEvents: false }} />
+        </>
+      )}
+      {startPin && <Marker position={startPin} icon={PIN} interactive={false} />}
       {waypoints.map((p, i) => (
         <Marker key={`${i}-${p[0]}-${p[1]}`} position={p} draggable title={waypointTitle}
           icon={i === 0 ? ICONS.start : i === waypoints.length - 1 ? ICONS.end : ICONS.mid}

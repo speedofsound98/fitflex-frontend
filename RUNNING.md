@@ -87,6 +87,14 @@ The weekly buckets are built in SQL with `generate_series` + `date_trunc('week',
 - [x] **Phase 3b:** elevation gain + profile from Valhalla `/height`, smoothed over ~350 m (raw map heights over-count 3-4×)
 - [x] **Run page + rich Garmin data:** `/running/runs/:id` with map, pace/HR/elevation/cadence/power charts (shared hover), splits, laps, Training Effect and running dynamics. Duplicate imports merge: one run, one row, and the copy with more data wins (`garmin/details.js` dataScore)
 - [x] **Dashboard:** Running tab + compact card (this week vs goal, 8-week bars, last run)
+- [x] **Save a run as a route:** run page → "Save as route": the track becomes a route (≤ 40 waypoints taken from the track itself, so it reopens exactly), and the run is linked to it
+- **Smarter routing: suggestions from a start pin** (decided 2026-12-13: Familiar/Explore toggle, Familiar by default; distance only for now)
+  - [x] **A. Your running profile + private heatmap** (backend `running-profile.js`): `GET /api/running/profile` (usual distances, per weekday, pace, climbing/km, loop share, recent long runs) and `GET /api/running/heat` (~28 m cells with how many of your runs crossed each, near a point). Own data only, never shown to others; rebuilt lazily when runs change
+  - [x] **B. Suggest a route** (`utils/routeSuggest.js`, `RouteSuggestPanel`): start pin + distance + Familiar/Explore → ~10 candidate loops / out-and-backs snapped by Valhalla (one request each, 2 at a time), the ones off by > 8% retried rescaled, scored on distance error, self-overlap, familiarity and your loop habit → top 3 distinct with reasons (% known/new, +m, est. time) → "Use this route" loads it into the builder
+  - [ ] **C.** Green / flat / lit styles (Valhalla costing options + edge attributes), heatmap overlay on the builder map
+  - [ ] **D.** "What to run today" distance on the dashboard card (weekly goal left, recent long runs, ≤ 10% long-run jumps)
+  - [ ] **E.** Learn from what you pick and run (adjust scoring weights); optional fountains/toilets from OpenStreetMap
+  - Not used: Strava's global heatmap (terms don't allow it)
 - [x] **Phase 5 (Garmin, agent A2):** merged. Provider layer (personal real, business stub), encrypted keys, FIT/GPX/TCX import + in-browser export unzip with batch upload, GPX route export, Devices tab, cross-instance sync claim, cookie-free OAuth. *Blocked:* the Personal API endpoint paths (from Garmin's Swagger page) are needed before sync pulls data. See `../RUNNING_AGENTS.md`
 - [x] **Phase 6 (hardening, agent A3):** done. 2 rounds: 10 bugs found and fixed (5 in running.js, 5 in Garmin), backend 171 tests, frontend 54 tests + 6 RouteBuilder placeholders. CI: lint, SQL rule, Semgrep auth rule, secret scan, audit
 

@@ -31,12 +31,14 @@ export function legPath(cache, a, b) {
   return [a, b];
 }
 
-// Full polyline for the route, legs joined without duplicating the shared points.
-export function buildGeometry(waypoints, cache, snap = true) {
+// Full polyline for the route, legs joined without duplicating the shared points. A leg we already
+// have (snapped, or a recorded run's track) is always used. Legs we don't have are straight: the page
+// routes them when snapping is on (missingLegs), and leaves them straight when it's off.
+export function buildGeometry(waypoints, cache) {
   if (waypoints.length < 2) return waypoints.slice();
   const out = [waypoints[0]];
   for (let i = 1; i < waypoints.length; i++) {
-    const leg = snap ? legPath(cache, waypoints[i - 1], waypoints[i]) : [waypoints[i - 1], waypoints[i]];
+    const leg = legPath(cache, waypoints[i - 1], waypoints[i]);
     out.push(...leg.slice(1));
   }
   return out;
@@ -117,4 +119,39 @@ export function elevationGain(heights) {
     else if (h - ref >= 2) { gain += h - ref; ref = h; }
   }
   return Math.round(gain);
+}
+
+// A recorded track → a few editable waypoints for the builder (Douglas–Peucker, ~tolerance metres).
+// Every waypoint is one of the track's own points, so seedCacheFromGeometry can split the track
+// back into legs exactly and nothing gets re-routed. Raises the tolerance until ≤ max points.
+export function simplifyToWaypoints(geometry, { tolerance = 30, max = 40 } = {}) {
+  if (!Array.isArray(geometry) || geometry.length < 2) return [];
+  const lat0 = geometry[0][0] * Math.PI / 180;
+  const xy = geometry.map(([lat, lng]) => [lng * 111320 * Math.cos(lat0), lat * 110540]);
+  const segDist = (p, a, b) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const len2 = dx * dx + dy * dy;
+    const t = len2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len2)) : 0;
+    return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+  };
+  const run = (tol) => {
+    const keep = new Uint8Array(geometry.length);
+    keep[0] = keep[geometry.length - 1] = 1;
+    const stack = [[0, geometry.length - 1]];
+    while (stack.length) {
+      const [a, b] = stack.pop();
+      let best = -1, bestD = tol;
+      for (let i = a + 1; i < b; i++) {
+        const d = segDist(xy[i], xy[a], xy[b]);
+        if (d > bestD) { bestD = d; best = i; }
+      }
+      // A loop's start and end coincide, so the straight-line test sees nothing: split it anyway.
+      if (best < 0 && b - a > 1 && Math.hypot(xy[b][0] - xy[a][0], xy[b][1] - xy[a][1]) < tol) best = (a + b) >> 1;
+      if (best >= 0) { keep[best] = 1; stack.push([a, best], [best, b]); }
+    }
+    return geometry.filter((_, i) => keep[i]);
+  };
+  let tol = tolerance, out = run(tol);
+  while (out.length > max && tol < 5000) { tol *= 1.6; out = run(tol); }
+  return out;
 }

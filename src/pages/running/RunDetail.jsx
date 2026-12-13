@@ -4,12 +4,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Trash2, Watch, Lock } from 'lucide-react';
+import { ArrowLeft, Trash2, Watch, Lock, Map as MapIcon, Loader2 } from 'lucide-react';
 import authFetch from '../../utils/authFetch';
 import RunMap from '../../components/running/RunMap';
 import StreamChart from '../../components/running/StreamChart';
 import { formatClock, formatDistance, formatDuration, formatPace, formatPacePerKm, toUnit } from '../../utils/runFormat';
 import { computeSplits, distanceAxis, paceSeries, smooth } from '../../utils/runStreams';
+import { simplifyToWaypoints } from '../../utils/routeModel';
 
 const api = import.meta.env.VITE_API_URL;
 
@@ -60,6 +61,32 @@ export default function RunDetail() {
   const x = useMemo(() => distanceAxis(st?.d, unit), [st, unit]);
   const pace = useMemo(() => paceSeries(st?.spd, unit), [st, unit]);
   const splits = useMemo(() => computeSplits(st, unit), [st, unit]);
+
+  // Save this run's track as a route (editable in the builder) and link the run to it.
+  const [savingRoute, setSavingRoute] = useState(false);
+  const [routeError, setRouteError] = useState('');
+  const saveAsRoute = async () => {
+    setSavingRoute(true); setRouteError('');
+    try {
+      const geometry = run.geometry;
+      const res = await authFetch(`${api}/running/routes`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: run.title, waypoints: simplifyToWaypoints(geometry), geometry, snap: true,
+          ...(run.elevation_gain_m != null ? { elevation_gain_m: run.elevation_gain_m } : {}),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || t('running.saveFailed'));
+      await authFetch(`${api}/running/activities/${run.id}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ route_id: data.route.id }),
+      });
+      navigate(`/running/routes/${data.route.id}`);
+    } catch (e) {
+      setRouteError(e.message || t('running.saveFailed'));
+      setSavingRoute(false);
+    }
+  };
 
   const remove = async () => {
     if (!window.confirm(t('running.deleteConfirm', { title: run.title }))) return;
@@ -136,10 +163,23 @@ export default function RunDetail() {
             </p>
           )}
         </div>
-        <button type="button" onClick={remove} className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold text-ink-500 hover:text-red-600 hover:bg-red-50">
-          <Trash2 className="w-4 h-4" aria-hidden="true" /> {t('running.delete')}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {run.route_id ? (
+            <Link to={`/running/routes/${run.route_id}`} className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3.5 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-100">
+              <MapIcon className="w-4 h-4" aria-hidden="true" /> {run.route_name ? t('running.onRoute', { name: run.route_name }) : t('running.run.openRoute')}
+            </Link>
+          ) : run.geometry?.length >= 2 ? (
+            <button type="button" onClick={saveAsRoute} disabled={savingRoute}
+              className="inline-flex items-center gap-1.5 rounded-full bg-ink-900 px-3.5 py-2 text-sm font-semibold text-surface hover:bg-ink-800 disabled:opacity-50">
+              {savingRoute ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <MapIcon className="w-4 h-4" aria-hidden="true" />} {t('running.run.saveRoute')}
+            </button>
+          ) : null}
+          <button type="button" onClick={remove} className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold text-ink-500 hover:text-red-600 hover:bg-red-50">
+            <Trash2 className="w-4 h-4" aria-hidden="true" /> {t('running.delete')}
+          </button>
+        </div>
       </div>
+      {routeError && <p role="alert" className="text-sm text-red-600">{routeError}</p>}
 
       <Card>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-5">
