@@ -34,6 +34,27 @@ export default defineConfig([
       'react/jsx-no-script-url': 'error',
       // Only BlogPost.jsx may use it (server-sanitized HTML), and it's marked inline.
       'react/no-danger': 'error',
+      // Leaflet (and its CSS) loads only inside the running map components, which
+      // are lazy-loaded so the map bundle never reaches other pages.
+      'no-restricted-imports': ['error', {
+        paths: [
+          { name: 'leaflet', message: 'Import leaflet only in src/components/running/**.' },
+          { name: 'react-leaflet', message: 'Import react-leaflet only in src/components/running/**.' },
+        ],
+        patterns: [
+          { group: ['leaflet/*', 'react-leaflet/*', 'leaflet-*'], message: 'Leaflet code belongs in src/components/running/**.' },
+        ],
+      }],
     },
+  },
+  {
+    files: ['src/components/running/**/*.{js,jsx}'],
+    rules: { 'no-restricted-imports': 'off' },
+  },
+  {
+    // Vitest config and test files run in Node + jsdom.
+    files: ['vitest.config.js', 'src/test/**', 'src/**/*.test.{js,jsx}'],
+    languageOptions: { globals: { ...globals.browser, ...globals.node } },
+    rules: { 'react-refresh/only-export-components': 'off' },
   },
 ])
