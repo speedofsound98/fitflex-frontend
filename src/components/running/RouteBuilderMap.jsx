@@ -4,7 +4,8 @@ import React, { useEffect } from 'react';
 import { MapContainer, TileLayer, Polyline, Marker, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { TILE_URL, TILE_ATTRIBUTION } from './RunMap';
+import { useMapLayer } from '../../utils/mapTiles';
+import MapLayerToggle from './MapLayerToggle';
 import { DEFAULT_CENTER } from '../../utils/routeModel';
 
 const BRAND = '#e8702a';
@@ -34,9 +35,11 @@ function Recenter({ center, fit }) {
 
 // previews: suggested routes (grey; the active one in brand colour, clickable); startPin: the suggestion start.
 export default function RouteBuilderMap({ center, fit, geometry, waypoints, onAdd, onMove, onRemove, waypointTitle, previews = [], activePreview = null, onPreviewClick, startPin = null }) {
+  const [layer, setLayer] = useMapLayer();
   return (
+    <>
     <MapContainer center={center || DEFAULT_CENTER} zoom={14} className="h-full w-full" doubleClickZoom={false}>
-      <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} maxZoom={19} />
+      <TileLayer key={layer.id} url={layer.url} attribution={layer.attribution} maxZoom={layer.maxZoom} />
       <Recenter center={center} fit={fit} />
       <ClickToAdd onAdd={onAdd} />
       {geometry.length >= 2 && (
@@ -65,5 +68,7 @@ export default function RouteBuilderMap({ center, fit, geometry, waypoints, onAd
           }} />
       ))}
     </MapContainer>
+    <MapLayerToggle layer={layer} onChange={setLayer} />
+    </>
   );
 }

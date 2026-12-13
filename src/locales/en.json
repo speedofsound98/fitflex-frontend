@@ -479,6 +479,11 @@
       "newPct": "{{pct}}% new to you",
       "use": "Use this route",
       "defaultName": "Suggested {{dist}} route"
+    },
+    "map": {
+      "layer": "Map style",
+      "map": "Map",
+      "satellite": "Satellite"
     }
   }
 }

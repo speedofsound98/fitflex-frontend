@@ -3,9 +3,8 @@
 import React, { useEffect } from 'react';
 import { MapContainer, TileLayer, Polyline, CircleMarker, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
-
-export const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-export const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+import { useMapLayer } from '../../utils/mapTiles';
+import MapLayerToggle from './MapLayerToggle';
 const BRAND = '#e8702a';
 
 function FitBounds({ points }) {
@@ -17,12 +16,14 @@ function FitBounds({ points }) {
 }
 
 export default function RunMap({ points, highlight, className = 'h-80', label }) {
+  const [layer, setLayer] = useMapLayer();
   if (!points || points.length < 2) return null;
   const start = points[0], end = points[points.length - 1];
   return (
-    <div className={`relative z-0 overflow-hidden rounded-2xl ${className}`} role="img" aria-label={label}>
+    <div className={`relative z-0 overflow-hidden rounded-2xl ${className}`}>
+      <div className="h-full w-full" role="img" aria-label={label}>
       <MapContainer bounds={points} scrollWheelZoom={false} className="h-full w-full" attributionControl>
-        <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} maxZoom={19} />
+        <TileLayer key={layer.id} url={layer.url} attribution={layer.attribution} maxZoom={layer.maxZoom} />
         <FitBounds points={points} />
         {/* white casing under the line keeps it readable on any tile */}
         <Polyline positions={points} pathOptions={{ color: '#ffffff', weight: 7, opacity: 0.9 }} />
@@ -33,6 +34,8 @@ export default function RunMap({ points, highlight, className = 'h-80', label })
           <CircleMarker center={highlight} radius={8} pathOptions={{ color: '#ffffff', weight: 3, fillColor: BRAND, fillOpacity: 1 }} />
         )}
       </MapContainer>
+      </div>
+      <MapLayerToggle layer={layer} onChange={setLayer} />
     </div>
   );
 }
