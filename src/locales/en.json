@@ -478,7 +478,30 @@
       "knownPct": "{{pct}}% streets you've run",
       "newPct": "{{pct}}% new to you",
       "use": "Use this route",
-      "defaultName": "Suggested {{dist}} route"
+      "defaultName": "Suggested {{dist}} route",
+      "avoidClosed": "Avoid campuses and closed areas",
+      "avoidClosedHint": "Universities, schools, hospitals, military and private areas. Not ones you've run through before.",
+      "areasUnavailable": "Couldn't check for closed areas here, so routes may pass through campuses or schools.",
+      "passesThrough": "Passes through {{place}}",
+      "cantPass": "Can't pass somewhere?",
+      "markHint": "Click the spot on the map that can't be crossed.",
+      "cancel": "Cancel",
+      "marked": "Marked. Suggest again and routes will go around it.",
+      "yourSpots_one": "{{count}} place you marked",
+      "yourSpots_other": "{{count}} places you marked",
+      "spotN": "Spot {{n}}",
+      "removeSpot": "Remove this spot",
+      "kind": {
+        "university": "a university",
+        "college": "a college",
+        "school": "a school",
+        "kindergarten": "a kindergarten",
+        "hospital": "a hospital",
+        "prison": "a prison",
+        "military": "a military area",
+        "private": "a private area",
+        "spot": "a spot you marked"
+      }
     },
     "map": {
       "layer": "Map style",

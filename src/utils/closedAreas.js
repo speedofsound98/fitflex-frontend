@@ -89,7 +89,65 @@ export function overpassFailed(data) {
 
 // One lookup per area for 10 minutes (suggesting again, or another distance from the same pin).
 const cache = new Map();
-export const _clearCache = () => cache.clear();
+export const _clearCache = () => { cache.clear(); indexes.clear(); tileCache.clear(); };
+
+// ---------- prebuilt tiles (scripts/closed-areas/build.sh → public/closed-areas/<region>/) ----------
+// Fast and reliable: served with the app, no third party at planning time. Where they don't cover
+// the start pin, we fall back to Overpass.
+export const TILE_BASES = ['/closed-areas/il'];
+const indexes = new Map();
+const tileCache = new Map();
+
+async function getJson(url, signal) {
+  const res = await fetch(url, { signal, credentials: 'same-origin' });
+  if (!res.ok) return null;
+  return res.json();
+}
+
+function tileAreas(key, data) {
+  const out = [];
+  for (const a of data?.areas || []) {
+    const ring = Array.isArray(a.r) ? a.r.filter(p => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])) : [];
+    if (ring.length < 4 || typeof a.k !== 'string') continue;
+    out.push({ id: `${a.k}:${ring[0][0]},${ring[0][1]}:${ring.length}`, kind: a.k, name: typeof a.n === 'string' ? a.n.slice(0, 80) : '', ring, box: ringBox(ring) });
+  }
+  return out;
+}
+
+// Areas from prebuilt tiles around the point, or null when no region's tiles cover it.
+export async function localClosedAreas(center, radiusM, { signal, bases = TILE_BASES } = {}) {
+  for (const base of bases) {
+    if (!indexes.has(base)) indexes.set(base, getJson(`${base}/index.json`).catch(() => null));
+    const index = await indexes.get(base);
+    const b = index?.bounds;
+    if (!index || !Array.isArray(index.tiles) || !Array.isArray(b)) continue;
+    if (center[0] < b[0] || center[0] > b[2] || center[1] < b[1] || center[1] > b[3]) continue;
+    const [s, w, n, e] = bboxAround(center, radiusM);
+    const T = index.tile || 0.1;
+    const have = new Set(index.tiles);
+    const keys = [];
+    for (let ty = Math.floor(s / T); ty <= Math.floor(n / T); ty++) for (let tx = Math.floor(w / T); tx <= Math.floor(e / T); tx++) if (have.has(`${ty}_${tx}`)) keys.push(`${ty}_${tx}`);
+    const seen = new Set(), out = [];
+    for (const key of keys) {
+      const url = `${base}/${key}.json`;
+      if (!tileCache.has(url)) tileCache.set(url, getJson(url, signal).then(d => tileAreas(key, d)).catch((e) => { tileCache.delete(url); throw e; }));
+      for (const a of await tileCache.get(url)) {
+        if (seen.has(a.id)) continue; // an area touching several tiles is in each
+        seen.add(a.id);
+        if (a.box[2] >= s && a.box[0] <= n && a.box[3] >= w && a.box[1] <= e) out.push(a);
+      }
+    }
+    return out;
+  }
+  return null;
+}
+
+// Prebuilt tiles where we have them, else Overpass (from the browser).
+export async function closedAreasNear(center, radiusM, opts = {}) {
+  const local = await localClosedAreas(center, radiusM, opts);
+  if (local) return { areas: local, source: 'tiles' };
+  return { areas: await fetchClosedAreas(center, radiusM, opts), source: 'overpass' };
+}
 
 export async function fetchClosedAreas(center, radiusM, { signal, urls = OVERPASS_URLS } = {}) {
   const box = bboxAround([Math.round(center[0] * 200) / 200, Math.round(center[1] * 200) / 200], Math.ceil(radiusM / 1000) * 1000 + 600);

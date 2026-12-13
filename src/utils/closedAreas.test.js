@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import {
   parseAreas, stitchRings, overpassFailed, insideRing, insideArea, areasToAvoid, crossings, nudgeOut, excludeBudget,
-  spotArea, fetchClosedAreas, _clearCache, ringBox,
+  spotArea, fetchClosedAreas, _clearCache, ringBox, closedAreasNear, localClosedAreas,
 } from './closedAreas'
 import { heatIndex, suggestRoutes, loopStops } from './routeSuggest'
 import { haversine } from './routeModel'
@@ -164,5 +164,38 @@ describe('suggestions avoid closed areas', () => {
     expect(seen.every(p => !insideArea(p, CAMPUS))).toBe(true)
     // sanity: without avoiding, some stop would have been inside
     expect([0, 45, 90].some(b => loopStops(START, 5000, b).some(p => insideArea(p, CAMPUS)))).toBe(true)
+  })
+})
+
+describe('prebuilt tiles (Israel)', () => {
+  const realFetch = globalThis.fetch
+  afterEach(() => { globalThis.fetch = realFetch; _clearCache() })
+  const json = (body) => Promise.resolve({ ok: true, json: () => Promise.resolve(body), text: () => Promise.resolve(JSON.stringify(body)) })
+  const campusTile = { v: 1, areas: [{ k: 'university', n: 'Campus', r: CAMPUS_RING }, { k: 'school', r: sq(40, 40, 100) }] }
+  const ty = Math.floor(CAMPUS_RING[0][0] / 0.1), tx = Math.floor(CAMPUS_RING[0][1] / 0.1)
+  const index = { v: 1, tile: 0.1, bounds: [29.4, 34.2, 33.4, 35.9], tiles: [`${ty}_${tx}`] }
+
+  it('uses the tiles inside their bounds: only nearby areas, each once, no third-party call', async () => {
+    globalThis.fetch = vi.fn((url) => (url.endsWith('index.json') ? json(index) : url.endsWith(`${ty}_${tx}.json`) ? json(campusTile) : Promise.resolve({ ok: false })))
+    const { areas, source } = await closedAreasNear(START, 2000)
+    expect(source).toBe('tiles')
+    expect(areas.map(a => a.name)).toEqual(['Campus']) // the far-away school is filtered out
+    expect(globalThis.fetch.mock.calls.every(([u]) => u.startsWith('/closed-areas/'))).toBe(true)
+    await closedAreasNear(START, 2000)
+    expect(globalThis.fetch.mock.calls.filter(([u]) => u.endsWith(`${ty}_${tx}.json`))).toHaveLength(1) // cached
+  })
+
+  it('a place inside the bounds with no tile simply has no closed areas', async () => {
+    globalThis.fetch = vi.fn((url) => (url.endsWith('index.json') ? json({ ...index, tiles: [] }) : Promise.resolve({ ok: false })))
+    expect(await localClosedAreas([31.0, 35.0], 2000)).toEqual([])
+  })
+
+  it('outside the bounds (or no tiles deployed) it falls back to Overpass', async () => {
+    globalThis.fetch = vi.fn((url) => (url.endsWith('index.json') ? json(index) : json({ elements: [campusEl] })))
+    const r = await closedAreasNear([48.85, 2.35], 2000)
+    expect(r.source).toBe('overpass')
+    _clearCache()
+    globalThis.fetch = vi.fn((url) => (url.endsWith('index.json') ? Promise.resolve({ ok: false }) : json({ elements: [] })))
+    expect((await closedAreasNear(START, 2000)).source).toBe('overpass')
   })
 })

@@ -70,6 +70,9 @@ export default function RouteBuilder() {
   const [suggestStart, setSuggestStart] = useState(null);
   const [previews, setPreviews] = useState([]);
   const [activePreview, setActivePreview] = useState(null);
+  const [markMode, setMarkMode] = useState(false);     // "Can't pass here": the next map click marks a spot
+  const [markPoint, setMarkPoint] = useState(null);
+  const [closedAreas, setClosedAreas] = useState([]);
 
   const push = useCallback((next) => {
     setHistory(h => (next === h[h.length - 1] ? h : [...h.slice(-199), next]));
@@ -162,7 +165,7 @@ export default function RouteBuilder() {
     push(addWaypoint(waypoints, p));
   };
   const openSuggest = () => { setSuggesting(true); setSuggestStart(waypoints[0] || null); setPreviews([]); setActivePreview(null); };
-  const closeSuggest = () => { setSuggesting(false); setPreviews([]); setActivePreview(null); };
+  const closeSuggest = () => { setSuggesting(false); setPreviews([]); setActivePreview(null); setMarkMode(false); setClosedAreas([]); };
   // Take a suggestion: its stops become the waypoints and its snapped legs seed the cache (no re-routing).
   const takeSuggestion = (c) => {
     setCache(prev => {
@@ -228,9 +231,9 @@ export default function RouteBuilder() {
           <div className="relative z-0 h-[60vh] min-h-[380px] lg:h-[calc(100vh-15rem)] overflow-hidden rounded-2xl">
             <RouteBuilderMap center={center} fit={fit}
               geometry={suggesting && previews.length ? [] : geometry} waypoints={suggesting ? [] : waypoints}
-              onAdd={suggesting ? (p) => setSuggestStart(p) : add}
+              onAdd={suggesting ? (p) => (markMode ? setMarkPoint(p) : setSuggestStart(p)) : add}
               previews={suggesting ? previews.map(r => r.geometry) : []} activePreview={activePreview} onPreviewClick={setActivePreview}
-              startPin={suggesting ? suggestStart : null}
+              startPin={suggesting ? suggestStart : null} closedAreas={suggesting ? closedAreas : []}
               onMove={(i, p) => push(moveWaypoint(waypoints, i, p))} onRemove={(i) => push(removeWaypoint(waypoints, i))}
               waypointTitle={t('running.routes.waypointHint')} />
           </div>
@@ -250,7 +253,8 @@ export default function RouteBuilder() {
           {suggesting ? (
             <RouteSuggestPanel start={suggestStart} onStart={(p) => { setSuggestStart(p); setCenter(p); }} unit={unit}
               onResults={(r) => { setPreviews(r); if (r.length) setFit(r.flatMap(x => x.geometry)); }}
-              active={activePreview} onActive={setActivePreview} onUse={takeSuggestion} onClose={closeSuggest} />
+              active={activePreview} onActive={setActivePreview} onUse={takeSuggestion} onClose={closeSuggest}
+              markMode={markMode} onMarkMode={setMarkMode} markPoint={markPoint} onAreas={setClosedAreas} />
           ) : (<>
           <div>
             <label htmlFor="route-name" className="block text-xs font-semibold text-ink-500 uppercase tracking-wide mb-1.5">{t('running.routes.name')}</label>

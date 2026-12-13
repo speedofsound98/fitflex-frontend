@@ -1,7 +1,7 @@
 // src/components/running/RouteBuilderMap.jsx — the route builder's map: click to add a waypoint,
 // drag one to move it, click one to remove it. All state lives in the page (RouteBuilder.jsx).
 import React, { useEffect } from 'react';
-import { MapContainer, TileLayer, Polyline, Marker, useMap, useMapEvents } from 'react-leaflet';
+import { MapContainer, TileLayer, Polyline, Polygon, Marker, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useMapLayer } from '../../utils/mapTiles';
@@ -34,7 +34,7 @@ function Recenter({ center, fit }) {
 }
 
 // previews: suggested routes (grey; the active one in brand colour, clickable); startPin: the suggestion start.
-export default function RouteBuilderMap({ center, fit, geometry, waypoints, onAdd, onMove, onRemove, waypointTitle, previews = [], activePreview = null, onPreviewClick, startPin = null }) {
+export default function RouteBuilderMap({ center, fit, geometry, waypoints, onAdd, onMove, onRemove, waypointTitle, previews = [], activePreview = null, onPreviewClick, startPin = null, closedAreas = [] }) {
   const [layer, setLayer] = useMapLayer();
   return (
     <>
@@ -48,6 +48,12 @@ export default function RouteBuilderMap({ center, fit, geometry, waypoints, onAd
           <Polyline positions={geometry} pathOptions={{ color: BRAND, weight: 4 }} />
         </>
       )}
+      {closedAreas.map((a, i) => (
+        <Polygon key={`ca${i}`} positions={a.ring} interactive={false}
+          pathOptions={a.kind === 'spot'
+            ? { color: '#dc2626', weight: 2, fillColor: '#dc2626', fillOpacity: 0.35 }
+            : { color: '#dc2626', weight: 1.5, dashArray: '4 4', fillColor: '#dc2626', fillOpacity: 0.14 }} />
+      ))}
       {previews.map((g, i) => (i === activePreview ? null : (
         <Polyline key={`pv${i}`} positions={g} eventHandlers={{ click: () => onPreviewClick?.(i) }}
           pathOptions={{ color: '#64748b', weight: 4, opacity: 0.55, bubblingMouseEvents: false }} />
