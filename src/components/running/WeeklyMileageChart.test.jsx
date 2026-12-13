@@ -48,7 +48,6 @@ describe('WeeklyMileageChart', () => {
     expect(b.filter(x => x.fill === PAST)).toHaveLength(11)
     const cur = b.find(x => x.fill === CURRENT)
     expect(cur.x).toBe(Math.max(...b.map(x => x.x)))
-    expect(screen.getByText('running.thisWeekShort')).toBeInTheDocument()
   })
 
   it('scales bars in proportion, with the biggest week the tallest bar inside the plot', () => {
@@ -104,5 +103,15 @@ describe('WeeklyMileageChart', () => {
     const evil = [{ ...weekly[0], week_start: '<img src=x onerror=alert(1)>' }]
     const { container } = render(<WeeklyMileageChart weekly={evil} />)
     expect(container.querySelector('img')).toBeNull()
+  })
+
+  it('labels the x-axis by month (the month holding most of each week), not by date', () => {
+    const { container } = render(<WeeklyMileageChart weekly={weekly} />)
+    // Weeks of Sep 21 … Dec 7: Sep 21 is SEP (1 week, too narrow to label), Sep 28–Oct 26 are OCT
+    // (Thursday Oct 1 rule), Nov 2–23 are NOV, Nov 30 + Dec 7 are DEC.
+    const labels = [...container.querySelectorAll('[data-month-label]')].map(n => n.textContent)
+    expect(labels).toEqual(['OCT', 'NOV', 'DEC'])
+    expect(screen.queryByText('running.thisWeekShort')).toBeNull()
+    expect(screen.queryByText('Dec 7')).toBeNull() // no per-week dates on the axis (tooltips/table keep them)
   })
 })

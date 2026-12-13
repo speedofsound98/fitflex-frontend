@@ -12,6 +12,26 @@ const CURRENT = '#e8702a';  // brand-500
 const H = 220;
 const PAD = { top: 26, right: 8, bottom: 26, left: 36 };
 
+// A Monday-start week belongs to the month holding most of its days, i.e. its Thursday's
+// month (the ISO-8601 rule): the week of Nov 30 to Dec 6 counts as December.
+function weekMonth(isoDate) {
+  const d = new Date(`${isoDate}T00:00:00`);
+  d.setDate(d.getDate() + 3);
+  return { key: `${d.getFullYear()}-${d.getMonth()}`, date: d };
+}
+
+// Consecutive weeks of the same month → one axis label centered under them.
+function monthGroups(weekly, locale) {
+  const groups = [];
+  weekly.forEach((w, i) => {
+    const { key, date } = weekMonth(w.week_start);
+    const g = groups[groups.length - 1];
+    if (g && g.key === key) g.end = i;
+    else groups.push({ key, start: i, end: i, label: date.toLocaleDateString(locale, { month: 'short' }).toLocaleUpperCase(locale) });
+  });
+  return groups;
+}
+
 // Round the axis max up to a "nice" number so gridlines land on whole values.
 function niceMax(v) {
   if (v <= 0) return 10;
@@ -53,7 +73,7 @@ export default function WeeklyMileageChart({ weekly = [], unit = 'km', goalKm = 
   const barW = Math.max(4, Math.min(36, slot - 2 * Math.max(2, slot * 0.18)));
   const y = v => PAD.top + plotH - (v / yMax) * plotH;
   const ticks = [0, yMax / 2, yMax];
-  const labelEvery = slot < 34 ? 3 : slot < 48 ? 2 : 1;
+  const months = monthGroups(weekly, locale);
   const maxIdx = values.indexOf(Math.max(...values));
   const last = weekly.length - 1;
 
@@ -100,7 +120,9 @@ export default function WeeklyMileageChart({ weekly = [], unit = 'km', goalKm = 
         </div>
       ) : (
         <div ref={wrapRef} className="relative w-full min-w-0" style={{ height: H }} onMouseLeave={() => setHover(null)}>
-          {width > 0 && <svg width={width} height={H} role="img" aria-label={t('running.chartAria', { weeks: weekly.length, unit })} className="block">
+          {/* direction: ltr: the time axis runs left→right in every language; in an RTL page the inherited
+              direction would flip text anchors and clip labels. Hebrew glyphs still render RTL. */}
+          {width > 0 && <svg style={{ direction: 'ltr' }} width={width} height={H} role="img" aria-label={t('running.chartAria', { weeks: weekly.length, unit })} className="block">
             {/* recessive grid + y labels */}
             {ticks.map(v => (
               <g key={v}>
@@ -142,11 +164,6 @@ export default function WeeklyMileageChart({ weekly = [], unit = 'km', goalKm = 
                       {v.toFixed(v >= 100 ? 0 : 1)}
                     </text>
                   )}
-                  {(i % labelEvery === (last % labelEvery) || isCur) && (
-                    <text x={cx} y={H - 8} textAnchor="middle" className={`text-[11px] ${isCur ? 'fill-ink-900 font-semibold' : 'fill-ink-400'}`}>
-                      {isCur ? t('running.thisWeekShort') : weekLabel(w.week_start, locale)}
-                    </text>
-                  )}
                   {/* hit target: the whole column, bigger than the bar */}
                   <rect
                     x={PAD.left + slot * i} y={PAD.top} width={slot} height={plotH}
@@ -155,6 +172,24 @@ export default function WeeklyMileageChart({ weekly = [], unit = 'km', goalKm = 
                     onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} onBlur={() => setHover(null)}
                     className="outline-none"
                   />
+                </g>
+              );
+            })}
+            {/* month axis: a name under each month's weeks, a tick where months change */}
+            {months.map((g, gi) => {
+              const x0 = PAD.left + slot * g.start;
+              const x1 = PAD.left + slot * (g.end + 1);
+              const base = PAD.top + plotH;
+              return (
+                <g key={g.key}>
+                  {gi > 0 && <line x1={x0} x2={x0} y1={base} y2={base + 6} className="stroke-ink-200" strokeWidth="1" />}
+                  {/* skip a label that wouldn't fit (e.g. a single partial month at the left edge) */}
+                  {x1 - x0 >= 28 && (
+                    <text x={(x0 + x1) / 2} y={H - 8} textAnchor="middle" data-month-label
+                      className="fill-ink-400 text-[11px] font-semibold tracking-wide">
+                      {g.label}
+                    </text>
+                  )}
                 </g>
               );
             })}

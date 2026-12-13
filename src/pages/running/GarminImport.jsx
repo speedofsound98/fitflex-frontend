@@ -11,6 +11,7 @@ import { Upload, Loader2, AlertCircle, CheckCircle2, X } from 'lucide-react';
 import { unzip, unzipSync } from 'fflate';
 import authFetch from '../../utils/authFetch';
 import { formatDistance, browserTz } from '../../utils/runFormat';
+import GarminExportHelp from './GarminExportHelp';
 
 const api = import.meta.env.VITE_API_URL;
 const BATCH_BYTES = 10 * 1024 * 1024 - 128 * 1024; // leave room for multipart overhead
@@ -199,6 +200,8 @@ export default function GarminImport({ unit = 'km', onImported }) {
         <p className="text-sm text-ink-500">{t('running.garmin.dropHint', 'From Garmin Connect, your full Garmin data export, or copied off your watch (GARMIN/Activity).')}</p>
         <input ref={input} type="file" accept={ACCEPT} multiple className="hidden" onChange={(e) => run(e.target.files)} />
       </div>
+
+      <GarminExportHelp />
 
       {progress && (
         <div className="rounded-2xl border border-ink-100 p-4 space-y-2" role="status" aria-live="polite">

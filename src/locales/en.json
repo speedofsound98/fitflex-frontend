@@ -322,7 +322,27 @@
       "stop": "Stop",
       "syncFailed": "Sync failed.",
       "syncNow": "Sync now",
-      "synced": "Synced: {{n}} new runs."
+      "synced": "Synced: {{n}} new runs.",
+      "help": {
+        "title": "Where do I find my files in Garmin?",
+        "show": "Show steps",
+        "best": "Best for a first import",
+        "allTitle": "Your whole running history",
+        "all1": "Sign in at",
+        "all2": "Click \"Export Your Data\", then \"Request Data Export\".",
+        "all3": "Garmin emails you a download link, usually within 48 hours (big accounts can take longer, up to 30 days). Check your spam folder.",
+        "all4": "Drop the downloaded .zip here as it is. It is unpacked in your browser and only the runs are imported; duplicates are skipped.",
+        "oneTitle": "One run at a time",
+        "one1": "Open",
+        "one1b": "and click the run.",
+        "one2": "Click the gear icon (⚙) at the top right of the activity and choose \"Export Original\". You get a .zip with the .FIT file inside: drop it here as it is. \"Export to GPX\" or \"Export to TCX\" also work.",
+        "one3": "The Garmin Connect phone app has no export option. Use the website (on a phone, in the browser).",
+        "watchTitle": "Straight from your watch",
+        "watch1": "Connect the watch to your computer with its USB cable.",
+        "watch2": "Open the GARMIN folder, then Activity, and drop the .fit files here.",
+        "watch3": "On a Mac, newer watches may not show up in Finder. Use a file-transfer app such as OpenMTP.",
+        "note": "Garmin sometimes renames its menus. If a step looks different, look for \"Export\" in the same place."
+      }
     }
   }
 }
