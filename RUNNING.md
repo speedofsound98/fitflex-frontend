@@ -85,8 +85,8 @@ The weekly buckets are built in SQL with `generate_series` + `date_trunc('week',
 - [x] **Phase 2 (progress UI):** `/running` layout (km/mi toggle), Progress tab (this-week card + goal bar + Mon–Sun strip, 12-week chart with a table view, totals, paginated run feed with thumbnails), Log Run form, NavBar link, en + he. Run titles use the runner's timezone. Checked on desktop, light + dark
 - [ ] **Phase 3 (route builder):** Leaflet map, waypoints, Valhalla snapping, undo/clear/out-and-back/loop, save/load, route list with thumbnails
 - [ ] **Phase 3b:** elevation profile under the map
-- [ ] **Phase 5 (Garmin, agent A2):** Personal API pull (activities + .FIT + health), FIT/GPX/TCX/zip import, route export as GPX for the watch. See `../RUNNING_AGENTS.md`
-- [ ] **Phase 6 (hardening, agent A3):** security, edge-case tests, lint and Semgrep rules, frontend Vitest. See `../RUNNING_AGENTS.md`
+- [x] **Phase 5 (Garmin, agent A2):** merged. Provider layer (personal real, business stub), encrypted keys, FIT/GPX/TCX import + in-browser export unzip with batch upload, GPX route export, Devices tab, cross-instance sync claim, cookie-free OAuth. *Blocked:* the Personal API endpoint paths (from Garmin's Swagger page) are needed before sync pulls data. See `../RUNNING_AGENTS.md`
+- [x] **Phase 6 (hardening, agent A3):** round 1 merged (5 bugs found and fixed). Round 2 (Phase 2 UI tests + a Garmin security review) in progress
 
 ## Out of scope for now
 Social features (kudos, segments, leaderboards), live GPS recording, heart rate.
