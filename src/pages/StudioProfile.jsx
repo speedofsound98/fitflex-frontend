@@ -1,6 +1,8 @@
 import authFetch from '../utils/authFetch';
 // src/pages/StudioProfile.jsx  — public view
 import React, { useEffect, useRef, useState } from 'react';
+import { studioIconDataUri } from '../utils/studioIcon';
+import { setTabIcon } from '../utils/tabIcon';
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -114,6 +116,13 @@ export default function StudioProfile() {
   useEffect(() => {
     document.title = title || 'FitFlex — Book Fitness Classes Near You';
   }, [title]);
+
+  // The studio's initials as the tab icon while its page is open; FitFlex's again after.
+  const iconHref = studio ? studioIconDataUri(studio) : null;
+  useEffect(() => {
+    if (!iconHref) return undefined;
+    return setTabIcon(iconHref);
+  }, [iconHref]);
 
   if (loading || (!studio && !notFound)) return (
     <div className="min-h-screen bg-cream">
