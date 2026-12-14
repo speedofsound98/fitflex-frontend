@@ -44,6 +44,10 @@
   --color-paper: #f3f3f5;
   --color-surface: #ffffff;   /* cards — swap for bg-white so dark mode can flip it */
 
+  /* Sage accent (used by the calm studio page theme) */
+  --color-sage: #6f8f88;
+  --color-sage-soft: #e3ebe8;
+
   /* Elevation */
   --shadow-card: 0 20px 45px -24px rgb(21 32 43 / 0.16);
   --shadow-card-lg: 0 30px 60px -28px rgb(21 32 43 / 0.28);
@@ -114,3 +118,62 @@ body {
   --shadow-card-lg: 0 30px 60px -28px rgb(0 0 0 / 0.65);
   --shadow-pill: 0 12px 30px -12px rgb(0 0 0 / 0.5);
 }
+
+/* ─────────────────────────────────────────────
+   Studio page theme: calm (plum & sage on warm paper, serif headings)
+   A studio picks it in settings (src/utils/pageThemes.js). It re-points the
+   tokens on the page wrapper, so every component inside follows.
+   ───────────────────────────────────────────── */
+.theme-calm {
+  --font-display: "Bellefair", "Frank Ruhl Libre", Georgia, "Heebo", serif;
+
+  --color-brand-50: #f7f2f5;
+  --color-brand-100: #eee3ea;
+  --color-brand-200: #dcc8d5;
+  --color-brand-300: #c2a3b8;
+  --color-brand-400: #a3809a;
+  --color-brand-500: #7e5c75;
+  --color-brand-600: #6b4b63;
+  --color-brand-700: #573c50;
+  --color-brand-800: #44303f;
+  --color-brand-900: #342530;
+
+  --color-sage: #6f8f88;
+  --color-sage-soft: #e3ebe8;
+
+  background-image:
+    radial-gradient(60rem 30rem at 100% 0%, rgb(111 143 136 / 0.10), transparent 60%),
+    radial-gradient(50rem 30rem at 0% 100%, rgb(126 92 117 / 0.08), transparent 60%);
+}
+:root:not([data-theme="dark"]) .theme-calm {
+  /* warm plum-grey text on warm paper (light mode only; dark mode keeps the site's ink) */
+  --color-ink-50: #f6f3f1;
+  --color-ink-100: #ebe5e2;
+  --color-ink-200: #d8cfcb;
+  --color-ink-300: #b9aca8;
+  --color-ink-400: #8f8285;
+  --color-ink-500: #6c5f64;
+  --color-ink-600: #554a4f;
+  --color-ink-700: #43393f;
+  --color-ink-800: #352d33;
+  --color-ink-900: #2a2328;
+  --color-cream: #f5f1ec;
+  --color-paper: #f1ebe6;
+  --color-surface: #fffdfb;
+}
+:root[data-theme="dark"] .theme-calm {
+  /* lighter plum so links and outlines read on the dark surfaces; buttons stay white-on-plum */
+  --color-brand-50: #2a2228;
+  --color-brand-100: #3a2d37;
+  --color-brand-200: #5a4555;
+  --color-brand-300: #c9aec1;
+  --color-brand-400: #b896ae;
+  --color-brand-500: #8a6681;
+  --color-brand-600: #d4bccc;
+  --color-brand-700: #e2d0dc;
+  --color-sage: #9db8b1;
+  --color-sage-soft: #1d2a28;
+}
+.theme-calm h1, .theme-calm h2 { font-weight: 400; letter-spacing: 0.01em; }
+.theme-calm .eyebrow { letter-spacing: 0.18em; text-transform: uppercase; }
+.theme-calm .eyebrow:lang(he) { letter-spacing: 0.04em; } /* wide tracking breaks up Hebrew words */

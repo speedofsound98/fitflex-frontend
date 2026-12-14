@@ -12,6 +12,7 @@ import {
   SITE_URL, SERVICES, SERVICE_LABELS, SLUG_RULE, HE_FIELDS, validateProfileForm, studioPath, pageChecklist,
 } from '../utils/studioPage';
 import { validateProfileExtras, profileExtrasBody, profileExtrasForm, hasHours } from '../utils/studioProfile';
+import { PAGE_THEMES } from '../utils/pageThemes';
 import {
   Panel, OpeningHoursEditor, SessionLengthsEditor, ServiceDetailsEditor, LanguagesEditor, AccessEditor, BringEditor, ContactEditor,
 } from '../components/StudioProfileEditors';
@@ -113,7 +114,7 @@ export default function StudioSettings() {
   const [profileForm, setProfileForm] = useState({
     about: '', phone: '', website: '', instagram: '', city: '', neighbourhood: '', location: '', accepts_enquiries: false,
     opening_hour: 9, closing_hour: 18, tagline: '', cover_color: 'blue', cover_photo: '',
-    services: [], name_he: '', tagline_he: '', about_he: '', location_he: '', city_he: '', gender_he: '', slug: '',
+    services: [], name_he: '', tagline_he: '', about_he: '', location_he: '', city_he: '', gender_he: '', page_theme: 'classic', slug: '',
     ...profileExtrasForm(null),
   });
   const [slugError, setSlugError] = useState('');
@@ -154,6 +155,7 @@ export default function StudioSettings() {
             location_he: d.studio.location_he || '',
             city_he: d.studio.city_he || '',
             gender_he: d.studio.gender_he || '',
+            page_theme: d.studio.page_theme || 'classic',
             slug: d.studio.slug || '',
             ...profileExtrasForm(d.studio),
           });
@@ -451,8 +453,24 @@ export default function StudioSettings() {
               {/* Page theme */}
               <div className="p-4 bg-paper rounded-2xl">
                 <p className="text-sm font-medium text-ink-800 mb-1">Page Theme</p>
-                <p className="text-xs text-ink-400 mb-3">Colour of your public studio page header</p>
-                <div className="flex flex-wrap gap-2">
+                <p className="text-xs text-ink-400 mb-3">The look of your public studio page</p>
+                <div className="flex flex-wrap gap-2 mb-4" role="radiogroup" aria-label="Page style">
+                  {[{ key: 'classic', label: 'FitFlex classic', swatch: 'bg-gradient-to-br from-brand-600 to-brand-400' },
+                    { key: 'calm', label: PAGE_THEMES.calm.label.en, swatch: 'bg-gradient-to-br from-[#7e5c75] to-[#6f8f88]' }].map(o => (
+                    <button key={o.key} type="button" role="radio" aria-checked={profileForm.page_theme === o.key}
+                      onClick={() => setProfileForm(f => ({ ...f, page_theme: o.key }))}
+                      className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border-2 transition bg-surface
+                        ${profileForm.page_theme === o.key ? 'border-ink-800' : 'border-transparent'}`}>
+                      <span className={`w-4 h-4 rounded-full ${o.swatch}`} />
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+                {profileForm.page_theme === 'calm' && (
+                  <p className="text-xs text-ink-400">Your cover photo shows beside your name; the header colour below is only for the classic style.</p>
+                )}
+                {profileForm.page_theme !== 'calm' && <p className="text-xs text-ink-400 mb-2">Header colour</p>}
+                <div className={`flex flex-wrap gap-2 ${profileForm.page_theme === 'calm' ? 'hidden' : ''}`}>
                   {COVER_COLORS.map(c => (
                     <button key={c.key} type="button"
                       onClick={() => setProfileForm(f => ({ ...f, cover_color: c.key }))}
