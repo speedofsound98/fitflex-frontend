@@ -83,7 +83,7 @@ export function localized(studio, lang) {
     about: pick('about'),
     location: pick('location'),
     city: pick('city'),
-    neighbourhood: clean(studio?.neighbourhood),
+    neighbourhood: pick('neighbourhood'),
     services,
     serviceLabels: services.map((s) => SERVICE_LABELS[he ? 'he' : 'en'][s]),
   };
@@ -119,8 +119,11 @@ export function metaDescription(studio, lang) {
   return `${l.name}${services ? `: ${services}` : ''}${l.city ? ` in ${l.city}` : ''}. Details, hours and contact on ${BRAND}.`;
 }
 
-// "9:00–18:00", or '' when the studio hasn't set hours.
+// "9:00–18:00", or '' when the studio hasn't set hours. Studios with weekly opening hours
+// (opening_hours) get a table instead (studioProfile.js hoursRows), so this is '' for them.
 export function hoursText(studio) {
+  const week = studio?.opening_hours;
+  if (week && typeof week === 'object' && Object.values(week).some((r) => Array.isArray(r) && r.length)) return '';
   const o = studio?.opening_hour, c = studio?.closing_hour;
   if (!Number.isInteger(o) || !Number.isInteger(c) || o < 0 || c > 24 || o >= c) return '';
   return `${o}:00–${c}:00`;
@@ -145,6 +148,11 @@ export function pageChecklist(studio) {
     { key: 'name_he', label: 'Hebrew name', done: filled(s.name_he) },
     { key: 'cover_photo', label: 'Cover photo', done: filled(s.cover_photo) },
     { key: 'contact', label: 'Phone or website', done: filled(s.phone) || filled(s.website) },
+    { key: 'hours', label: 'Opening hours for each day', done: !!s.opening_hours && Object.values(s.opening_hours).some((r) => Array.isArray(r) && r.length > 0) },
+    { key: 'sessions', label: 'Session lengths', done: Array.isArray(s.session_minutes) && s.session_minutes.length > 0 },
+    { key: 'languages', label: 'Languages you speak', done: Array.isArray(s.languages) && s.languages.length > 0 },
+    { key: 'access', label: 'Accessibility (step-free, floor or notes)', done: typeof s.step_free === 'boolean' || filled(s.floor) || filled(s.access_notes) || filled(s.access_notes_he) },
+    { key: 'contact_button', label: 'A contact button (WhatsApp, call or email)', done: !!s.contact && Object.keys(s.contact).length > 0 },
   ];
 }
 
@@ -155,6 +163,7 @@ export const HE_FIELDS = [
   { key: 'about_he', label: 'About', max: 3000, type: 'textarea' },
   { key: 'location_he', label: 'Street address', max: 160, placeholder: 'למשל: אפרים 2' },
   { key: 'city_he', label: 'City', max: 60, placeholder: 'למשל: ירושלים' },
+  { key: 'neighbourhood_he', label: 'Neighbourhood', max: 60, placeholder: 'למשל: בקעה' },
 ];
 
 // Studio settings: checks the form before it is sent; the first problem as a message, or ''.

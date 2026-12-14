@@ -31,7 +31,11 @@ function getTimeRows(openingHour, closingHour) {
   return Array.from({ length: closingHour - openingHour }, (_, i) => i + openingHour);
 }
 
-export default function AppointmentMatrix({ studioId, mode = 'view', userId, openingHour = 9, closingHour = 18 }) {
+const DURATIONS = [30, 45, 60, 90, 120];
+
+// sessionMinutes: the studio's session lengths (settings); the first is the default for a new slot.
+// lang: the page language, sent with a booking so the reminder email is in that language.
+export default function AppointmentMatrix({ studioId, mode = 'view', userId, openingHour = 9, closingHour = 18, sessionMinutes, lang }) {
   // mode: 'manage' (studio creates/deletes) or 'view' (user books)
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
   const [slots, setSlots] = useState([]);
@@ -39,7 +43,12 @@ export default function AppointmentMatrix({ studioId, mode = 'view', userId, ope
   const [msgType, setMsgType] = useState('success');
 
   // For manage mode: new slot form
-  const [newSlot, setNewSlot] = useState({ duration_minutes: 60, capacity: 1, credit_cost: 1, notes: '' });
+  const [newSlot, setNewSlot] = useState({ duration_minutes: sessionMinutes?.[0] || 60, capacity: 1, credit_cost: 1, notes: '' });
+  const firstSession = sessionMinutes?.[0];
+  useEffect(() => {
+    if (firstSession) setNewSlot(f => ({ ...f, duration_minutes: firstSession }));
+  }, [firstSession]);
+  const durations = [...new Set([...(sessionMinutes || []), ...DURATIONS])].sort((a, b) => a - b);
 
   function flash(m, type = 'success') {
     setMsg(m); setMsgType(type);
@@ -98,7 +107,11 @@ export default function AppointmentMatrix({ studioId, mode = 'view', userId, ope
 
   async function bookSlot(slotId) {
     try {
-      const res = await authFetch(`${api}/slots/${slotId}/book`, { method: 'POST' });
+      const res = await authFetch(`${api}/slots/${slotId}/book`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(lang ? { lang } : {}),
+      });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       flash('Appointment booked!');
@@ -146,7 +159,7 @@ export default function AppointmentMatrix({ studioId, mode = 'view', userId, ope
               <span className="text-xs text-ink-600">Duration (min)</span>
               <select className="bg-surface rounded-xl p-2 text-sm border border-transparent focus:outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-200 transition"
                 value={newSlot.duration_minutes} onChange={e => setNewSlot(f => ({...f, duration_minutes: Number(e.target.value)}))}>
-                {[30, 45, 60, 90, 120].map(m => <option key={m} value={m}>{m} min</option>)}
+                {durations.map(m => <option key={m} value={m}>{m} min</option>)}
               </select>
             </label>
             <label className="flex flex-col gap-1">

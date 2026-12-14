@@ -12,6 +12,8 @@ import {
 import Navbar from '../components/NavBar';
 import { studioPath, localized, pageTitle, hoursText, normLang } from '../utils/studioPage';
 import AppointmentMatrix from '../components/AppointmentMatrix';
+import StudioDetails from '../components/StudioDetails';
+import { serviceDetail } from '../utils/studioProfile';
 import { sportIcon, chipStyle } from '../utils/sport';
 
 const COVER_GRADIENTS = {
@@ -223,11 +225,15 @@ export default function StudioProfile() {
           </div>
           {shown.serviceLabels.length > 0 && (
             <ul className="flex flex-wrap gap-2 mt-4" aria-label={t('studioProfile.services')}>
-              {shown.services.map(s => (
-                <li key={s} className="bg-white/15 text-white text-xs font-semibold px-3 py-1 rounded-full backdrop-blur-sm">
-                  {t(`services.${s}`)}
-                </li>
-              ))}
+              {shown.services.map(s => {
+                const detail = serviceDetail(studio, s, urlLang);
+                return (
+                  <li key={s} className="bg-white/15 text-white text-xs font-semibold px-3 py-1 rounded-2xl backdrop-blur-sm">
+                    {t(`services.${s}`)}
+                    {detail && <span className="block font-normal text-white/80">{detail}</span>}
+                  </li>
+                );
+              })}
             </ul>
           )}
           {shown.tagline && <p className="mt-3 text-white/90 font-medium italic text-lg">“{shown.tagline}”</p>}
@@ -310,6 +316,8 @@ export default function StudioProfile() {
           </div>
         )}
 
+        <StudioDetails studio={studio} lang={urlLang} />
+
         {/* Appointment slots */}
         {studio.offers_appointments && (
           <div className="mb-10">
@@ -339,6 +347,7 @@ export default function StudioProfile() {
                 userId={userRole === 'user' ? localStorage.getItem('userId') : null}
                 openingHour={studio.opening_hour ?? 9}
                 closingHour={studio.closing_hour ?? 18}
+                lang={urlLang}
               />
             )}
           </div>

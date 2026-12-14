@@ -57,6 +57,7 @@ export default function StudioDashboard() {
   const [offersAppointments, setOffersAppointments] = useState(false);
   const [openingHour, setOpeningHour] = useState(9);
   const [closingHour, setClosingHour] = useState(18);
+  const [sessionMinutes, setSessionMinutes] = useState([]);
   const [analytics, setAnalytics] = useState(null);
   usePageTitle('Studio Dashboard');
   const [messagingClassId, setMessagingClassId] = useState(null);
@@ -110,6 +111,7 @@ export default function StudioDashboard() {
         setOffersAppointments(data.studio.offers_appointments || false);
         setOpeningHour(data.studio.opening_hour ?? 9);
         setClosingHour(data.studio.closing_hour ?? 18);
+        setSessionMinutes(Array.isArray(data.studio.session_minutes) ? data.studio.session_minutes : []);
       }
     } catch (e) { /* profile might not exist yet */ }
   }, [api, studioId]);
@@ -581,7 +583,7 @@ export default function StudioDashboard() {
             </div>
 
             {offersAppointments ? (
-              <AppointmentMatrix studioId={studioId} mode="manage" openingHour={openingHour} closingHour={closingHour} />
+              <AppointmentMatrix studioId={studioId} mode="manage" openingHour={openingHour} closingHour={closingHour} sessionMinutes={sessionMinutes} />
             ) : (
               <div className="bg-surface rounded-3xl shadow-card px-6 py-14 text-center">
                 <span className="inline-grid place-items-center w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 mb-4">

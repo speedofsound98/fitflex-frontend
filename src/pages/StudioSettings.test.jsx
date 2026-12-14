@@ -119,6 +119,8 @@ describe('StudioSettings: search visibility checklist', () => {
     expect(items()).toEqual([
       'About text (English) (missing)', 'About text (Hebrew) (missing)', 'At least one service in "What you offer" (missing)',
       'City (done)', 'Hebrew name (missing)', 'Cover photo (missing)', 'Phone or website (missing)',
+      'Opening hours for each day (missing)', 'Session lengths (missing)', 'Languages you speak (missing)',
+      'Accessibility (step-free, floor or notes) (missing)', 'A contact button (WhatsApp, call or email) (missing)',
     ])
   })
 
