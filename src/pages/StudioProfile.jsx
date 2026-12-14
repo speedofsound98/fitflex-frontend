@@ -17,6 +17,10 @@ import { serviceDetail } from '../utils/studioProfile';
 import StudioBlogPosts from '../components/StudioBlogPosts';
 import { sportIcon, chipStyle } from '../utils/sport';
 
+// Studios are in Israel: session times show in the studio's time, whoever is looking
+// (Google renders pages in US time, which put a 9:00 session at 23:00 the day before).
+const STUDIO_TZ = 'Asia/Jerusalem';
+
 const COVER_GRADIENTS = {
   blue:   'from-ink-800 dark:from-ink-100 to-ink-600 dark:to-ink-300',
   purple: 'from-purple-700 to-purple-500',
@@ -376,11 +380,11 @@ export default function StudioProfile() {
                 <div className="text-sm text-ink-500 space-y-1.5">
                   <p className="flex items-center gap-2">
                     <CalendarDays className="w-4 h-4 text-ink-300" />
-                    {new Date(cls.datetime).toLocaleDateString(dateLocale, { weekday: 'short', month: 'short', day: 'numeric' })}
+                    {new Date(cls.datetime).toLocaleDateString(dateLocale, { timeZone: STUDIO_TZ, weekday: 'short', month: 'short', day: 'numeric' })}
                   </p>
                   <p className="flex items-center gap-2">
                     <Clock className="w-4 h-4 text-ink-300" />
-                    {new Date(cls.datetime).toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' })}
+                    {new Date(cls.datetime).toLocaleTimeString(dateLocale, { timeZone: STUDIO_TZ, hour: '2-digit', minute: '2-digit' })}
                   </p>
                   {cls.sport_type && <p className="flex items-center gap-2"><Tag className="w-4 h-4 text-ink-300" />{cls.sport_type}</p>}
                   {cls.capacity && <p className="flex items-center gap-2"><Users className="w-4 h-4 text-ink-300" />{t('studioProfile.spots', { count: cls.capacity })}</p>}
