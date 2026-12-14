@@ -54,7 +54,7 @@ describe('StudioDetails', () => {
     render(<StudioDetails studio={LAURENCE} lang="he" />)
     expect(screen.getByTestId('open-now').textContent).toBe('סגור עכשיו')
     expect(screen.getByRole('link', { name: 'וואטסאפ' }).getAttribute('href')).toContain(encodeURIComponent('ואשמח לקבוע תור לשיאצו'))
-    expect(screen.getByText('שעות פתיחה')).toBeTruthy()
+    expect(screen.getByText('שעות פעילות')).toBeTruthy()
     expect(screen.getByText('ראשון')).toBeTruthy()
     expect(screen.getByText('עברית, צרפתית · גרמנית (ברמת שיחה)')).toBeTruthy()
     const google = within(screen.getByRole('group', { name: 'איך מגיעים' })).getByRole('link', { name: 'Google Maps' })

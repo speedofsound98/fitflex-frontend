@@ -25,7 +25,7 @@ export const LANGUAGE_CODES = Object.keys(LANGUAGES.en);
 
 export const TEXT = {
   en: {
-    hours: 'Opening hours', closed: 'Closed', openNow: 'Open now', closedNow: 'Closed now',
+    hours: 'Hours', closed: 'Closed', openNow: 'Open now', closedNow: 'Closed now',
     days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
     sessions: 'Sessions', min: 'min', languages: 'Languages', conversational: 'conversational',
     bring: 'What to bring and wear', access: 'Accessibility and getting there',
@@ -34,7 +34,7 @@ export const TEXT = {
     wheelchair: 'Wheelchair accessible',
   },
   he: {
-    hours: 'שעות פתיחה', closed: 'סגור', openNow: 'פתוח עכשיו', closedNow: 'סגור עכשיו',
+    hours: 'שעות פעילות', closed: 'סגור', openNow: 'פתוח עכשיו', closedNow: 'סגור עכשיו',
     days: ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'],
     sessions: 'משך טיפול', min: 'דק׳', languages: 'שפות', conversational: 'ברמת שיחה',
     bring: 'מה להביא וללבוש', access: 'נגישות והגעה',

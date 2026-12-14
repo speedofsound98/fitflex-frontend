@@ -16,6 +16,8 @@ import StudioDetails from '../components/StudioDetails';
 import { serviceDetail } from '../utils/studioProfile';
 import StudioBlogPosts from '../components/StudioBlogPosts';
 import { sportIcon, chipStyle } from '../utils/sport';
+import { pageTheme, loadThemeFonts } from '../utils/pageThemes';
+import { HeartFigure, LotusDivider } from '../components/Ornaments';
 
 // Studios are in Israel: session times show in the studio's time, whoever is looking
 // (Google renders pages in US time, which put a 9:00 session at 23:00 the day before).
@@ -125,6 +127,8 @@ export default function StudioProfile() {
   }, [title]);
 
   // The studio's initials as the tab icon while its page is open; FitFlex's again after.
+  const theme = pageTheme(studio);
+  useEffect(() => loadThemeFonts(theme), [theme?.key]); // eslint-disable-line react-hooks/exhaustive-deps
   const iconHref = studio ? studioIconDataUri(studio) : null;
   useEffect(() => {
     if (!iconHref) return undefined;
@@ -175,12 +179,13 @@ export default function StudioProfile() {
     .sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
 
   const gradient = COVER_GRADIENTS[studio.cover_color] || COVER_GRADIENTS.blue;
+  const eyebrow = [shown.serviceLabels[0], shown.city].filter(Boolean).join(' · ');
   const hours = hoursText(studio);
   const place = [shown.neighbourhood, shown.city].filter(Boolean).join(', ');
   const ownStudio = userRole === 'studio' && localStorage.getItem('userId') === String(studio.id);
 
   return (
-    <div className="min-h-screen bg-cream">
+    <div className={`min-h-screen bg-cream ${theme?.className || ''}`}>
       <Navbar />
       <div className="pt-24 pb-16 px-4 max-w-4xl mx-auto">
 
@@ -193,7 +198,7 @@ export default function StudioProfile() {
         )}
 
         {/* Cover photo (if set) */}
-        {studio.cover_photo && (
+        {studio.cover_photo && !theme && (
           <div className="rounded-3xl overflow-hidden -mb-6 relative h-52 sm:h-64">
             <img src={studio.cover_photo} alt={`${shown.name} cover`}
               className="w-full h-full object-cover" />
@@ -201,28 +206,37 @@ export default function StudioProfile() {
         )}
 
         {/* Studio header */}
-        <div className={`bg-gradient-to-br ${gradient} rounded-3xl shadow-card-lg p-8 text-white mb-8 ${studio.cover_photo ? 'rounded-t-none pt-10' : ''}`}>
+        <div className={theme
+          ? `grid ${studio.cover_photo ? 'md:grid-cols-[1.1fr_1fr]' : ''} rounded-[2rem] overflow-hidden bg-surface shadow-card border border-brand-100 mb-8`
+          : `bg-gradient-to-br ${gradient} rounded-3xl shadow-card-lg p-8 text-white mb-8 ${studio.cover_photo ? 'rounded-t-none pt-10' : ''}`}>
+        <div className={theme ? 'p-8 sm:p-10 order-2 md:order-1' : ''}>
+          {theme && (
+            <div className="flex items-center gap-3 text-sage mb-4">
+              <HeartFigure className="w-8 h-9" />
+              {eyebrow && <span className="eyebrow text-xs font-semibold text-ink-500">{eyebrow}</span>}
+            </div>
+          )}
           <div className="flex items-start justify-between flex-wrap gap-4">
             <div>
               <div className="flex items-center gap-2 mb-1 flex-wrap">
-                <h1 className="font-display font-bold text-3xl sm:text-4xl leading-tight">{shown.name}</h1>
+                <h1 className={theme ? "font-display text-4xl sm:text-5xl leading-tight text-ink-900" : "font-display font-bold text-3xl sm:text-4xl leading-tight"}>{shown.name}</h1>
                 {studio.verified && (
-                  <span className="inline-flex items-center gap-1 bg-white/90 text-brand-600 text-xs font-bold px-2.5 py-1 rounded-full">
+                  <span className={theme ? "inline-flex items-center gap-1 bg-brand-50 text-brand-700 text-xs font-semibold px-2.5 py-1 rounded-full" : "inline-flex items-center gap-1 bg-white/90 text-brand-600 text-xs font-bold px-2.5 py-1 rounded-full"}>
                     <CheckCircle2 className="w-3.5 h-3.5" /> {t('studios.verified', { context: studio.gender_he === 'f' ? 'female' : undefined })}
                   </span>
                 )}
               </div>
               {place && (
-                <p className="text-white/80 flex items-center gap-1.5">
+                <p className={theme ? "text-ink-600 flex items-center gap-1.5" : "text-white/80 flex items-center gap-1.5"}>
                   <MapPin className="w-4 h-4 shrink-0" />
                   {place}
                 </p>
               )}
               {shown.location && (
-                <p className="text-white/70 text-sm mt-1 ps-5.5">{shown.location}</p>
+                <p className={theme ? "text-ink-500 text-sm mt-1 ps-5.5" : "text-white/70 text-sm mt-1 ps-5.5"}>{shown.location}</p>
               )}
               {hours && (
-                <p className="text-white/70 text-sm mt-1 flex items-center gap-1.5">
+                <p className={theme ? "text-ink-500 text-sm mt-1 flex items-center gap-1.5" : "text-white/70 text-sm mt-1 flex items-center gap-1.5"}>
                   <Clock className="w-4 h-4 shrink-0" /> {t('studioProfile.hours')} <span dir="ltr">{hours}</span>
                 </p>
               )}
@@ -233,20 +247,20 @@ export default function StudioProfile() {
               {shown.services.map(s => {
                 const detail = serviceDetail(studio, s, urlLang);
                 return (
-                  <li key={s} className="bg-white/15 text-white text-xs font-semibold px-3 py-1 rounded-2xl backdrop-blur-sm">
+                  <li key={s} className={theme ? "bg-sage-soft text-ink-700 text-xs font-semibold px-3 py-1 rounded-2xl" : "bg-white/15 text-white text-xs font-semibold px-3 py-1 rounded-2xl backdrop-blur-sm"}>
                     {t(`services.${s}`)}
-                    {detail && <span className="block font-normal text-white/80">{detail}</span>}
+                    {detail && <span className={theme ? "block font-normal text-ink-500" : "block font-normal text-white/80"}>{detail}</span>}
                   </li>
                 );
               })}
             </ul>
           )}
-          {shown.tagline && <p className="mt-3 text-white/90 font-medium italic text-lg">“{shown.tagline}”</p>}
-          {shown.about && <p className="mt-3 text-white/75 max-w-xl text-sm leading-relaxed whitespace-pre-line">{shown.about}</p>}
+          {shown.tagline && <p className={theme ? "mt-2 text-brand-700 font-display text-xl" : "mt-3 text-white/90 font-medium italic text-lg"}>{theme ? shown.tagline : `“${shown.tagline}”`}</p>}
+          {shown.about && <p className={theme ? "mt-4 text-ink-600 max-w-xl text-sm leading-relaxed whitespace-pre-line" : "mt-3 text-white/75 max-w-xl text-sm leading-relaxed whitespace-pre-line"}>{shown.about}</p>}
           <p className="mt-3 text-sm">
             <Link to={studioPath(studio, urlLang === 'he' ? 'en' : 'he')}
               onClick={() => i18n.changeLanguage(urlLang === 'he' ? 'en' : 'he')}
-              lang={urlLang === 'he' ? 'en' : 'he'} className="text-white/80 underline hover:text-white">
+              lang={urlLang === 'he' ? 'en' : 'he'} className={theme ? "text-brand-600 underline hover:text-brand-800" : "text-white/80 underline hover:text-white"}>
               {urlLang === 'he' ? 'English page' : 'לדף בעברית'}
             </Link>
           </p>
@@ -254,14 +268,14 @@ export default function StudioProfile() {
           <div className="flex flex-wrap gap-2 mt-5">
             {!isLoggedIn && (
               <Link to="/login"
-                className="inline-flex items-center gap-2 bg-surface text-ink-900 font-semibold px-5 py-2.5 rounded-full hover:bg-brand-50 transition text-sm shadow-pill">
+                className={theme ? "inline-flex items-center gap-2 bg-brand-500 text-white font-semibold px-5 py-2.5 rounded-full hover:bg-brand-600 transition text-sm shadow-pill" : "inline-flex items-center gap-2 bg-surface text-ink-900 font-semibold px-5 py-2.5 rounded-full hover:bg-brand-50 transition text-sm shadow-pill"}>
                 <Lock className="w-4 h-4" /> {t('studioProfile.loginToBook')}
               </Link>
             )}
             {studio.accepts_enquiries && userRole === 'user' && (
               <button
                 onClick={() => { setEnquiryOpen(o => !o); setEnquiryStatus(''); }}
-                className="inline-flex items-center gap-2 bg-surface text-ink-900 font-semibold px-5 py-2.5 rounded-full hover:bg-brand-50 transition text-sm shadow-pill"
+                className={theme ? "inline-flex items-center gap-2 bg-brand-500 text-white font-semibold px-5 py-2.5 rounded-full hover:bg-brand-600 transition text-sm shadow-pill" : "inline-flex items-center gap-2 bg-surface text-ink-900 font-semibold px-5 py-2.5 rounded-full hover:bg-brand-50 transition text-sm shadow-pill"}
               >
                 <MessageCircle className="w-4 h-4" /> {t('studioProfile.enquireCustom')}
               </button>
@@ -269,7 +283,7 @@ export default function StudioProfile() {
             {isLoggedIn && !ownStudio && (
               <button
                 onClick={() => navigate(`/messages?type=studio&id=${studio.id}&name=${encodeURIComponent(studio.name)}`)}
-                className="inline-flex items-center gap-2 bg-white/15 text-white font-semibold px-5 py-2.5 rounded-full hover:bg-white/25 transition text-sm backdrop-blur-sm"
+                className={theme ? "inline-flex items-center gap-2 border border-brand-300 text-brand-700 font-semibold px-5 py-2.5 rounded-full hover:bg-brand-50 transition text-sm" : "inline-flex items-center gap-2 bg-white/15 text-white font-semibold px-5 py-2.5 rounded-full hover:bg-white/25 transition text-sm backdrop-blur-sm"}
               >
                 <Mail className="w-4 h-4" /> {t('studioProfile.sendMessage')}
               </button>
@@ -277,12 +291,18 @@ export default function StudioProfile() {
             {!isLoggedIn && (
               <button
                 onClick={() => showGuestNotice(t('studioProfile.guestMessages'))}
-                className="inline-flex items-center gap-2 bg-white/15 text-white font-semibold px-5 py-2.5 rounded-full hover:bg-white/25 transition text-sm backdrop-blur-sm"
+                className={theme ? "inline-flex items-center gap-2 border border-brand-300 text-brand-700 font-semibold px-5 py-2.5 rounded-full hover:bg-brand-50 transition text-sm" : "inline-flex items-center gap-2 bg-white/15 text-white font-semibold px-5 py-2.5 rounded-full hover:bg-white/25 transition text-sm backdrop-blur-sm"}
               >
                 <Mail className="w-4 h-4" /> {t('studioProfile.sendMessage')}
               </button>
             )}
           </div>
+        </div>
+          {theme && studio.cover_photo && (
+            <div className="relative min-h-60 md:min-h-full order-1 md:order-2 bg-sage-soft">
+              <img src={studio.cover_photo} alt="" className="absolute inset-0 w-full h-full object-cover" />
+            </div>
+          )}
         </div>
 
         {/* Enquiry form */}
@@ -324,10 +344,11 @@ export default function StudioProfile() {
         <StudioDetails studio={studio} lang={urlLang} />
 
         {/* Appointment slots, and the studio's classes in the same calendar */}
+        {theme && <LotusDivider className="mb-4" />}
         {(studio.offers_appointments || upcomingClasses.length > 0) && (
           <div className="mb-10">
-            <h2 className="font-display font-bold text-2xl text-ink-900 mb-1">{t('studioProfile.bookAppointment')}</h2>
-            <p className="text-sm text-ink-500 mb-4 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h2 className={`font-display font-bold text-2xl text-ink-900 mb-1 ${theme ? 'text-center text-3xl' : ''}`}>{t('studioProfile.bookAppointment')}</h2>
+            <p className={`text-sm text-ink-500 mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 ${theme ? 'justify-center' : ''}`}>
               <span>{t('studioProfile.reserveWith', { name: shown.name })}</span>
               {(studio.opening_hour != null && studio.closing_hour != null) && (
                 <span className="inline-flex items-center gap-1 text-ink-400">
@@ -359,7 +380,8 @@ export default function StudioProfile() {
         )}
 
         {/* Upcoming classes */}
-        <h2 className="font-display font-bold text-2xl text-ink-900 mb-4">{t('studioProfile.upcomingClasses')}</h2>
+        {theme && <LotusDivider className="mb-4" />}
+        <h2 className={`font-display font-bold text-2xl text-ink-900 mb-4 ${theme ? 'text-center text-3xl' : ''}`}>{t('studioProfile.upcomingClasses')}</h2>
         {upcomingClasses.length === 0 ? (
           <p className="text-ink-500">{t('studioProfile.noUpcoming')}</p>
         ) : (
@@ -386,7 +408,7 @@ export default function StudioProfile() {
                     <Clock className="w-4 h-4 text-ink-300" />
                     {new Date(cls.datetime).toLocaleTimeString(dateLocale, { timeZone: STUDIO_TZ, hour: '2-digit', minute: '2-digit' })}
                   </p>
-                  {cls.sport_type && <p className="flex items-center gap-2"><Tag className="w-4 h-4 text-ink-300" />{cls.sport_type}</p>}
+                  {cls.sport_type && <p className="flex items-center gap-2"><Tag className="w-4 h-4 text-ink-300" />{t(`services.${String(cls.sport_type).toLowerCase().replace(/\s+/g, '-')}`, { defaultValue: cls.sport_type })}</p>}
                   {cls.capacity && <p className="flex items-center gap-2"><Users className="w-4 h-4 text-ink-300" />{t('studioProfile.spots', { count: cls.capacity })}</p>}
                 </div>
                 {isLoggedIn ? (

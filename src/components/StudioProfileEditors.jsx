@@ -26,7 +26,7 @@ export function OpeningHoursEditor({ value, onChange }) {
   const set = (day, ranges) => onChange({ ...value, [day]: ranges });
   const copySunday = () => onChange({ ...value, ...Object.fromEntries(['mon', 'tue', 'wed', 'thu'].map(d => [d, value.sun.map(r => [...r])])) });
   return (
-    <div className="space-y-2" role="group" aria-label="Opening hours">
+    <div className="space-y-2" role="group" aria-label="Hours">
       {DAYS.map((day, i) => {
         const name = TEXT.en.days[i];
         const ranges = value[day] || [];
