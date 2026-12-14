@@ -18,7 +18,7 @@ export default function ResetPassword() {
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const isValidPassword = (p) => /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/.test(p);
+  const isValidPassword = (p) => /^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(p);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
