@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest'
 import {
   DAYS, LANGUAGE_CODES, LANGUAGES, hoursRows, isOpenNow, jerusalemNow, openingHoursSpec, sessionsText, serviceDetail,
   languagesText, accessLines, directionsAddress, directionsLinks, normalisePhone, whatsappUrl, mailtoUrl,
-  contactButtons, validateProfileExtras, profileExtrasBody, profileExtrasForm, hasHours,
+  contactButtons, validateProfileExtras, floorText, profileExtrasBody, profileExtrasForm, hasHours,
 } from './studioProfile'
 import { hoursText, localized, HE_FIELDS } from './studioPage'
 
@@ -87,10 +87,21 @@ describe('sessions, styles, languages, bring, access', () => {
   })
   it('accessibility lines', () => {
     expect(accessLines(LAURENCE, 'en')).toEqual(['Step-free access', 'Floor: ground', 'Parking: Free street parking', 'One small step at the gate'])
-    expect(accessLines(LAURENCE, 'he')).toEqual(['גישה ללא מדרגות', 'קומה: ground', 'חניה: חניה חופשית', 'One small step at the gate'])
+    expect(accessLines(LAURENCE, 'he')).toEqual(['גישה ללא מדרגות', 'קומת קרקע', 'חניה: חניה חופשית', 'One small step at the gate'])
     expect(accessLines({ step_free: false }, 'en')).toEqual(['Not step-free (there are steps)'])
     expect(accessLines({}, 'en')).toEqual([])
   })
+  it.each([
+    [{ floor: 'ground' }, 'en', 'Floor: ground'],
+    [{ floor: 'ground' }, 'he', 'קומת קרקע'],
+    [{ floor: 'Ground floor' }, 'he', 'קומת קרקע'],
+    [{ floor: 'Ground floor' }, 'en', 'Ground floor'],
+    [{ floor: 'ground', floor_he: 'קומת קרקע' }, 'he', 'קומת קרקע'],
+    [{ floor: '1 (elevator)', floor_he: '1 (יש מעלית)' }, 'he', 'קומה: 1 (יש מעלית)'],
+    [{ floor: '1 (elevator)' }, 'he', 'קומה: 1 (elevator)'],
+    [{ floor_he: 'קומה שנייה' }, 'en', ''],
+  ])('floor %o (%s) → %j', (s, lang, out) => expect(floorText(s, lang)).toBe(out))
+
   it('the Hebrew neighbourhood is used on the Hebrew page', () => {
     expect(localized(LAURENCE, 'he').neighbourhood).toBe('בקעה')
     expect(localized(LAURENCE, 'en').neighbourhood).toBe('Baka')

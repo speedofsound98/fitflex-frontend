@@ -197,6 +197,11 @@ export function AccessEditor({ form, set }) {
             value={form.floor} onChange={e => set('floor', e.target.value)} />
         </label>
       </div>
+      <label className="flex flex-col gap-1 sm:w-1/2 sm:ms-auto sm:ps-1">
+        <span className="text-xs text-ink-500">Floor (Hebrew)</span>
+        <input type="text" dir="rtl" lang="he" maxLength={60} className={small} placeholder="למשל: קומת קרקע"
+          value={form.floor_he} onChange={e => set('floor_he', e.target.value)} />
+      </label>
       <Pair label="Parking" max={160} rows={1} en={{ key: 'parking', value: form.parking }} he={{ key: 'parking_he', value: form.parking_he }} onChange={set} />
       <Pair label="Access notes" max={300} en={{ key: 'access_notes', value: form.access_notes }} he={{ key: 'access_notes_he', value: form.access_notes_he }} onChange={set} />
     </div>

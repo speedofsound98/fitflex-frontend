@@ -130,13 +130,25 @@ const pick = (studio, k, lang) => (normLang(lang) === 'he' && clean(studio?.[`${
 
 export const bringText = (studio, lang) => pick(studio, 'bring', lang);
 
+// "Floor: 1 (elevator)" / "קומת קרקע". A value that already says "floor" (or קומה/קומת) is
+// shown as is; on the Hebrew page an English "ground" with no Hebrew text becomes קומת קרקע.
+export function floorText(studio, lang) {
+  const he = normLang(lang) === 'he';
+  let v = (he && clean(studio?.floor_he)) || clean(studio?.floor);
+  if (!v) return '';
+  if (he && !clean(studio?.floor_he) && /^ground( floor)?$/i.test(v)) return 'קומת קרקע';
+  if (/\bfloor\b|קומ[הת]/i.test(v)) return v;
+  return `${t(lang).floor}: ${v}`;
+}
+
 // The lines of the accessibility section, in the page language.
 export function accessLines(studio, lang) {
   const tx = t(lang);
   const lines = [];
   if (studio?.step_free === true) lines.push(tx.stepFree);
   if (studio?.step_free === false) lines.push(tx.notStepFree);
-  if (clean(studio?.floor)) lines.push(`${tx.floor}: ${clean(studio.floor)}`);
+  const floor = floorText(studio, lang);
+  if (floor) lines.push(floor);
   const parking = pick(studio, 'parking', lang);
   if (parking) lines.push(`${tx.parking}: ${parking}`);
   const notes = pick(studio, 'access_notes', lang);
@@ -219,7 +231,7 @@ export function contactButtons(studio, lang) {
 export const SESSION_PRESETS = [30, 45, 60, 75, 90, 120];
 export const PROFILE_TEXT_LIMITS = {
   bring: 300, bring_he: 300, access_notes: 300, access_notes_he: 300,
-  parking: 160, parking_he: 160, floor: 60, neighbourhood_he: 60,
+  parking: 160, parking_he: 160, floor: 60, floor_he: 60, neighbourhood_he: 60,
 };
 
 // Checks the profile 2.0 parts of the settings form; the first problem, or ''.

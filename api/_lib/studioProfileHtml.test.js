@@ -105,6 +105,8 @@ describe('text in #root', () => {
     expect(text).toContain('עברית, צרפתית · גרמנית (ברמת שיחה)')
     expect(text).toContain('בגדים נוחים')
     expect(text).toContain('בקעה')
+    expect(text).toContain('קומת קרקע')
+    expect(text).not.toContain('ground')
     const google = [...doc.querySelectorAll('a')].map((a) => a.href).find((h) => h.includes('google.com/maps'))
     expect(new URL(google).searchParams.get('destination')).toBe('אפרים 2, בקעה, ירושלים')
   })
