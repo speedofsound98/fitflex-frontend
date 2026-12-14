@@ -185,7 +185,7 @@ export function normalisePhone(v) {
   return s;
 }
 
-export const validEmail = (e) => typeof e === 'string' && e.length <= 254 && /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[a-z]{2,}$/i.test(e.trim());
+export const validEmail = (e) => typeof e === 'string' && e.length <= 254 && /^[^\s@<>()",;:?&#/%=]+@[^\s@<>()",;:?&#/%=]+\.[a-z]{2,}$/i.test(e.trim());
 
 // wa.me link with a message in the page language naming the studio's first service.
 export function whatsappUrl(studio, lang) {

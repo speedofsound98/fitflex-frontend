@@ -199,3 +199,14 @@ describe('settings form', () => {
   })
   it('a filled-in valid form passes', () => expect(validateProfileExtras(form())).toBe(''))
 })
+
+describe('contact email', () => {
+  it('cannot carry extra mailto parameters', async () => {
+    const { validEmail, mailtoUrl } = await import('./studioProfile.js')
+    for (const e of ['me@x.com?cc=other.com', 'me@x.com&bcc=a.com', 'me@x.com#x.com']) {
+      expect(validEmail(e)).toBe(false)
+      expect(mailtoUrl({ contact: { email: e } }, 'en')).toBe('')
+    }
+    expect(validEmail('laurence.b+fitflex@example.co.il')).toBe(true)
+  })
+})
