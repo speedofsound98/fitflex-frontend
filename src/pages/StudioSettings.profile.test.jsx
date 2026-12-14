@@ -35,7 +35,7 @@ describe('StudioSettings: profile 2.0', () => {
   it('weekly hours: open a day, add a break, copy Sunday, save; the calendar range is then derived', async () => {
     setup()
     await loaded()
-    const hours = within(screen.getByRole('group', { name: 'Opening hours' }))
+    const hours = within(screen.getByRole('group', { name: 'Hours' }))
     expect(hours.getAllByText('Closed')).toHaveLength(7)
     fireEvent.click(hours.getByRole('button', { name: 'Open on Sunday' }))
     fireEvent.change(hours.getByLabelText('Sunday closes'), { target: { value: '13:00' } })
@@ -57,7 +57,7 @@ describe('StudioSettings: profile 2.0', () => {
   it('hours that end before they start are stopped before sending, with the reason', async () => {
     setup()
     await loaded()
-    const hours = within(screen.getByRole('group', { name: 'Opening hours' }))
+    const hours = within(screen.getByRole('group', { name: 'Hours' }))
     fireEvent.click(hours.getByRole('button', { name: 'Open on Friday' }))
     fireEvent.change(hours.getByLabelText('Friday closes'), { target: { value: '08:00' } })
     save()

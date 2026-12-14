@@ -14,11 +14,11 @@ import {
 
 const UI = {
   en: {
-    services: 'Services', address: 'Address', hours: 'Opening hours', about: 'About',
+    services: 'Services', address: 'Address', hours: 'Hours', about: 'About',
     contact: 'Contact', other: 'לדף בעברית', otherLang: 'he', book: `Book and message on ${BRAND}`,
   },
   he: {
-    services: 'שירותים', address: 'כתובת', hours: 'שעות פתיחה', about: 'אודות',
+    services: 'שירותים', address: 'כתובת', hours: 'שעות פעילות', about: 'אודות',
     contact: 'יצירת קשר', other: 'English page', otherLang: 'en', book: `הזמנה והודעות ב-${BRAND}`,
   },
 };

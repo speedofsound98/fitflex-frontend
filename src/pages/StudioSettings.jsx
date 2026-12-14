@@ -337,7 +337,7 @@ export default function StudioSettings() {
                   onChange={service_details => setProfileForm(f => ({ ...f, service_details }))} />
               </Panel>
 
-              <Panel title="Opening hours" hint="Shown on your page as a weekly table and given to Google. Up to two ranges a day; days without hours show as closed.">
+              <Panel title="Hours" hint="Shown on your page as a weekly table and given to Google. Up to two ranges a day; days without hours show as closed.">
                 <OpeningHoursEditor value={profileForm.opening_hours}
                   onChange={opening_hours => setProfileForm(f => ({ ...f, opening_hours }))} />
               </Panel>

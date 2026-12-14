@@ -98,7 +98,7 @@ describe('text in #root', () => {
   it('Hebrew: Hebrew labels and texts', () => {
     const doc = parse(renderStudioPage(INDEX, LAURENCE, 'he'))
     const text = doc.getElementById('root').textContent
-    expect(text).toContain('שעות פתיחה')
+    expect(text).toContain('שעות פעילות')
     expect(text).toContain('ראשון')
     expect(text).toContain('שיאצו – שיאצו זן, נמיקושי')
     expect(text).toContain('45 / 60 דק׳')
