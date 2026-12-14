@@ -6,6 +6,7 @@ import {
   SITE_URL, BRAND, localized, pageTitle, metaDescription, hoursText, isBodywork, studioPath, normLang,
 } from '../../src/utils/studioPage.js';
 import { esc, jsonForScript, safeHttpUrl, instagramUrl } from './html.js';
+import { studioIconDataUri } from '../../src/utils/studioIcon.js';
 
 const UI = {
   en: {
@@ -73,6 +74,7 @@ function headTags(studio, lang) {
     `<link rel="alternate" hreflang="he" href="${esc(canonicalUrl(studio, 'he'))}" />`,
     `<link rel="alternate" hreflang="x-default" href="${esc(canonicalUrl(studio, 'en'))}" />`,
     `<meta property="og:type" content="website" />`,
+    `<link rel="icon" href="${esc(studioIconDataUri(studio))}" type="image/svg+xml" />`,
     `<meta property="og:site_name" content="${esc(BRAND)}" />`,
     `<meta property="og:title" content="${esc(title)}" />`,
     `<meta property="og:description" content="${esc(description)}" />`,
@@ -132,6 +134,7 @@ const REPLACED_HEAD = [
   /<link\s+rel="alternate"\s+hreflang[^>]*>\s*/gi,
   /<meta\s+property="og:[^"]*"[^>]*>\s*/gi,
   /<meta\s+name="twitter:[^"]*"[^>]*>\s*/gi,
+  /<link\s+rel="icon"[^>]*>\s*/gi,
 ];
 
 function setHtmlLang(html, lang) {
