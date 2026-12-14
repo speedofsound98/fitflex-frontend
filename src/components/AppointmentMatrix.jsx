@@ -1,8 +1,11 @@
 // src/components/AppointmentMatrix.jsx
-// Weekly appointment slot matrix — used in both StudioDashboard (manage) and StudioProfile (book)
+// Weekly appointment slot matrix — used in both StudioDashboard (manage) and StudioProfile (book).
+// It also shows the studio's classes in the same grid (a studio may publish its 1:1 sessions as
+// classes), bookable from here in view mode and read-only in manage mode.
 import authFetch from '../utils/authFetch';
 import React, { useEffect, useState, useCallback } from 'react';
 import { ChevronLeft, ChevronRight, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { getTimeRows } from '../utils/timeRows';
 
 const api = import.meta.env.VITE_API_URL;
 
@@ -27,9 +30,6 @@ function formatDate(date) {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
-function getTimeRows(openingHour, closingHour) {
-  return Array.from({ length: closingHour - openingHour }, (_, i) => i + openingHour);
-}
 
 const DURATIONS = [30, 45, 60, 90, 120];
 
@@ -39,6 +39,7 @@ export default function AppointmentMatrix({ studioId, mode = 'view', userId, ope
   // mode: 'manage' (studio creates/deletes) or 'view' (user books)
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
   const [slots, setSlots] = useState([]);
+  const [classes, setClasses] = useState([]);
   const [msg, setMsg] = useState('');
   const [msgType, setMsgType] = useState('success');
 
@@ -65,13 +66,29 @@ export default function AppointmentMatrix({ studioId, mode = 'view', userId, ope
     authFetch(`${api}/studios/${studioId}/slots?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`)
       .then(r => r.json())
       .then(d => setSlots(d.slots || []));
-  }, [studioId, weekStart, userId]);
+    // Classes in the same week ("my booking" also comes from the session).
+    authFetch(`${api}/studios/${studioId}/classes`)
+      .then(r => r.json())
+      .then(d => setClasses((d.classes || []).filter(c => {
+        const t = new Date(c.datetime);
+        return t >= weekStart && t <= weekEnd;
+      })))
+      .catch(() => setClasses([]));
+  }, [studioId, weekStart, userId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { fetchSlots(); }, [fetchSlots]);
 
   // Group slots by day-of-week index (0=Mon) and hour
   const slotMap = {};
-  slots.forEach(s => {
+  const items = [
+    ...slots.map(s => ({ ...s, kind: 'slot' })),
+    ...classes.map(c => ({
+      ...c, kind: 'class',
+      is_full: c.capacity ? c.booked_count >= c.capacity : false,
+      booked_by_user: c.my_booking_id != null,
+    })),
+  ].sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
+  items.forEach(s => {
     const d = new Date(s.datetime);
     const dayIdx = (d.getDay() + 6) % 7; // convert Sun=0 → Mon=0
     const hour = d.getHours();
@@ -80,7 +97,7 @@ export default function AppointmentMatrix({ studioId, mode = 'view', userId, ope
     slotMap[dayIdx][hour].push(s);
   });
 
-  const timeRows = getTimeRows(openingHour, closingHour);
+  const timeRows = getTimeRows(openingHour, closingHour, items);
 
   async function createSlot(dayIdx, hour) {
     const day = addDays(weekStart, dayIdx);
@@ -115,6 +132,31 @@ export default function AppointmentMatrix({ studioId, mode = 'view', userId, ope
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       flash('Appointment booked!');
+      fetchSlots();
+    } catch (e) { flash(e.message, 'error'); }
+  }
+
+  async function bookClass(classId) {
+    try {
+      const res = await authFetch(`${api}/book`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ class_id: classId }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      flash('Booked!');
+      fetchSlots();
+    } catch (e) { flash(e.message, 'error'); }
+  }
+
+  async function cancelClass(bookingId) {
+    if (!confirm('Cancel this booking? Credits will be refunded.')) return;
+    try {
+      const res = await authFetch(`${api}/bookings/${bookingId}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Could not cancel');
+      flash('Booking cancelled. Credits refunded.');
       fetchSlots();
     } catch (e) { flash(e.message, 'error'); }
   }
@@ -219,6 +261,33 @@ export default function AppointmentMatrix({ studioId, mode = 'view', userId, ope
                             let bg = 'bg-brand-500 hover:bg-brand-600 cursor-pointer text-white';
                             if (isFull && !bookedByUser) bg = 'bg-ink-100 cursor-not-allowed text-ink-400';
                             if (bookedByUser) bg = 'bg-emerald-600 text-white cursor-pointer';
+
+                            if (slot.kind === 'class') {
+                              const past = new Date(slot.datetime) <= new Date();
+                              const cbg = mode === 'manage' ? 'bg-brand-100 text-brand-800 cursor-default'
+                                : past ? 'bg-ink-100 text-ink-400 cursor-default' : bg;
+                              return (
+                                <div key={`class-${slot.id}`} data-testid={`class-${slot.id}`}
+                                  className={`rounded-xl px-2 py-1.5 text-xs transition select-none ${cbg}`}
+                                  onClick={e => {
+                                    e.stopPropagation();
+                                    if (mode !== 'view' || past) return;
+                                    if (bookedByUser) cancelClass(slot.my_booking_id);
+                                    else if (!isFull) bookClass(slot.id);
+                                  }}
+                                >
+                                  <div className="font-semibold truncate" dir="auto">{slot.name}</div>
+                                  <div className="opacity-80">
+                                    {new Date(slot.datetime).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+                                    {slot.capacity ? ` · ${slot.booked_count}/${slot.capacity}` : ''}
+                                    {slot.credit_cost > 0 ? ` · ${slot.credit_cost}cr` : ' · Free'}
+                                  </div>
+                                  {mode === 'manage' && <div className="opacity-60 text-xs mt-0.5">Class · edit in Classes</div>}
+                                  {mode === 'view' && !past && bookedByUser && <div className="text-xs mt-0.5">✓ booked · cancel</div>}
+                                  {mode === 'view' && !past && isFull && !bookedByUser && <div className="text-xs mt-0.5">Full</div>}
+                                </div>
+                              );
+                            }
 
                             return (
                               <div key={slot.id}

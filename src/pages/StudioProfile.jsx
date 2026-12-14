@@ -319,8 +319,8 @@ export default function StudioProfile() {
 
         <StudioDetails studio={studio} lang={urlLang} />
 
-        {/* Appointment slots */}
-        {studio.offers_appointments && (
+        {/* Appointment slots, and the studio's classes in the same calendar */}
+        {(studio.offers_appointments || upcomingClasses.length > 0) && (
           <div className="mb-10">
             <h2 className="font-display font-bold text-2xl text-ink-900 mb-1">{t('studioProfile.bookAppointment')}</h2>
             <p className="text-sm text-ink-500 mb-4 flex flex-wrap items-center gap-x-2 gap-y-1">
