@@ -1,4 +1,15 @@
 User-agent: *
 Allow: /
+# Logged-in app pages: nothing for search there. ($ = exactly this path, so /studios/* stays open.)
+Disallow: /studio$
+Disallow: /studio/
+Disallow: /dashboard
+Disallow: /admin
+Disallow: /messages
+Disallow: /settings
+Disallow: /running
+Disallow: /training-plan
+Disallow: /nutrition
+Disallow: /api/
 
 Sitemap: https://fitflex.nadavhardof.com/sitemap.xml

@@ -182,7 +182,9 @@
     "bookViaDashboard": "הזמנה דרך לוח הבקרה",
     "bookThisClass": "הזמנת השיעור",
     "guestBook": "עליכם להתחבר כדי להזמין שיעור.",
-    "contactLinks": "יצירת קשר וקישורים"
+    "contactLinks": "יצירת קשר וקישורים",
+    "hours": "שעות פתיחה:",
+    "services": "שירותים"
   },
   "dashboard": {
     "welcomeBack": "טוב לראותך שוב, {{name}} 👋",
@@ -508,5 +510,24 @@
       "map": "מפה",
       "satellite": "לוויין"
     }
+  },
+  "services": {
+    "shiatsu": "שיאצו",
+    "massage": "עיסוי",
+    "reflexology": "רפלקסולוגיה",
+    "acupuncture": "דיקור סיני",
+    "physiotherapy": "פיזיותרפיה",
+    "yoga": "יוגה",
+    "pilates": "פילאטיס",
+    "meditation": "מדיטציה",
+    "personal-training": "אימון אישי",
+    "hiit": "HIIT",
+    "crossfit": "קרוספיט",
+    "cycling": "רכיבה",
+    "boxing": "אגרוף",
+    "martial-arts": "אומנויות לחימה",
+    "dance": "ריקוד",
+    "swimming": "שחייה",
+    "running": "ריצה"
   }
 }

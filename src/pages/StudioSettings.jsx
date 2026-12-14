@@ -2,11 +2,33 @@
 import authFetch from '../utils/authFetch';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, Settings, Lock, AlertCircle, CheckCircle2, Camera, Loader2, Clock } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Building2, Settings, Lock, AlertCircle, CheckCircle2, Camera, Loader2, Clock, Circle, ExternalLink } from 'lucide-react';
 import Navbar from '../components/NavBar';
 import Toggle from '../components/Toggle';
 import { inputClass } from '../components/AuthShell';
 import usePageTitle from '../hooks/usePageTitle';
+import {
+  SITE_URL, SERVICES, SERVICE_LABELS, SLUG_RULE, HE_FIELDS, validateProfileForm, studioPath, pageChecklist,
+} from '../utils/studioPage';
+
+function ServiceChips({ value, onChange }) {
+  return (
+    <div className="flex flex-wrap gap-2" role="group" aria-label="What you offer">
+      {SERVICES.map(s => {
+        const on = value.includes(s);
+        return (
+          <button key={s} type="button" aria-pressed={on}
+            onClick={() => onChange(on ? value.filter(x => x !== s) : [...value, s])}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border-2 transition
+              ${on ? 'bg-brand-500 border-brand-500 text-white' : 'bg-surface border-ink-100 text-ink-600 hover:border-brand-300'}`}>
+            {SERVICE_LABELS.en[s]} <span className="opacity-70" lang="he" dir="rtl">· {SERVICE_LABELS.he[s]}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 function CoverPhotoUpload({ studioId, api, current, onUploaded }) {
   const [uploading, setUploading] = useState(false);
@@ -85,9 +107,11 @@ export default function StudioSettings() {
   usePageTitle('Studio Settings');
   const [studio, setStudio] = useState(null);
   const [profileForm, setProfileForm] = useState({
-    about: '', phone: '', website: '', instagram: '', city: '', neighbourhood: '', accepts_enquiries: false,
+    about: '', phone: '', website: '', instagram: '', city: '', neighbourhood: '', location: '', accepts_enquiries: false,
     opening_hour: 9, closing_hour: 18, tagline: '', cover_color: 'blue', cover_photo: '',
+    services: [], name_he: '', tagline_he: '', about_he: '', location_he: '', city_he: '', slug: '',
   });
+  const [slugError, setSlugError] = useState('');
   const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirm: '' });
   const [activeTab, setActiveTab] = useState('profile');
   const [success, setSuccess] = useState('');
@@ -111,12 +135,20 @@ export default function StudioSettings() {
             instagram: d.studio.instagram || '',
             city: d.studio.city || '',
             neighbourhood: d.studio.neighbourhood || '',
+            location: d.studio.location || '',
             accepts_enquiries: d.studio.accepts_enquiries || false,
             opening_hour: d.studio.opening_hour ?? 9,
             closing_hour: d.studio.closing_hour ?? 18,
             tagline: d.studio.tagline || '',
             cover_color: d.studio.cover_color || 'blue',
             cover_photo: d.studio.cover_photo || '',
+            services: Array.isArray(d.studio.services) ? d.studio.services : [],
+            name_he: d.studio.name_he || '',
+            tagline_he: d.studio.tagline_he || '',
+            about_he: d.studio.about_he || '',
+            location_he: d.studio.location_he || '',
+            city_he: d.studio.city_he || '',
+            slug: d.studio.slug || '',
           });
         }
       })
@@ -131,15 +163,32 @@ export default function StudioSettings() {
 
   async function saveProfile(e) {
     e.preventDefault();
+    setSlugError('');
+    const problem = validateProfileForm(profileForm, studio?.slug);
+    if (problem) {
+      if (problem === SLUG_RULE) setSlugError(problem);
+      flash(problem, 'error');
+      return;
+    }
+    // The address is only sent when it changed (changing it keeps the old one as a redirect).
+    const { slug, ...rest } = profileForm;
+    const body = { ...rest };
+    const newSlug = slug.trim().toLowerCase();
+    if (newSlug !== (studio?.slug || '')) body.slug = newSlug;
     try {
       const res = await authFetch(`${api}/studios/${studioId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(profileForm),
+        body: JSON.stringify(body),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to save');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = data.error || 'Failed to save';
+        if (res.status === 409 || /page address/i.test(msg)) setSlugError(msg);
+        throw new Error(msg);
+      }
       setStudio(data.studio);
+      if (data.studio?.slug) setProfileForm(f => ({ ...f, slug: data.studio.slug }));
       flash('Profile saved!');
     } catch (e) { flash(e.message, 'error'); }
   }
@@ -164,6 +213,7 @@ export default function StudioSettings() {
   const PROFILE_FIELDS = [
     { key: 'tagline', label: 'Tagline', type: 'text', placeholder: 'e.g. "Where strength meets serenity"' },
     { key: 'about', label: 'About', type: 'textarea', placeholder: 'Tell people what makes your studio special...' },
+    { key: 'location', label: 'Street address', type: 'text', placeholder: 'e.g. Efraim 2' },
     { key: 'city', label: 'City', type: 'text', placeholder: 'e.g. Tel Aviv' },
     { key: 'neighbourhood', label: 'Neighbourhood', type: 'text', placeholder: 'e.g. Florentin' },
     { key: 'phone', label: 'Phone', type: 'text', placeholder: '+1 234 567 8900' },
@@ -185,7 +235,8 @@ export default function StudioSettings() {
   return (
     <div className="min-h-screen bg-paper">
       <Navbar />
-      <div className="pt-24 pb-16 px-4 max-w-2xl mx-auto">
+      {/* English-only page: keep it left-to-right even when the app is in Hebrew. */}
+      <div className="pt-24 pb-16 px-4 max-w-2xl mx-auto" dir="ltr" lang="en">
 
         <div className="mb-6">
           <h1 className="font-display font-bold text-3xl text-ink-900">Studio Settings</h1>
@@ -231,6 +282,22 @@ export default function StudioSettings() {
               <span className="text-xs bg-brand-50 text-brand-600 font-medium px-2.5 py-0.5 rounded-full">Visible to everyone</span>
             </div>
             <p className="text-sm text-ink-400 mb-5">This information appears on your public studio page.</p>
+            {studio && (
+              <section aria-labelledby="checklist-title" className="mb-6 p-4 rounded-2xl border border-ink-100">
+                <h3 id="checklist-title" className="text-sm font-semibold text-ink-800 mb-1">Search visibility checklist</h3>
+                <p className="text-xs text-ink-400 mb-3">What helps people find your page on Google and AI search. Updates when you save.</p>
+                <ul className="grid sm:grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
+                  {pageChecklist(studio).map(item => (
+                    <li key={item.key} className={`flex items-center gap-2 ${item.done ? 'text-ink-700' : 'text-ink-400'}`}>
+                      {item.done
+                        ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+                        : <Circle className="w-4 h-4 shrink-0" aria-hidden="true" />}
+                      <span>{item.label}<span className="sr-only">{item.done ? ' (done)' : ' (missing)'}</span></span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             <form onSubmit={saveProfile} className="space-y-4">
               {PROFILE_FIELDS.map(field => (
                 <label key={field.key} className="flex flex-col gap-1.5">
@@ -250,6 +317,62 @@ export default function StudioSettings() {
                   )}
                 </label>
               ))}
+              {/* What you offer */}
+              <div className="p-4 bg-paper rounded-2xl">
+                <p className="text-sm font-medium text-ink-800 mb-1">What you offer</p>
+                <p className="text-xs text-ink-400 mb-3">Shown on your page and in its title, so people searching for these find you.</p>
+                <ServiceChips value={profileForm.services}
+                  onChange={services => setProfileForm(f => ({ ...f, services }))} />
+              </div>
+
+              {/* Hebrew page */}
+              <div className="p-4 bg-paper rounded-2xl">
+                <p className="text-sm font-medium text-ink-800 mb-1">Hebrew page <span lang="he">(עברית)</span></p>
+                <p className="text-xs text-ink-400 mb-3">Shown on your Hebrew page. Leave empty to show the English text.</p>
+                <div className="space-y-3">
+                  {HE_FIELDS.map(f => (
+                    <label key={f.key} className="flex flex-col gap-1.5">
+                      <span className="text-xs text-ink-500">{f.label} (Hebrew)</span>
+                      {f.type === 'textarea' ? (
+                        <textarea rows={4} dir="rtl" lang="he" maxLength={f.max} className={`${inputClass} !bg-surface`}
+                          placeholder={f.placeholder} value={profileForm[f.key]}
+                          onChange={e => setProfileForm(p => ({ ...p, [f.key]: e.target.value }))} />
+                      ) : (
+                        <input type="text" dir="rtl" lang="he" maxLength={f.max} className={`${inputClass} !bg-surface`}
+                          placeholder={f.placeholder} value={profileForm[f.key]}
+                          onChange={e => setProfileForm(p => ({ ...p, [f.key]: e.target.value }))} />
+                      )}
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              {/* Page address */}
+              <div className="p-4 bg-paper rounded-2xl">
+                <p className="text-sm font-medium text-ink-800 mb-1">Page address</p>
+                <p className="text-xs text-ink-400 mb-3">If you change it, the old address keeps working and forwards to the new one.</p>
+                <label className="flex flex-wrap items-center gap-1 text-sm">
+                  <span className="text-ink-500 break-all" dir="ltr">{SITE_URL.replace(/^https?:\/\//, '')}/studios/</span>
+                  <input type="text" dir="ltr" aria-label="Page address" spellCheck={false} autoCapitalize="none"
+                    className={`${inputClass} !bg-surface flex-1 min-w-[10rem] !py-2`}
+                    value={profileForm.slug} aria-invalid={!!slugError}
+                    onChange={e => { setSlugError(''); setProfileForm(f => ({ ...f, slug: e.target.value })); }} />
+                </label>
+                {slugError && <p role="alert" className="text-rose-600 text-xs mt-2">{slugError}</p>}
+                {studio?.slug && (
+                  <p className="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-sm">
+                    <Link to={studioPath(studio, 'en')} target="_blank" rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-brand-600 font-semibold hover:underline">
+                      View page <ExternalLink className="w-3.5 h-3.5" />
+                    </Link>
+                    <Link to={studioPath(studio, 'he')} target="_blank" rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-brand-600 font-semibold hover:underline">
+                      View Hebrew page <ExternalLink className="w-3.5 h-3.5" />
+                    </Link>
+                  </p>
+                )}
+              </div>
+
               {/* Enquiry toggle */}
               <div className="flex items-center justify-between p-4 bg-paper rounded-2xl">
                 <div className="pr-4">

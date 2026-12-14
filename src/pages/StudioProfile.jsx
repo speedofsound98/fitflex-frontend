@@ -1,14 +1,14 @@
 import authFetch from '../utils/authFetch';
 // src/pages/StudioProfile.jsx  — public view
-import React, { useEffect, useState } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   MapPin, CheckCircle2, Lock, MessageCircle, Mail, CalendarDays, Clock,
   Tag, Users, Phone, Globe, AtSign, X,
 } from 'lucide-react';
 import Navbar from '../components/NavBar';
-import usePageTitle from '../hooks/usePageTitle';
+import { studioPath, localized, pageTitle, hoursText, normLang } from '../utils/studioPage';
 import AppointmentMatrix from '../components/AppointmentMatrix';
 import { sportIcon, chipStyle } from '../utils/sport';
 
@@ -29,15 +29,40 @@ function formatHour(h) {
   return `${h - 12}:00 PM`;
 }
 
+// The page's language follows its address: /studios/:key is English, /he/studios/:key Hebrew.
+//  - /he/... switches the app to Hebrew on arrival (a link from Hebrew search results).
+//  - A visitor whose app is in Hebrew who opens /studios/x is moved to /he/studios/x.
+//  - Switching language in the navbar while here moves to the other language's address.
+function useStudioPageLanguage(key, urlLang) {
+  const { i18n } = useTranslation();
+  const navigate = useNavigate();
+  const uiLang = normLang(i18n.language);
+  const prevUi = useRef(null);
+  useEffect(() => {
+    const prev = prevUi.current;
+    prevUi.current = uiLang;
+    if (prev === null) {
+      // First render here.
+      if (urlLang === 'he' && uiLang !== 'he') i18n.changeLanguage('he');
+      else if (urlLang === 'en' && uiLang === 'he') navigate(studioPath({ slug: key }, 'he'), { replace: true });
+      return;
+    }
+    if (prev !== uiLang && uiLang !== urlLang) navigate(studioPath({ slug: key }, uiLang), { replace: true });
+  }, [uiLang, urlLang, key, i18n, navigate]);
+}
+
 export default function StudioProfile() {
   const { t, i18n } = useTranslation();
-  const { id } = useParams();
+  const { key } = useParams();
+  const { pathname } = useLocation();
+  const urlLang = pathname.startsWith('/he/') ? 'he' : 'en';
   const navigate = useNavigate();
   const api = import.meta.env.VITE_API_URL;
   const dateLocale = i18n.language === 'he' ? 'he-IL' : 'en-US';
+  useStudioPageLanguage(key, urlLang);
 
   const [studio, setStudio] = useState(null);
-  usePageTitle(studio ? studio.name : 'Studio');
+  const loadedSlug = useRef(null);
   const [classes, setClasses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -49,21 +74,48 @@ export default function StudioProfile() {
   const userRole = localStorage.getItem('userRole');
   const isLoggedIn = !!localStorage.getItem('userId');
 
+  // The address may be an old slug or a numeric id: load the studio, then move to its
+  // current address. Everything else uses studio.id, never the URL.
   useEffect(() => {
-    Promise.all([
-      fetch(`${api}/studios/${id}`).then(r => r.json()),
-      fetch(`${api}/studios/${id}/classes`).then(r => r.json()),
-    ]).then(([studioData, classData]) => {
-      if (studioData.error) { setNotFound(true); }
-      else {
-        setStudio(studioData.studio);
-        setClasses(classData.classes || []);
-      }
-    }).catch(() => setNotFound(true))
-      .finally(() => setLoading(false));
-  }, [api, id]);
+    if (loadedSlug.current && loadedSlug.current === key) return; // we just redirected here
+    let cancelled = false;
+    setLoading(true);
+    setNotFound(false);
+    fetch(`${api}/studio-pages/${encodeURIComponent(key)}`)
+      .then(r => r.json())
+      .then(data => {
+        if (cancelled) return;
+        if (!data?.studio) { setNotFound(true); setLoading(false); return; }
+        const s = data.studio;
+        loadedSlug.current = s.slug;
+        setStudio(s);
+        setLoading(false);
+        if (s.slug && s.slug !== key) {
+          navigate(studioPath(s, urlLang) + window.location.search, { replace: true });
+        }
+      })
+      .catch(() => { if (!cancelled) { setNotFound(true); setLoading(false); } });
+    return () => { cancelled = true; };
+  }, [api, key, urlLang, navigate]);
 
-  if (loading) return (
+  const studioId = studio?.id;
+  useEffect(() => {
+    if (studioId == null) return;
+    let cancelled = false;
+    fetch(`${api}/studios/${studioId}/classes`)
+      .then(r => r.json())
+      .then(d => { if (!cancelled) setClasses(d.classes || []); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [api, studioId]);
+
+  const shown = studio ? localized(studio, urlLang) : null;
+  const title = studio ? pageTitle(studio, urlLang) : null;
+  useEffect(() => {
+    document.title = title || 'FitFlex — Book Fitness Classes Near You';
+  }, [title]);
+
+  if (loading || (!studio && !notFound)) return (
     <div className="min-h-screen bg-cream">
       <Navbar />
       <div className="pt-32 text-center text-ink-400">{t('common.loading')}</div>
@@ -74,7 +126,7 @@ export default function StudioProfile() {
     e.preventDefault();
     if (!enquiryMsg.trim()) return;
     try {
-      const res = await authFetch(`${api}/studios/${id}/enquire`, {
+      const res = await authFetch(`${api}/studios/${studio.id}/enquire`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: enquiryMsg.trim() }),
@@ -107,6 +159,9 @@ export default function StudioProfile() {
     .sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
 
   const gradient = COVER_GRADIENTS[studio.cover_color] || COVER_GRADIENTS.blue;
+  const hours = hoursText(studio);
+  const place = [shown.neighbourhood, shown.city].filter(Boolean).join(', ');
+  const ownStudio = userRole === 'studio' && localStorage.getItem('userId') === String(studio.id);
 
   return (
     <div className="min-h-screen bg-cream">
@@ -124,7 +179,7 @@ export default function StudioProfile() {
         {/* Cover photo (if set) */}
         {studio.cover_photo && (
           <div className="rounded-3xl overflow-hidden -mb-6 relative h-52 sm:h-64">
-            <img src={studio.cover_photo} alt={`${studio.name} cover`}
+            <img src={studio.cover_photo} alt={`${shown.name} cover`}
               className="w-full h-full object-cover" />
           </div>
         )}
@@ -134,23 +189,47 @@ export default function StudioProfile() {
           <div className="flex items-start justify-between flex-wrap gap-4">
             <div>
               <div className="flex items-center gap-2 mb-1 flex-wrap">
-                <h1 className="font-display font-bold text-3xl sm:text-4xl leading-tight">{studio.name}</h1>
+                <h1 className="font-display font-bold text-3xl sm:text-4xl leading-tight">{shown.name}</h1>
                 {studio.verified && (
                   <span className="inline-flex items-center gap-1 bg-white/90 text-brand-600 text-xs font-bold px-2.5 py-1 rounded-full">
                     <CheckCircle2 className="w-3.5 h-3.5" /> {t('studios.verified')}
                   </span>
                 )}
               </div>
-              {(studio.city || studio.neighbourhood) && (
+              {place && (
                 <p className="text-white/80 flex items-center gap-1.5">
-                  <MapPin className="w-4 h-4" />
-                  {[studio.neighbourhood, studio.city].filter(Boolean).join(', ')}
+                  <MapPin className="w-4 h-4 shrink-0" />
+                  {place}
+                </p>
+              )}
+              {shown.location && (
+                <p className="text-white/70 text-sm mt-1 ps-5.5">{shown.location}</p>
+              )}
+              {hours && (
+                <p className="text-white/70 text-sm mt-1 flex items-center gap-1.5">
+                  <Clock className="w-4 h-4 shrink-0" /> {t('studioProfile.hours')} <span dir="ltr">{hours}</span>
                 </p>
               )}
             </div>
           </div>
-          {studio.tagline && <p className="mt-3 text-white/90 font-medium italic text-lg">“{studio.tagline}”</p>}
-          {studio.about && <p className="mt-3 text-white/75 max-w-xl text-sm leading-relaxed">{studio.about}</p>}
+          {shown.serviceLabels.length > 0 && (
+            <ul className="flex flex-wrap gap-2 mt-4" aria-label={t('studioProfile.services')}>
+              {shown.services.map(s => (
+                <li key={s} className="bg-white/15 text-white text-xs font-semibold px-3 py-1 rounded-full backdrop-blur-sm">
+                  {t(`services.${s}`)}
+                </li>
+              ))}
+            </ul>
+          )}
+          {shown.tagline && <p className="mt-3 text-white/90 font-medium italic text-lg">“{shown.tagline}”</p>}
+          {shown.about && <p className="mt-3 text-white/75 max-w-xl text-sm leading-relaxed whitespace-pre-line">{shown.about}</p>}
+          <p className="mt-3 text-sm">
+            <Link to={studioPath(studio, urlLang === 'he' ? 'en' : 'he')}
+              onClick={() => i18n.changeLanguage(urlLang === 'he' ? 'en' : 'he')}
+              lang={urlLang === 'he' ? 'en' : 'he'} className="text-white/80 underline hover:text-white">
+              {urlLang === 'he' ? 'English page' : 'לדף בעברית'}
+            </Link>
+          </p>
 
           <div className="flex flex-wrap gap-2 mt-5">
             {!isLoggedIn && (
@@ -167,9 +246,9 @@ export default function StudioProfile() {
                 <MessageCircle className="w-4 h-4" /> {t('studioProfile.enquireCustom')}
               </button>
             )}
-            {isLoggedIn && !(userRole === 'studio' && localStorage.getItem('userId') === id) && (
+            {isLoggedIn && !ownStudio && (
               <button
-                onClick={() => navigate(`/messages?type=studio&id=${id}&name=${encodeURIComponent(studio.name)}`)}
+                onClick={() => navigate(`/messages?type=studio&id=${studio.id}&name=${encodeURIComponent(studio.name)}`)}
                 className="inline-flex items-center gap-2 bg-white/15 text-white font-semibold px-5 py-2.5 rounded-full hover:bg-white/25 transition text-sm backdrop-blur-sm"
               >
                 <Mail className="w-4 h-4" /> {t('studioProfile.sendMessage')}
@@ -192,7 +271,7 @@ export default function StudioProfile() {
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="font-display font-bold text-ink-900 mb-1">{t('studioProfile.sendEnquiryTitle')}</h3>
-                <p className="text-sm text-ink-500 mb-4">{t('studioProfile.enquireAbout', { name: studio.name })}</p>
+                <p className="text-sm text-ink-500 mb-4">{t('studioProfile.enquireAbout', { name: shown.name })}</p>
               </div>
               <button onClick={() => setEnquiryOpen(false)} className="text-ink-300 hover:text-ink-500 transition">
                 <X className="w-5 h-5" />
@@ -227,10 +306,10 @@ export default function StudioProfile() {
           <div className="mb-10">
             <h2 className="font-display font-bold text-2xl text-ink-900 mb-1">{t('studioProfile.bookAppointment')}</h2>
             <p className="text-sm text-ink-500 mb-4 flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span>{t('studioProfile.reserveWith', { name: studio.name })}</span>
+              <span>{t('studioProfile.reserveWith', { name: shown.name })}</span>
               {(studio.opening_hour != null && studio.closing_hour != null) && (
                 <span className="inline-flex items-center gap-1 text-ink-400">
-                  <Clock className="w-3.5 h-3.5" /> {formatHour(studio.opening_hour)} – {formatHour(studio.closing_hour)}
+                  <Clock className="w-3.5 h-3.5" /> <span dir="ltr">{formatHour(studio.opening_hour)} – {formatHour(studio.closing_hour)}</span>
                 </span>
               )}
             </p>
@@ -246,7 +325,7 @@ export default function StudioProfile() {
               </div>
             ) : (
               <AppointmentMatrix
-                studioId={id}
+                studioId={studio.id}
                 mode="view"
                 userId={userRole === 'user' ? localStorage.getItem('userId') : null}
                 openingHour={studio.opening_hour ?? 9}
@@ -311,7 +390,7 @@ export default function StudioProfile() {
             <div className="flex flex-col gap-3 text-sm text-ink-600">
               {studio.phone && (
                 <a href={`tel:${studio.phone}`} className="flex items-center gap-2.5 hover:text-brand-600 transition">
-                  <Phone className="w-4 h-4 text-ink-300" /> <span>{studio.phone}</span>
+                  <Phone className="w-4 h-4 text-ink-300" /> <span dir="ltr">{studio.phone}</span>
                 </a>
               )}
               {studio.website && (

@@ -182,7 +182,9 @@
     "bookViaDashboard": "Book via Dashboard",
     "bookThisClass": "Book this class",
     "guestBook": "You need to log in to book a class.",
-    "contactLinks": "Contact & Links"
+    "contactLinks": "Contact & Links",
+    "hours": "Hours:",
+    "services": "Services"
   },
   "dashboard": {
     "welcomeBack": "Welcome back, {{name}} 👋",
@@ -508,5 +510,24 @@
       "map": "Map",
       "satellite": "Satellite"
     }
+  },
+  "services": {
+    "shiatsu": "Shiatsu",
+    "massage": "Massage",
+    "reflexology": "Reflexology",
+    "acupuncture": "Acupuncture",
+    "physiotherapy": "Physiotherapy",
+    "yoga": "Yoga",
+    "pilates": "Pilates",
+    "meditation": "Meditation",
+    "personal-training": "Personal training",
+    "hiit": "HIIT",
+    "crossfit": "CrossFit",
+    "cycling": "Cycling",
+    "boxing": "Boxing",
+    "martial-arts": "Martial arts",
+    "dance": "Dance",
+    "swimming": "Swimming",
+    "running": "Running"
   }
 }

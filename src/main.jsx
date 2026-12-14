@@ -57,7 +57,8 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 
         {/* Public studio directory + profile */}
         <Route path="/studios" element={<Studios />} />
-        <Route path="/studios/:id" element={<StudioProfile />} />
+        <Route path="/studios/:key" element={<StudioProfile />} />
+        <Route path="/he/studios/:key" element={<StudioProfile />} />
 
         {/* Studio-only routes */}
         <Route path="/studio" element={<RoleRoute allow={['studio']}><StudioDashboard /></RoleRoute>} />
