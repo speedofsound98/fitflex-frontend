@@ -11,6 +11,10 @@ import usePageTitle from '../hooks/usePageTitle';
 import {
   SITE_URL, SERVICES, SERVICE_LABELS, SLUG_RULE, HE_FIELDS, validateProfileForm, studioPath, pageChecklist,
 } from '../utils/studioPage';
+import { validateProfileExtras, profileExtrasBody, profileExtrasForm, hasHours } from '../utils/studioProfile';
+import {
+  Panel, OpeningHoursEditor, SessionLengthsEditor, ServiceDetailsEditor, LanguagesEditor, AccessEditor, BringEditor, ContactEditor,
+} from '../components/StudioProfileEditors';
 
 function ServiceChips({ value, onChange }) {
   return (
@@ -110,6 +114,7 @@ export default function StudioSettings() {
     about: '', phone: '', website: '', instagram: '', city: '', neighbourhood: '', location: '', accepts_enquiries: false,
     opening_hour: 9, closing_hour: 18, tagline: '', cover_color: 'blue', cover_photo: '',
     services: [], name_he: '', tagline_he: '', about_he: '', location_he: '', city_he: '', slug: '',
+    ...profileExtrasForm(null),
   });
   const [slugError, setSlugError] = useState('');
   const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirm: '' });
@@ -149,6 +154,7 @@ export default function StudioSettings() {
             location_he: d.studio.location_he || '',
             city_he: d.studio.city_he || '',
             slug: d.studio.slug || '',
+            ...profileExtrasForm(d.studio),
           });
         }
       })
@@ -164,7 +170,7 @@ export default function StudioSettings() {
   async function saveProfile(e) {
     e.preventDefault();
     setSlugError('');
-    const problem = validateProfileForm(profileForm, studio?.slug);
+    const problem = validateProfileForm(profileForm, studio?.slug) || validateProfileExtras(profileForm);
     if (problem) {
       if (problem === SLUG_RULE) setSlugError(problem);
       flash(problem, 'error');
@@ -172,7 +178,7 @@ export default function StudioSettings() {
     }
     // The address is only sent when it changed (changing it keeps the old one as a redirect).
     const { slug, ...rest } = profileForm;
-    const body = { ...rest };
+    const body = { ...rest, ...profileExtrasBody(profileForm) };
     const newSlug = slug.trim().toLowerCase();
     if (newSlug !== (studio?.slug || '')) body.slug = newSlug;
     try {
@@ -325,6 +331,39 @@ export default function StudioSettings() {
                   onChange={services => setProfileForm(f => ({ ...f, services }))} />
               </div>
 
+              <Panel title="Treatment styles" hint="A short line under each service on your page (max 120 characters), e.g. how you work.">
+                <ServiceDetailsEditor services={profileForm.services} value={profileForm.service_details}
+                  onChange={service_details => setProfileForm(f => ({ ...f, service_details }))} />
+              </Panel>
+
+              <Panel title="Opening hours" hint="Shown on your page as a weekly table and given to Google. Up to two ranges a day; days without hours show as closed.">
+                <OpeningHoursEditor value={profileForm.opening_hours}
+                  onChange={opening_hours => setProfileForm(f => ({ ...f, opening_hours }))} />
+              </Panel>
+
+              <Panel title="Session lengths" hint="Shown on your page. The starred one is the default length of a new appointment slot.">
+                <SessionLengthsEditor value={profileForm.session_minutes}
+                  onChange={session_minutes => setProfileForm(f => ({ ...f, session_minutes }))} />
+              </Panel>
+
+              <Panel title="Languages you speak" hint="Shown on your page, so people searching in their language find you.">
+                <LanguagesEditor value={profileForm.languages}
+                  onChange={languages => setProfileForm(f => ({ ...f, languages }))} />
+              </Panel>
+
+              <Panel title="What to bring and wear">
+                <BringEditor form={profileForm} set={(k, v) => setProfileForm(f => ({ ...f, [k]: v }))} />
+              </Panel>
+
+              <Panel title="Accessibility and getting there" hint="Your page also gets Google Maps and Waze buttons for your street address.">
+                <AccessEditor form={profileForm} set={(k, v) => setProfileForm(f => ({ ...f, [k]: v }))} />
+              </Panel>
+
+              <Panel title="Contact buttons" hint="Anything you switch on here is shown publicly on your page, to anyone. Nothing shows unless you switch it on.">
+                <ContactEditor value={profileForm.contact} phone={profileForm.phone.trim()}
+                  onChange={contact => setProfileForm(f => ({ ...f, contact }))} />
+              </Panel>
+
               {/* Hebrew page */}
               <div className="p-4 bg-paper rounded-2xl">
                 <p className="text-sm font-medium text-ink-800 mb-1">Hebrew page <span lang="he">(עברית)</span></p>
@@ -420,6 +459,9 @@ export default function StudioSettings() {
                   <Clock className="w-4 h-4 text-ink-400" /> Business Hours
                 </p>
                 <p className="text-xs text-ink-400 mb-3">Sets the time range shown on your appointment calendar</p>
+                {hasHours(profileForm.opening_hours) ? (
+                  <p className="text-sm text-ink-600">Set from your opening hours above (earliest opening to latest closing).</p>
+                ) : (
                 <div className="flex items-center gap-3">
                   <label className="flex flex-col gap-1 flex-1">
                     <span className="text-xs text-ink-500">Opens at</span>
@@ -443,6 +485,7 @@ export default function StudioSettings() {
                     </select>
                   </label>
                 </div>
+                )}
               </div>
 
               <button type="submit" className="w-full bg-brand-500 text-white py-3 rounded-full font-semibold hover:bg-brand-600 transition shadow-pill">

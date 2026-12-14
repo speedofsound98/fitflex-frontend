@@ -98,7 +98,7 @@ describe('small helpers', () => {
 describe('pageChecklist', () => {
   it('lists every item missing for an empty studio', () => {
     expect(pageChecklist({}).filter((i) => !i.done).map((i) => i.key))
-      .toEqual(['about', 'about_he', 'services', 'city', 'name_he', 'cover_photo', 'contact'])
+      .toEqual(['about', 'about_he', 'services', 'city', 'name_he', 'cover_photo', 'contact', 'hours', 'sessions', 'languages', 'access', 'contact_button'])
   })
   it('phone OR website is enough for contact; blank text does not count', () => {
     const c = pageChecklist({ phone: '050', about: '   ', services: ['yoga'] })

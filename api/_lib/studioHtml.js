@@ -7,6 +7,10 @@ import {
 } from '../../src/utils/studioPage.js';
 import { esc, jsonForScript, safeHttpUrl, instagramUrl } from './html.js';
 import { studioIconDataUri } from '../../src/utils/studioIcon.js';
+import {
+  TEXT, hoursRows, openingHoursSpec, sessionsText, serviceDetail, studioLanguages, languagesText, bringText,
+  accessLines, directionsLinks, contactButtons, LANGUAGES,
+} from '../../src/utils/studioProfile.js';
 
 const UI = {
   en: {
@@ -56,7 +60,40 @@ export function buildJsonLd(studio, lang) {
   const sameAs = [safeHttpUrl(studio.website), instagramUrl(studio.instagram)].filter(Boolean);
   if (sameAs.length) data.sameAs = sameAs;
   if (l.serviceLabels.length) data.knowsAbout = l.serviceLabels;
-  // No openingHoursSpecification: the studio sets hours but not which days.
+  const hours = openingHoursSpec(studio.opening_hours);
+  if (hours.length) data.openingHoursSpecification = hours;
+  // What the studio offers, with its own description of each; no prices.
+  if (l.services.length) {
+    data.hasOfferCatalog = {
+      '@type': 'OfferCatalog',
+      name: he ? 'שירותים' : 'Services',
+      itemListElement: l.services.map((s, i) => {
+        const service = { '@type': 'Service', name: l.serviceLabels[i] };
+        const detail = serviceDetail(studio, s, lang);
+        if (detail) service.description = detail;
+        return { '@type': 'Offer', itemOffered: service };
+      }),
+    };
+  }
+  // Languages and the contact details the studio made public.
+  const langs = studioLanguages(studio);
+  const contact = studio.contact && typeof studio.contact === 'object' ? studio.contact : {};
+  if (langs.length || contact.email || contact.whatsapp) {
+    const cp = { '@type': 'ContactPoint', contactType: 'customer service' };
+    if (langs.length) cp.availableLanguage = langs.map((x) => ({ '@type': 'Language', name: LANGUAGES.en[x.code], alternateName: x.code }));
+    if (contact.email) cp.email = String(contact.email);
+    if (contact.whatsapp) cp.telephone = String(contact.whatsapp);
+    data.contactPoint = cp;
+  }
+  // Accessibility: only what the studio set.
+  const tx = TEXT[he ? 'he' : 'en'];
+  const amenities = [];
+  if (typeof studio.step_free === 'boolean') {
+    amenities.push({ '@type': 'LocationFeatureSpecification', name: tx.wheelchair, value: studio.step_free });
+  }
+  const parking = (he && studio.parking_he) || studio.parking;
+  if (parking) amenities.push({ '@type': 'LocationFeatureSpecification', name: tx.parking, value: String(parking).trim() });
+  if (amenities.length) data.amenityFeature = amenities;
   return data;
 }
 
@@ -102,18 +139,39 @@ export function bodyHtml(studio, lang) {
   const place = [l.location, l.neighbourhood, l.city].filter(Boolean).join(', ');
   const website = safeHttpUrl(studio.website);
   const insta = instagramUrl(studio.instagram);
+  const px = TEXT[lg];
+  const rows = hoursRows(studio, lg);
+  const sessions = sessionsText(studio, lg);
+  const languages = languagesText(studio, lg);
+  const bring = bringText(studio, lg);
+  const access = accessLines(studio, lg);
+  const directions = directionsLinks(studio, lg);
+  const buttons = contactButtons(studio, lg);
   const parts = [
     `<main class="pt-24 pb-16 px-4 max-w-4xl mx-auto" data-prerendered="studio">`,
     `<article>`,
     `<h1>${esc(l.name)}</h1>`,
     l.tagline ? `<p>${esc(l.tagline)}</p>` : '',
     l.serviceLabels.length
-      ? `<section><h2>${t.services}</h2><ul>${l.serviceLabels.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></section>` : '',
+      ? `<section><h2>${t.services}</h2><ul>${l.serviceLabels.map((s, i) => {
+        const detail = serviceDetail(studio, l.services[i], lg);
+        return `<li>${esc(s)}${detail ? ` – ${esc(detail)}` : ''}</li>`;
+      }).join('')}</ul></section>` : '',
+    sessions ? `<section><h2>${px.sessions}</h2><p>${esc(sessions)}</p></section>` : '',
     place ? `<section><h2>${t.address}</h2><address>${esc(place)}</address></section>` : '',
     hours ? `<section><h2>${t.hours}</h2><p dir="ltr">${esc(hours)}</p></section>` : '',
+    rows.length ? `<section><h2>${px.hours}</h2><table>${rows.map((r) =>
+      `<tr><th scope="row">${esc(r.label)}</th><td${r.closed ? '' : ' dir="ltr"'}>${esc(r.text)}</td></tr>`).join('')}</table></section>` : '',
+    languages ? `<section><h2>${px.languages}</h2><p>${esc(languages)}</p></section>` : '',
+    bring ? `<section><h2>${px.bring}</h2>${paragraphs(bring)}</section>` : '',
+    (access.length || directions) ? `<section><h2>${px.access}</h2>${
+      access.length ? `<ul>${access.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}${
+      directions ? `<p>${px.directions}: <a href="${esc(directions.google)}" rel="noopener">Google Maps</a> · <a href="${esc(directions.waze)}" rel="noopener">Waze</a></p>` : ''
+    }</section>` : '',
     l.about ? `<section><h2>${t.about}</h2>${paragraphs(l.about)}</section>` : '',
-    (studio.phone || website || insta)
+    (studio.phone || website || insta || buttons.length)
       ? `<section><h2>${t.contact}</h2><ul>${[
+        ...buttons.filter((b) => b.kind !== 'call').map((b) => `<li><a href="${esc(b.href)}" rel="noopener">${esc(b.label)}</a></li>`),
         studio.phone ? `<li><a href="tel:${esc(String(studio.phone).replace(/[^\d+]/g, ''))}" dir="ltr">${esc(studio.phone)}</a></li>` : '',
         website ? `<li><a href="${esc(website)}" rel="noopener">${esc(website)}</a></li>` : '',
         insta ? `<li><a href="${esc(insta)}" rel="noopener">${esc(studio.instagram)}</a></li>` : '',
