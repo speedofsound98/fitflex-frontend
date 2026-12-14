@@ -1,6 +1,7 @@
 // Network helpers for the functions: the backend API (Render, which sleeps on the free
 // tier, so every call has a timeout) and this deployment's own built index.html.
 import { MINIMAL_INDEX } from './studioHtml.js';
+import { SITE_URL } from '../../src/utils/studioPage.js';
 
 export const API_TIMEOUT_MS = 6000;
 
@@ -34,21 +35,28 @@ let cachedIndex = null;
 
 export function resetIndexCache() { cachedIndex = null; }
 
+// Where to fetch this deployment's index.html from. The template is kept in memory and
+// served to every later visitor, so it must only ever come from this site: the request's
+// Host is used only when it is one of our own addresses (or localhost for local runs);
+// anything else (old aliases, odd or forged headers) falls back to the fixed SITE_URL.
+// x-forwarded-* headers are never trusted for this.
+function ownHosts() {
+  const env = globalThis.process?.env || {};
+  return new Set([new URL(SITE_URL).host, env.VERCEL_URL, env.VERCEL_BRANCH_URL, env.VERCEL_PROJECT_PRODUCTION_URL]
+    .filter(Boolean).map((h) => String(h).toLowerCase()));
+}
+
 function ownOrigin(req) {
-  const h = req.headers || {};
-  const host = String(h['x-forwarded-host'] || h.host || '').split(',')[0].trim();
-  if (!/^[a-z0-9.-]+(:\d{1,5})?$/i.test(host)) return null;
-  // Vercel always sends x-forwarded-proto; without it (local runs) localhost is plain http.
-  const fwd = String(h['x-forwarded-proto'] || '').split(',')[0].trim();
-  const local = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host);
-  const proto = fwd === 'http' || fwd === 'https' ? fwd : local ? 'http' : 'https';
-  return `${proto}://${host}`;
+  const host = String(req.headers?.host || '').trim().toLowerCase();
+  if (/^(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(host)) return `http://${host}`;
+  if (ownHosts().has(host)) return `https://${host}`;
+  return SITE_URL;
 }
 
 export async function getIndexHtml(req, { fetchImpl = globalThis.fetch, timeoutMs = 4000 } = {}) {
   if (cachedIndex) return { html: cachedIndex, ok: true };
   const origin = ownOrigin(req);
-  if (origin) {
+  {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {

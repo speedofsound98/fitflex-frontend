@@ -44,8 +44,8 @@ function fakeFetch({ studios = { 'laurence-berman': LAURENCE, 2: LAURENCE, 'old-
 }
 
 let savedApi
-beforeEach(() => { savedApi = process.env.VITE_API_URL; process.env.VITE_API_URL = API; resetIndexCache() })
-afterEach(() => { process.env.VITE_API_URL = savedApi })
+beforeEach(() => { savedApi = process.env.VITE_API_URL; process.env.VITE_API_URL = API; process.env.VERCEL_URL = 'www.example.app'; resetIndexCache() })
+afterEach(() => { process.env.VITE_API_URL = savedApi; delete process.env.VERCEL_URL })
 
 async function get(url, fetchImpl, extra = {}) {
   const res = fakeRes()
@@ -128,14 +128,22 @@ describe('api/studio-page', () => {
     expect(f.calls.filter((u) => u.endsWith('/index.html'))).toEqual(['https://www.example.app/index.html'])
   })
 
-  it('a junk Host header is not fetched; the page renders from a minimal shell, cached briefly', async () => {
+  it('a Host that is not ours is never fetched; the template comes from SITE_URL', async () => {
+    for (const host of ['evil.example', 'evil.example/@x', 'your-portfolio-g56q.vercel.app']) {
+      resetIndexCache()
+      const f = fakeFetch()
+      const res = fakeRes()
+      await studioPage({ url: '/api/studio-page?key=laurence-berman&lang=en', headers: { host } }, res, { fetchImpl: f })
+      expect(f.calls.filter((u) => u.endsWith('/index.html'))).toEqual([`${SITE_URL}/index.html`])
+      expect(res.statusCode).toBe(200)
+      expect(res.body).toContain('<h1>Laurence Berman</h1>')
+    }
+  })
+
+  it('forged x-forwarded-host is ignored, so a foreign page can never become the cached template', async () => {
     const f = fakeFetch()
-    const res = fakeRes()
-    await studioPage({ url: '/api/studio-page?key=laurence-berman&lang=en', headers: { host: 'evil.example/@x' } }, res, { fetchImpl: f })
+    await studioPage({ url: '/api/studio-page?key=laurence-berman&lang=en', headers: { host: 'www.example.app', 'x-forwarded-host': 'evil.example', 'x-forwarded-proto': 'https' } }, fakeRes(), { fetchImpl: f })
     expect(f.calls.some((u) => u.includes('evil'))).toBe(false)
-    expect(res.statusCode).toBe(200)
-    expect(res.body).toContain('<h1>Laurence Berman</h1>')
-    expect(res.headers['cache-control']).toBe(CACHE_SHORT)
   })
 
   it('index.html unreachable → not kept, retried on the next request', async () => {
@@ -154,9 +162,9 @@ describe('api/studio-page', () => {
   it.each([
     [{ host: 'localhost:3000' }, 'http://localhost:3000/index.html'],
     [{ host: 'www.example.app' }, 'https://www.example.app/index.html'],
-    [{ host: 'www.example.app', 'x-forwarded-proto': 'http' }, 'http://www.example.app/index.html'],
-    [{ host: 'internal', 'x-forwarded-host': 'www.example.app', 'x-forwarded-proto': 'https' }, 'https://www.example.app/index.html'],
-  ])('index.html is fetched from the request origin %o', async (headers, expected) => {
+    [{ host: 'www.example.app', 'x-forwarded-proto': 'http' }, 'https://www.example.app/index.html'],
+    [{ host: 'internal', 'x-forwarded-host': 'www.example.app', 'x-forwarded-proto': 'https' }, `${SITE_URL}/index.html`],
+  ])('index.html is fetched from our own origin %o', async (headers, expected) => {
     const f = fakeFetch()
     await studioPage({ url: '/api/studio-page?key=laurence-berman&lang=en', headers }, fakeRes(), { fetchImpl: f })
     expect(f.calls.filter((u) => u.endsWith('/index.html'))).toEqual([expected])
