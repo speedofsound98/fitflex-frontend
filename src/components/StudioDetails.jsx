@@ -5,7 +5,7 @@
 import React, { useEffect, useState } from 'react';
 import { Clock, Timer, Languages, Shirt, Accessibility, Navigation, MessageCircle, Phone, Mail, HeartHandshake } from 'lucide-react';
 import {
-  TEXT, hoursRows, isOpenNow, jerusalemNow, sessionsText, languagesText, bringText, accessLines, programsText,
+  TEXT, hoursRows, isOpenNow, jerusalemNow, sessionsText, languagesText, bringText, accessLines, programsText, programsLabel,
   directionsLinks, contactButtons,
 } from '../utils/studioProfile';
 
@@ -103,7 +103,7 @@ export default function StudioDetails({ studio, lang }) {
       )}
 
       {programs && (
-        <Section icon={HeartHandshake} title={tx.programs}>
+        <Section icon={HeartHandshake} title={programsLabel(studio, lang)}>
           <p className="text-sm text-ink-600">{programs}</p>
         </Section>
       )}

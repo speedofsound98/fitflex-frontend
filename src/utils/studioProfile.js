@@ -185,6 +185,12 @@ export function parseGeo(text) {
   return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : undefined;
 }
 
+// The heading for programsText: in Hebrew it follows the studio's grammatical gender.
+export function programsLabel(studio, lang) {
+  if (normLang(lang) !== 'he') return TEXT.en.programs;
+  return { f: 'גם מקבלת דרך', m: 'גם מקבל דרך' }[studio?.gender_he] || 'גם מקבלים דרך';
+}
+
 export function programsText(studio, lang) {
   return pick(studio, 'programs', lang);
 }
