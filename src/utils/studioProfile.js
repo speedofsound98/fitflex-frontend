@@ -28,7 +28,7 @@ export const TEXT = {
     hours: 'Hours', closed: 'Closed', openNow: 'Open now', closedNow: 'Closed now',
     days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
     sessions: 'Sessions', min: 'min', languages: 'Languages', conversational: 'conversational',
-    bring: 'What to bring and wear', access: 'Accessibility and getting there',
+    bring: 'What to bring and wear', access: 'Accessibility and getting there', programs: 'Programs and funding',
     stepFree: 'Step-free access', notStepFree: 'Not step-free (there are steps)', floor: 'Floor', parking: 'Parking',
     directions: 'Get directions', contact: 'Contact', whatsapp: 'WhatsApp', call: 'Call', email: 'Email',
     wheelchair: 'Wheelchair accessible',
@@ -37,7 +37,7 @@ export const TEXT = {
     hours: 'שעות פעילות', closed: 'סגור', openNow: 'פתוח עכשיו', closedNow: 'סגור עכשיו',
     days: ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'],
     sessions: 'משך טיפול', min: 'דק׳', languages: 'שפות', conversational: 'ברמת שיחה',
-    bring: 'מה להביא וללבוש', access: 'נגישות והגעה',
+    bring: 'מה להביא וללבוש', access: 'נגישות והגעה', programs: 'תוכניות ומימון',
     stepFree: 'גישה ללא מדרגות', notStepFree: 'יש מדרגות בכניסה', floor: 'קומה', parking: 'חניה',
     directions: 'איך מגיעים', contact: 'יצירת קשר', whatsapp: 'וואטסאפ', call: 'התקשרו', email: 'אימייל',
     wheelchair: 'נגיש לכיסאות גלגלים',
@@ -156,14 +156,51 @@ export function accessLines(studio, lang) {
   return lines;
 }
 
-// Street + neighbourhood + city in the page language, for the map apps.
+// Street + city in the page language, for the map apps. (With the neighbourhood in it,
+// Google Maps and Waze stopped at the neighbourhood instead of the building.)
 export function directionsAddress(studio, lang) {
-  return ['location', 'neighbourhood', 'city'].map((k) => pick(studio, k, lang)).filter(Boolean).join(', ');
+  return ['location', 'city'].map((k) => pick(studio, k, lang)).filter(Boolean).join(', ');
+}
+
+// The studio's exact spot, when it set one: { lat, lng } or null.
+export function studioGeo(studio) {
+  const lat = Number(studio?.geo_lat);
+  const lng = Number(studio?.geo_lng);
+  if (studio?.geo_lat == null || studio?.geo_lng == null || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return { lat, lng };
+}
+
+// "31.7607, 35.2197", or a Google Maps link with the spot in it → { lat, lng }; '' → null;
+// anything else → undefined (not understood).
+export function parseGeo(text) {
+  const s = clean(text);
+  if (!s) return null;
+  const m = s.match(/@(-?\d{1,2}(?:\.\d+)?),\s*(-?\d{1,3}(?:\.\d+)?)/) ||
+    s.match(/[?&](?:q|query|destination|ll)=(-?\d{1,2}(?:\.\d+)?)(?:,|%2C)\s*(-?\d{1,3}(?:\.\d+)?)/i) ||
+    s.match(/^(-?\d{1,2}(?:\.\d+)?)\s*[,\s]\s*(-?\d{1,3}(?:\.\d+)?)$/);
+  if (!m) return undefined;
+  const lat = Number(m[1]);
+  const lng = Number(m[2]);
+  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : undefined;
+}
+
+export function programsText(studio, lang) {
+  return pick(studio, 'programs', lang);
 }
 
 // Google Maps and Waze. (Moovit's web link needs coordinates and a metro id, which
 // FitFlex doesn't store, so it is left out.)
 export function directionsLinks(studio, lang) {
+  const geo = studioGeo(studio);
+  if (geo) {
+    // The exact building: both apps take coordinates.
+    const ll = `${geo.lat},${geo.lng}`;
+    return {
+      google: `https://www.google.com/maps/dir/?api=1&destination=${ll}`,
+      waze: `https://waze.com/ul?ll=${ll}&navigate=yes`,
+    };
+  }
   const addr = directionsAddress(studio, lang);
   if (!clean(studio?.location)) return null; // a city alone is not a destination
   const q = encodeURIComponent(addr);
@@ -232,11 +269,13 @@ export const SESSION_PRESETS = [30, 45, 60, 75, 90, 120];
 export const PROFILE_TEXT_LIMITS = {
   bring: 300, bring_he: 300, access_notes: 300, access_notes_he: 300,
   parking: 160, parking_he: 160, floor: 60, floor_he: 60, neighbourhood_he: 60,
+  programs: 200, programs_he: 200,
 };
 
 // Checks the profile 2.0 parts of the settings form; the first problem, or ''.
 // Messages match the backend's where it has the same check.
 export function validateProfileExtras(form) {
+  if (parseGeo(form.geo) === undefined) return 'Map location: paste two numbers like 31.7607, 35.2197, or a Google Maps link to the spot';
   const h = form.opening_hours || {};
   for (const day of DAYS) {
     const r = (h[day] || []).filter((x) => x[0] || x[1]);
@@ -285,6 +324,7 @@ export function profileExtrasBody(form) {
     service_details: details,
     languages: form.languages || [],
     step_free: form.step_free ?? null,
+    geo: parseGeo(form.geo) ?? null,
     ...Object.fromEntries(Object.keys(PROFILE_TEXT_LIMITS).map((k) => [k, clean(form[k])])),
     contact: {
       whatsapp: clean(c.whatsapp), show_whatsapp: !!c.show_whatsapp, show_phone: !!c.show_phone,
@@ -305,6 +345,7 @@ export function profileExtrasForm(studio) {
     service_details: s.service_details && typeof s.service_details === 'object' ? s.service_details : {},
     languages: studioLanguages(s),
     step_free: typeof s.step_free === 'boolean' ? s.step_free : null,
+    geo: studioGeo(s) ? `${s.geo_lat}, ${s.geo_lng}` : '',
     ...Object.fromEntries(Object.keys(PROFILE_TEXT_LIMITS).map((k) => [k, s[k] || ''])),
     contact: {
       whatsapp: c.whatsapp || '', show_whatsapp: !!c.show_whatsapp, show_phone: !!c.show_phone,

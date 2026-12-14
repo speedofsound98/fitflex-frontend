@@ -44,8 +44,8 @@ describe('StudioDetails', () => {
     expect(screen.getByText('Step-free access')).toBeTruthy()
     const dir = within(screen.getByRole('group', { name: 'Get directions' }))
     expect(dir.getByRole('link', { name: 'Google Maps' }).getAttribute('href'))
-      .toBe('https://www.google.com/maps/dir/?api=1&destination=Efraim%202%2C%20Baka%2C%20Jerusalem')
-    expect(dir.getByRole('link', { name: 'Waze' }).getAttribute('href')).toBe('https://waze.com/ul?q=Efraim%202%2C%20Baka%2C%20Jerusalem&navigate=yes')
+      .toBe('https://www.google.com/maps/dir/?api=1&destination=Efraim%202%2C%20Jerusalem')
+    expect(dir.getByRole('link', { name: 'Waze' }).getAttribute('href')).toBe('https://waze.com/ul?q=Efraim%202%2C%20Jerusalem&navigate=yes')
   })
 
   it('Hebrew: Hebrew labels, closed now on Saturday', () => {
@@ -58,7 +58,7 @@ describe('StudioDetails', () => {
     expect(screen.getByText('ראשון')).toBeTruthy()
     expect(screen.getByText('עברית, צרפתית · גרמנית (ברמת שיחה)')).toBeTruthy()
     const google = within(screen.getByRole('group', { name: 'איך מגיעים' })).getByRole('link', { name: 'Google Maps' })
-    expect(new URL(google.href).searchParams.get('destination')).toBe('אפרים 2, בקעה, ירושלים')
+    expect(new URL(google.href).searchParams.get('destination')).toBe('אפרים 2, ירושלים')
   })
 
   it('a studio that set none of it: nothing at all', () => {

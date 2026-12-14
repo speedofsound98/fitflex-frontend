@@ -3,9 +3,9 @@
 // Wording comes from utils/studioProfile.js (shared with the crawler HTML), in the page's
 // language. Renders nothing for a studio that hasn't set any of it.
 import React, { useEffect, useState } from 'react';
-import { Clock, Timer, Languages, Shirt, Accessibility, Navigation, MessageCircle, Phone, Mail } from 'lucide-react';
+import { Clock, Timer, Languages, Shirt, Accessibility, Navigation, MessageCircle, Phone, Mail, HeartHandshake } from 'lucide-react';
 import {
-  TEXT, hoursRows, isOpenNow, jerusalemNow, sessionsText, languagesText, bringText, accessLines,
+  TEXT, hoursRows, isOpenNow, jerusalemNow, sessionsText, languagesText, bringText, accessLines, programsText,
   directionsLinks, contactButtons,
 } from '../utils/studioProfile';
 
@@ -42,10 +42,11 @@ export default function StudioDetails({ studio, lang }) {
   const languages = languagesText(studio, lang);
   const bring = bringText(studio, lang);
   const access = accessLines(studio, lang);
+  const programs = programsText(studio, lang);
   const directions = directionsLinks(studio, lang);
   const buttons = contactButtons(studio, lang);
 
-  if (!rows.length && !sessions && !languages && !bring && !access.length && !directions && !buttons.length) return null;
+  if (!rows.length && !sessions && !languages && !bring && !access.length && !directions && !buttons.length && !programs) return null;
 
   return (
     <div className="mb-8 bg-surface rounded-3xl shadow-card p-6 divide-y divide-ink-100" data-testid="studio-details">
@@ -98,6 +99,12 @@ export default function StudioDetails({ studio, lang }) {
       {languages && (
         <Section icon={Languages} title={tx.languages}>
           <p className="text-sm text-ink-600">{languages}</p>
+        </Section>
+      )}
+
+      {programs && (
+        <Section icon={HeartHandshake} title={tx.programs}>
+          <p className="text-sm text-ink-600">{programs}</p>
         </Section>
       )}
 

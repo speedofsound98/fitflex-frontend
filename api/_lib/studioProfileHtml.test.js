@@ -88,8 +88,8 @@ describe('text in #root', () => {
     expect(text).toContain('Step-free access')
     expect(text).toContain('Parking: Free street parking')
     const links = [...root.querySelectorAll('a')].map((a) => a.getAttribute('href'))
-    expect(links).toContain('https://www.google.com/maps/dir/?api=1&destination=Efraim%202%2C%20Baka%2C%20Jerusalem')
-    expect(links).toContain('https://waze.com/ul?q=Efraim%202%2C%20Baka%2C%20Jerusalem&navigate=yes')
+    expect(links).toContain('https://www.google.com/maps/dir/?api=1&destination=Efraim%202%2C%20Jerusalem')
+    expect(links).toContain('https://waze.com/ul?q=Efraim%202%2C%20Jerusalem&navigate=yes')
     expect(links.some((h) => h.startsWith('https://wa.me/972501234567?text='))).toBe(true)
     expect(links.filter((h) => h.startsWith('tel:'))).toHaveLength(1) // the existing phone link, not a second one
     expect(text).not.toMatch(/Open now|Closed now/) // cached for an hour: no live status in the HTML
@@ -108,7 +108,7 @@ describe('text in #root', () => {
     expect(text).toContain('קומת קרקע')
     expect(text).not.toContain('ground')
     const google = [...doc.querySelectorAll('a')].map((a) => a.href).find((h) => h.includes('google.com/maps'))
-    expect(new URL(google).searchParams.get('destination')).toBe('אפרים 2, בקעה, ירושלים')
+    expect(new URL(google).searchParams.get('destination')).toBe('אפרים 2, ירושלים')
   })
 })
 

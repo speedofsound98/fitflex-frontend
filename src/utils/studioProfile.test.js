@@ -110,15 +110,15 @@ describe('sessions, styles, languages, bring, access', () => {
 })
 
 describe('directions', () => {
-  it('street, neighbourhood and city, URL-encoded (commas, Hebrew)', () => {
-    expect(directionsAddress(LAURENCE, 'en')).toBe('Efraim 2, Baka, Jerusalem')
+  it('street and city, URL-encoded (commas, Hebrew)', () => {
+    expect(directionsAddress(LAURENCE, 'en')).toBe('Efraim 2, Jerusalem')
     const en = directionsLinks(LAURENCE, 'en')
-    expect(en.google).toBe('https://www.google.com/maps/dir/?api=1&destination=Efraim%202%2C%20Baka%2C%20Jerusalem')
-    expect(en.waze).toBe('https://waze.com/ul?q=Efraim%202%2C%20Baka%2C%20Jerusalem&navigate=yes')
+    expect(en.google).toBe('https://www.google.com/maps/dir/?api=1&destination=Efraim%202%2C%20Jerusalem')
+    expect(en.waze).toBe('https://waze.com/ul?q=Efraim%202%2C%20Jerusalem&navigate=yes')
     const he = directionsLinks(LAURENCE, 'he')
-    expect(he.google).toBe(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent('אפרים 2, בקעה, ירושלים')}`)
-    expect(decodeURIComponent(new URL(he.waze).searchParams.get('q'))).toBe('אפרים 2, בקעה, ירושלים')
-    expect(new URL(he.google).searchParams.get('destination')).toBe('אפרים 2, בקעה, ירושלים')
+    expect(he.google).toBe(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent('אפרים 2, ירושלים')}`)
+    expect(decodeURIComponent(new URL(he.waze).searchParams.get('q'))).toBe('אפרים 2, ירושלים')
+    expect(new URL(he.google).searchParams.get('destination')).toBe('אפרים 2, ירושלים')
   })
   it('hostile address text stays inside the parameter', () => {
     const l = directionsLinks({ location: 'X&navigate=no#"><script>', city: 'A?b=c' }, 'en')
@@ -208,5 +208,33 @@ describe('contact email', () => {
       expect(mailtoUrl({ contact: { email: e } }, 'en')).toBe('')
     }
     expect(validEmail('laurence.b+fitflex@example.co.il')).toBe(true)
+  })
+})
+
+describe('map location and programs', () => {
+  it('reads coordinates typed or pasted from Google Maps', async () => {
+    const { parseGeo } = await import('./studioProfile.js')
+    expect(parseGeo('31.760706, 35.2197243')).toEqual({ lat: 31.760706, lng: 35.2197243 })
+    expect(parseGeo('https://www.google.com/maps/place/x/@31.7607,35.2197,17z')).toEqual({ lat: 31.7607, lng: 35.2197 })
+    expect(parseGeo('https://maps.google.com/?q=31.7607,35.2197')).toEqual({ lat: 31.7607, lng: 35.2197 })
+    expect(parseGeo('')).toBe(null)
+    expect(parseGeo('near the park')).toBe(undefined)
+    expect(parseGeo('95, 35')).toBe(undefined)
+  })
+  it('directions go to the exact spot when set, else to street and city (no neighbourhood)', async () => {
+    const { directionsLinks } = await import('./studioProfile.js')
+    const s = { location: 'Efraim 2', location_he: 'אפרים 2', neighbourhood: 'Baka', city: 'Jerusalem', city_he: 'ירושלים' }
+    const byAddr = directionsLinks(s, 'he')
+    expect(decodeURIComponent(byAddr.google)).toContain('destination=אפרים 2, ירושלים')
+    expect(decodeURIComponent(byAddr.google)).not.toContain('בקעה')
+    const exact = directionsLinks({ ...s, geo_lat: 31.760706, geo_lng: 35.219724 }, 'he')
+    expect(exact.google).toBe('https://www.google.com/maps/dir/?api=1&destination=31.760706,35.219724')
+    expect(exact.waze).toBe('https://waze.com/ul?ll=31.760706,35.219724&navigate=yes')
+  })
+  it('programs show in the page language', async () => {
+    const { programsText } = await import('./studioProfile.js')
+    const s = { programs: 'Shikum.Me, Amit program', programs_he: 'Shikum.Me, תוכנית עמית' }
+    expect(programsText(s, 'he')).toBe('Shikum.Me, תוכנית עמית')
+    expect(programsText(s, 'en')).toBe('Shikum.Me, Amit program')
   })
 })
