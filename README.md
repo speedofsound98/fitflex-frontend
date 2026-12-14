@@ -229,6 +229,6 @@ Content is stored as HTML and rendered with `dangerouslySetInnerHTML` inside the
 
 - Auto-deploys on push to `main`
 - `vercel.json` handles SPA routing (all paths served by `index.html`)
-- Set `VITE_API_URL=https://fitflex-backend-jdd2.onrender.com/api` in Vercel environment variables
+- Set `VITE_API_URL=https://api.fitflex.nadavhardof.com/api` in Vercel environment variables
 
-**Live URL:** https://your-portfolio-g56q.vercel.app
+**Live URL:** https://fitflex.nadavhardof.com

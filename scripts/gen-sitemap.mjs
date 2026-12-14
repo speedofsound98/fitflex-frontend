@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUT = join(__dirname, '..', 'public', 'sitemap.xml');
 
-const SITE = (process.env.VITE_SITE_URL || 'https://your-portfolio-g56q.vercel.app').replace(/\/$/, '');
+const SITE = (process.env.VITE_SITE_URL || 'https://fitflex.nadavhardof.com').replace(/\/$/, '');
 const API = (process.env.VITE_API_URL || '').replace(/\/$/, '');
 
 // Public, indexable routes (auth-gated app pages are intentionally excluded).
