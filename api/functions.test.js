@@ -6,6 +6,7 @@ import studioPage, { CACHE_OK, CACHE_SHORT } from './studio-page.js'
 import sitemap, { buildSitemap } from './sitemap.js'
 import { resetIndexCache } from './_lib/fetching.js'
 import { SITE_URL } from '../src/utils/studioPage.js'
+import { JSDOM } from 'jsdom'
 
 const API = 'https://api.test/api'
 const INDEX = '<!doctype html><html lang="en"><head><title>FitFlex</title></head><body><div id="root"></div><script type="module" src="/assets/app.js"></script></body></html>'
@@ -185,7 +186,7 @@ describe('api/sitemap', () => {
     expect(res.headers['cache-control']).toContain('s-maxage=3600')
     const xml = res.body
     expect(xml).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"')
-    for (const p of ['/', '/studios', '/pricing', '/blog', '/blog/first-run', '/studios/laurence-berman', '/he/studios/laurence-berman']) {
+    for (const p of ['/', '/studios', '/pricing', '/blog', '/he/blog', '/blog/first-run', '/studios/laurence-berman', '/he/studios/laurence-berman']) {
       expect(xml).toContain(`<loc>${SITE_URL}${p}</loc>`)
     }
     expect(xml.match(/<loc>[^<]*laurence-berman<\/loc>/g)).toHaveLength(2)
@@ -196,7 +197,7 @@ describe('api/sitemap', () => {
     // well-formed XML
     const doc = new (await import('jsdom')).JSDOM(xml, { contentType: 'application/xml' }).window.document
     expect(doc.querySelector('parsererror')).toBeNull()
-    expect(doc.getElementsByTagName('url')).toHaveLength(4 + 2 + 1)
+    expect(doc.getElementsByTagName('url')).toHaveLength(5 + 2 + 1)
   })
 
   it('API down → static pages only, with a short cache', async () => {
@@ -204,16 +205,69 @@ describe('api/sitemap', () => {
     await sitemap(req('/api/sitemap'), res, { fetchImpl: fakeFetch({ apiDown: true }) })
     expect(res.statusCode).toBe(200)
     expect(res.headers['cache-control']).toBe('public, max-age=0, s-maxage=60')
-    expect(res.body.match(/<url>/g)).toHaveLength(4)
+    expect(res.body.match(/<url>/g)).toHaveLength(5)
   })
 
   it('escapes and skips bad entries', () => {
     const xml = buildSitemap({
       studios: [{ slug: 'ok-one' }, { slug: '<bad>' }, { slug: null }, null],
-      posts: [{ slug: 'a&b <c>' }, { slug: '' }],
+      posts: [{ slug: 'a&b <c>' }, { slug: '' }, { slug: 'fine-post', translation: { slug: '"><x', lang: 'he' } }],
     })
     expect(xml).toContain('/studios/ok-one</loc>')
     expect(xml).not.toContain('<bad>')
-    expect(xml).toContain('/blog/a%26b%20%3Cc%3E</loc>')
+    expect(xml).not.toContain('a&b')
+    expect(xml).not.toContain('<c>')
+    expect(xml).toContain('/blog/fine-post</loc>')
+    expect(xml).not.toContain('"><x')
+    expect(xml).not.toContain('hreflang="he" href="' + SITE_URL + '/he/blog')
+  })
+
+  it('blog posts at their language address, hreflang pairs only for translations, lastmod from updated_at', () => {
+    const xml = buildSitemap({
+      posts: [
+        { slug: 'what-is-shiatsu', lang: 'en', updated_at: '2026-12-12T09:00:00Z', translation: { slug: 'what-is-shiatsu-he', lang: 'he' } },
+        { slug: 'what-is-shiatsu-he', lang: 'he', updated_at: '2026-12-13T09:00:00Z', translation: { slug: 'what-is-shiatsu', lang: 'en' } },
+        { slug: 'solo-he', lang: 'he', published_at: '2026-12-01T09:00:00Z', translation: null },
+        { slug: 'old-post' },
+      ],
+    })
+    const doc = new JSDOM(xml, { contentType: 'application/xml' }).window.document
+    expect(doc.querySelector('parsererror')).toBeNull()
+    const urls = [...doc.getElementsByTagName('url')]
+    const byLoc = (p) => urls.find((u) => u.getElementsByTagName('loc')[0].textContent === SITE_URL + p)
+    const alts = (u) => [...u.getElementsByTagName('xhtml:link')].map((l) => `${l.getAttribute('hreflang')} ${l.getAttribute('href').slice(SITE_URL.length)}`)
+    const pair = ['en /blog/what-is-shiatsu', 'he /he/blog/what-is-shiatsu-he', 'x-default /blog/what-is-shiatsu']
+    expect(alts(byLoc('/blog/what-is-shiatsu'))).toEqual(pair)
+    expect(alts(byLoc('/he/blog/what-is-shiatsu-he'))).toEqual(pair)
+    expect(byLoc('/he/blog/what-is-shiatsu-he').getElementsByTagName('lastmod')[0].textContent).toBe('2026-12-13')
+    expect(alts(byLoc('/he/blog/solo-he'))).toEqual([])
+    expect(byLoc('/he/blog/solo-he').getElementsByTagName('lastmod')[0].textContent).toBe('2026-12-01')
+    expect(byLoc('/blog/old-post')).toBeTruthy()
+    expect(byLoc('/blog/solo-he')).toBeUndefined()
+  })
+
+  it('a studio\'s blog page in each language it has posts in, newest post as lastmod', () => {
+    const L = { slug: 'laurence-berman' }
+    const xml = buildSitemap({
+      posts: [
+        { slug: 'a-en', lang: 'en', updated_at: '2026-12-10T09:00:00Z', studio: L },
+        { slug: 'b-en', lang: 'en', updated_at: '2026-12-12T09:00:00Z', studio: L },
+        { slug: 'a-he', lang: 'he', updated_at: '2026-12-11T09:00:00Z', studio: L },
+        { slug: 'y-en', lang: 'en', updated_at: '2026-12-09T09:00:00Z', studio: { slug: 'yoga-place' } },
+        { slug: 'bad', lang: 'en', studio: { slug: '<x>' } },
+      ],
+    })
+    const doc = new JSDOM(xml, { contentType: 'application/xml' }).window.document
+    const urls = [...doc.getElementsByTagName('url')]
+    const byLoc = (p) => urls.find((u) => u.getElementsByTagName('loc')[0].textContent === SITE_URL + p)
+    const alts = (u) => [...u.getElementsByTagName('xhtml:link')].map((l) => `${l.getAttribute('hreflang')} ${l.getAttribute('href').slice(SITE_URL.length)}`)
+    const pair = ['en /studios/laurence-berman/blog', 'he /he/studios/laurence-berman/blog', 'x-default /studios/laurence-berman/blog']
+    expect(alts(byLoc('/studios/laurence-berman/blog'))).toEqual(pair)
+    expect(alts(byLoc('/he/studios/laurence-berman/blog'))).toEqual(pair)
+    expect(byLoc('/studios/laurence-berman/blog').getElementsByTagName('lastmod')[0].textContent).toBe('2026-12-12')
+    expect(byLoc('/he/studios/laurence-berman/blog').getElementsByTagName('lastmod')[0].textContent).toBe('2026-12-11')
+    expect(alts(byLoc('/studios/yoga-place/blog'))).toEqual([])
+    expect(byLoc('/he/studios/yoga-place/blog')).toBeUndefined()
+    expect(xml).not.toContain('&lt;x&gt;/blog')
   })
 })

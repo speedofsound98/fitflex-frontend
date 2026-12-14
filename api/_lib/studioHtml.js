@@ -184,7 +184,7 @@ export function bodyHtml(studio, lang) {
   return parts.filter(Boolean).join('');
 }
 
-// Tags in index.html that a studio page replaces with its own.
+// Tags in index.html that a page (studio or blog post) replaces with its own.
 const REPLACED_HEAD = [
   /<title>[\s\S]*?<\/title>\s*/i,
   /<meta\s+name="description"[^>]*>\s*/gi,
@@ -202,14 +202,19 @@ function setHtmlLang(html, lang) {
 
 const ROOT = /<div id="root">\s*<\/div>/i;
 
-export function renderStudioPage(indexHtml, studio, lang) {
+// index.html with the page's language, its own head tags (the generic ones removed, not
+// duplicated) and its content inside #root. Shared by studio and blog pages.
+export function fillPage(indexHtml, { lang, head, body }) {
   let html = setHtmlLang(indexHtml, lang);
   for (const re of REPLACED_HEAD) html = html.replace(re, '');
-  // Function replacers throughout: a studio's text containing "$&", "$'" or "$1" must stay literal.
-  const head = headTags(studio, lang);
+  // Function replacers throughout: text containing "$&", "$'" or "$1" must stay literal.
   html = html.replace(/<\/head>/i, () => `${head}\n  </head>`);
-  const body = `<div id="root">${bodyHtml(studio, lang)}</div>`;
-  return ROOT.test(html) ? html.replace(ROOT, () => body) : html.replace(/<body([^>]*)>/i, (m) => `${m}${body}`);
+  const root = `<div id="root">${body}</div>`;
+  return ROOT.test(html) ? html.replace(ROOT, () => root) : html.replace(/<body([^>]*)>/i, (m) => `${m}${root}`);
+}
+
+export function renderStudioPage(indexHtml, studio, lang) {
+  return fillPage(indexHtml, { lang, head: headTags(studio, lang), body: bodyHtml(studio, lang) });
 }
 
 // index.html as it is, for a missing studio (with noindex) or when the API is down.

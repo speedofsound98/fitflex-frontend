@@ -22,7 +22,8 @@
     "notifications": "התראות",
     "noNotifications": "אין התראות עדיין",
     "markAllRead": "סמן הכל כנקרא",
-    "running": "ריצה"
+    "running": "ריצה",
+    "myBlog": "הבלוג שלי"
   },
   "footer": {
     "studios": "סטודיואים",
@@ -116,7 +117,8 @@
     "countStudios_other": "{{count}} סטודיואים",
     "viewStudio": "צפייה בסטודיו",
     "verified": "מאומת",
-    "appointments": "תורים"
+    "appointments": "תורים",
+    "verified_female": "מאומתת"
   },
   "pricing": {
     "eyebrow": "מחירים",
@@ -142,7 +144,7 @@
   },
   "blog": {
     "theJournal": "המגזין",
-    "title": "הבלוג של FitFlex",
+    "title": "הבלוג שלנו",
     "subtitle": "טיפים לאימון, מסלולי ריצה והשראה לכושר.",
     "all": "הכול",
     "noPosts": "אין פוסטים עדיין",
@@ -156,7 +158,15 @@
     "monthsAgo_one": "לפני חודש",
     "monthsAgo_other": "לפני {{count}} חודשים",
     "yearsAgo_one": "לפני שנה",
-    "yearsAgo_other": "לפני {{count}} שנים"
+    "yearsAgo_other": "לפני {{count}} שנים",
+    "readInHebrew": "קריאה בעברית",
+    "readInEnglish": "Read in English",
+    "aboutStudio": "על הסטודיו",
+    "viewStudioPage": "לדף הסטודיו, השיעורים ויצירת קשר",
+    "fromTheBlog": "מהבלוג",
+    "toStudioPage": "חזרה לדף של {{name}}",
+    "studioNotFound": "הסטודיו לא נמצא",
+    "allPostsBy": "לכל הפוסטים"
   },
   "studioProfile": {
     "notFound": "הסטודיו לא נמצא.",

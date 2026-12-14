@@ -14,6 +14,7 @@ import { studioPath, localized, pageTitle, hoursText, normLang } from '../utils/
 import AppointmentMatrix from '../components/AppointmentMatrix';
 import StudioDetails from '../components/StudioDetails';
 import { serviceDetail } from '../utils/studioProfile';
+import StudioBlogPosts from '../components/StudioBlogPosts';
 import { sportIcon, chipStyle } from '../utils/sport';
 
 const COVER_GRADIENTS = {
@@ -203,7 +204,7 @@ export default function StudioProfile() {
                 <h1 className="font-display font-bold text-3xl sm:text-4xl leading-tight">{shown.name}</h1>
                 {studio.verified && (
                   <span className="inline-flex items-center gap-1 bg-white/90 text-brand-600 text-xs font-bold px-2.5 py-1 rounded-full">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> {t('studios.verified')}
+                    <CheckCircle2 className="w-3.5 h-3.5" /> {t('studios.verified', { context: studio.gender_he === 'f' ? 'female' : undefined })}
                   </span>
                 )}
               </div>
@@ -424,6 +425,9 @@ export default function StudioProfile() {
             </div>
           </div>
         )}
+
+        {/* Posts about this studio, in this page's language */}
+        <StudioBlogPosts studioSlug={studio.slug} lang={urlLang} />
 
       </div>
     </div>

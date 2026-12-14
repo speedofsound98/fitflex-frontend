@@ -3,7 +3,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  Bell, Menu, X, Dumbbell, LayoutDashboard, CreditCard, Newspaper,
+  Bell, Menu, X, Dumbbell, LayoutDashboard, CreditCard, Newspaper, PenLine,
   Users, MessageSquare, Settings, ClipboardList, LogOut, ChevronRight, Utensils,
   Sun, Moon, Globe, Footprints,
 } from 'lucide-react';
@@ -196,6 +196,7 @@ export default function Navbar() {
         { to: '/groups', label: t('nav.communities'), Icon: Users },
         { to: '/pricing', label: t('nav.pricing'), Icon: CreditCard },
         { to: '/blog', label: t('nav.blog'), Icon: Newspaper },
+        ...(role === 'studio' ? [{ to: '/studio/blog', label: t('nav.myBlog'), Icon: PenLine }] : []),
         { to: settingsPath, label: t('nav.settings'), Icon: Settings },
       ]
     : [

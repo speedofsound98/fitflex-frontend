@@ -9,6 +9,10 @@
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
     { "source": "/studios/:key", "destination": "/api/studio-page?key=:key&lang=en" },
     { "source": "/he/studios/:key", "destination": "/api/studio-page?key=:key&lang=he" },
+    { "source": "/blog/:slug", "destination": "/api/blog-page?slug=:slug&lang=en" },
+    { "source": "/he/blog/:slug", "destination": "/api/blog-page?slug=:slug&lang=he" },
+    { "source": "/studios/:key/blog", "destination": "/api/blog-page?studio=:key&lang=en" },
+    { "source": "/he/studios/:key/blog", "destination": "/api/blog-page?studio=:key&lang=he" },
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }

@@ -43,6 +43,7 @@ import RouteList from './pages/running/RouteList';
 import Blog from './pages/Blog';
 import BlogPost from './pages/BlogPost';
 import AdminBlog from './pages/AdminBlog';
+import StudioBlog from './pages/StudioBlog';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
@@ -59,10 +60,13 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         <Route path="/studios" element={<Studios />} />
         <Route path="/studios/:key" element={<StudioProfile />} />
         <Route path="/he/studios/:key" element={<StudioProfile />} />
+        <Route path="/studios/:key/blog" element={<Blog />} />
+        <Route path="/he/studios/:key/blog" element={<Blog />} />
 
         {/* Studio-only routes */}
         <Route path="/studio" element={<RoleRoute allow={['studio']}><StudioDashboard /></RoleRoute>} />
         <Route path="/studio/settings" element={<RoleRoute allow={['studio']}><StudioSettings /></RoleRoute>} />
+        <Route path="/studio/blog" element={<RoleRoute allow={['studio']}><StudioBlog /></RoleRoute>} />
 
         {/* Admin */}
         <Route path="/admin" element={<AdminDashboard />} />
@@ -71,6 +75,8 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         {/* Blog */}
         <Route path="/blog" element={<Blog />} />
         <Route path="/blog/:slug" element={<BlogPost />} />
+        <Route path="/he/blog" element={<Blog />} />
+        <Route path="/he/blog/:slug" element={<BlogPost />} />
 
         {/* Public */}
         <Route path="/pricing" element={<Pricing />} />
