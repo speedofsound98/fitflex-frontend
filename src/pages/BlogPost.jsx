@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet-async';
 import { ArrowLeft, FileText, Languages, MapPin } from 'lucide-react';
 import Navbar from '../components/NavBar';
-import usePageTitle from '../hooks/usePageTitle';
 import { chipStyle } from '../utils/sport';
 import { SITE_URL, normLang, studioPath } from '../utils/studioPage';
 import { postPath, blogListPath, studioDisplayName, postDescription } from '../utils/blogPage';
@@ -22,7 +21,6 @@ export default function BlogPost() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
 
-  usePageTitle(post ? `${post.title} — FitFlex Blog` : 'Blog — FitFlex');
 
   // Same post already shown (we only fixed its address): don't load it again.
   const loadedSlug = post?.slug;
@@ -55,6 +53,7 @@ export default function BlogPost() {
 
   if (notFound || !post) return (
     <div className="min-h-screen bg-cream">
+      <Helmet><title>{`${t('blog.postNotFound')} | FitFlex`}</title><meta name="robots" content="noindex" /></Helmet>
       <Navbar />
       <div className="pt-24 px-4 max-w-3xl mx-auto text-center py-20">
         <span className="inline-grid place-items-center w-14 h-14 rounded-2xl bg-brand-50 text-brand-500 mx-auto mb-4">

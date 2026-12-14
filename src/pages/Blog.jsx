@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet-async';
 import { FileText } from 'lucide-react';
 import Navbar from '../components/NavBar';
-import usePageTitle from '../hooks/usePageTitle';
 import { chipStyle } from '../utils/sport';
 import { SITE_URL } from '../utils/studioPage';
 import { postPath, blogListPath } from '../utils/blogPage';
@@ -30,7 +29,6 @@ export default function Blog() {
   // /blog lists English posts, /he/blog Hebrew ones.
   const lang = pathname.startsWith('/he/') ? 'he' : 'en';
   useBlogListLanguage(lang);
-  usePageTitle('Blog — FitFlex');
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTag, setActiveTag] = useState('');
@@ -55,7 +53,7 @@ export default function Blog() {
     <div className="min-h-screen bg-cream">
       <Helmet>
         <html lang={lang} dir={lang === 'he' ? 'rtl' : 'ltr'} />
-        <title>{lang === 'he' ? 'הבלוג של FitFlex' : 'Blog — FitFlex'}</title>
+        <title>{lang === 'he' ? 'הבלוג של FitFlex' : 'FitFlex Blog'}</title>
         <link rel="canonical" href={`${SITE_URL}${blogListPath(lang)}`} />
         <link rel="alternate" hrefLang="en" href={`${SITE_URL}/blog`} />
         <link rel="alternate" hrefLang="he" href={`${SITE_URL}/he/blog`} />
