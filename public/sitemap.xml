@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://your-portfolio-g56q.vercel.app/</loc>
+    <loc>https://fitflex.nadavhardof.com/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://your-portfolio-g56q.vercel.app/studios</loc>
+    <loc>https://fitflex.nadavhardof.com/studios</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://your-portfolio-g56q.vercel.app/pricing</loc>
+    <loc>https://fitflex.nadavhardof.com/pricing</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://your-portfolio-g56q.vercel.app/blog</loc>
+    <loc>https://fitflex.nadavhardof.com/blog</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>

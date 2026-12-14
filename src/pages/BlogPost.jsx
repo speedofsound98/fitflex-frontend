@@ -60,7 +60,7 @@ export default function BlogPost() {
     ? new Date(post.published_at).toLocaleDateString(i18n.language === 'he' ? 'he-IL' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
     : '';
 
-  const siteUrl = 'https://your-portfolio-g56q.vercel.app';
+  const siteUrl = (import.meta.env.VITE_SITE_URL || 'https://fitflex.nadavhardof.com').replace(/\/$/, '');
 
   return (
     <div className="min-h-screen bg-cream">

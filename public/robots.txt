@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://your-portfolio-g56q.vercel.app/sitemap.xml
+Sitemap: https://fitflex.nadavhardof.com/sitemap.xml
