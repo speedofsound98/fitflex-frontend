@@ -204,7 +204,7 @@ export default function StudioProfile() {
                 <h1 className="font-display font-bold text-3xl sm:text-4xl leading-tight">{shown.name}</h1>
                 {studio.verified && (
                   <span className="inline-flex items-center gap-1 bg-white/90 text-brand-600 text-xs font-bold px-2.5 py-1 rounded-full">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> {t('studios.verified')}
+                    <CheckCircle2 className="w-3.5 h-3.5" /> {t('studios.verified', { context: studio.gender_he === 'f' ? 'female' : undefined })}
                   </span>
                 )}
               </div>

@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { FileText } from 'lucide-react';
-import { postPath } from '../utils/blogPage';
+import { postPath, studioBlogPath } from '../utils/blogPage';
 
 export default function StudioBlogPosts({ studioSlug, lang }) {
   const { t } = useTranslation();
@@ -41,6 +41,9 @@ export default function StudioBlogPosts({ studioSlug, lang }) {
           </li>
         ))}
       </ul>
+      <Link to={studioBlogPath(studioSlug, lang)} className="inline-block mt-4 text-sm font-semibold text-brand-600 hover:underline">
+        {t('blog.allPostsBy')}
+      </Link>
     </section>
   );
 }

@@ -1,13 +1,13 @@
 // src/pages/Blog.jsx
-import React, { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet-async';
-import { FileText } from 'lucide-react';
+import { FileText, ArrowLeft } from 'lucide-react';
 import Navbar from '../components/NavBar';
 import { chipStyle } from '../utils/sport';
-import { SITE_URL } from '../utils/studioPage';
-import { postPath, blogListPath } from '../utils/blogPage';
+import { SITE_URL, BRAND, studioPath, validKey } from '../utils/studioPage';
+import { postPath, blogListPath, studioBlogPath, studioBlogTitle, studioDisplayName } from '../utils/blogPage';
 import { useBlogListLanguage } from '../hooks/useBlogLanguage';
 
 const api = import.meta.env.VITE_API_URL;
@@ -23,27 +23,64 @@ function relativeTime(date, t) {
   return t('blog.yearsAgo', { count: Math.floor(days / 365) });
 }
 
+// A studio's post is signed with the studio's name in the page's language.
+const authorLabel = (post, lang) =>
+  (post.author_type === 'studio' && post.studio ? studioDisplayName(post.studio, lang) : '') || post.author_name;
+
+// /blog and /he/blog: every post in that language. /studios/:key/blog and
+// /he/studios/:key/blog: one studio's posts ("Laurence Berman's blog").
 export default function Blog() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  // /blog lists English posts, /he/blog Hebrew ones.
+  const navigate = useNavigate();
+  const { key } = useParams();
   const lang = pathname.startsWith('/he/') ? 'he' : 'en';
-  useBlogListLanguage(lang);
+  const [studio, setStudio] = useState(null);       // the studio, for a studio's blog
+  const [studioMissing, setStudioMissing] = useState(false);
+  const listPath = useCallback(lg => (key ? studioBlogPath(studio?.slug || key, lg) : blogListPath(lg)), [key, studio]);
+  useBlogListLanguage(lang, listPath);
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTag, setActiveTag] = useState('');
 
+  // A studio's blog: find the studio (old addresses forward to the current one).
   useEffect(() => {
+    setStudio(null); setStudioMissing(false);
+    if (!key) return;
+    if (!validKey(key)) { setStudioMissing(true); return; }
+    let cancelled = false;
+    fetch(`${api}/studio-pages/${encodeURIComponent(key)}`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        if (cancelled) return;
+        if (!d?.studio) { setStudioMissing(true); return; }
+        setStudio(d.studio);
+        if (d.studio.slug && d.studio.slug !== key) navigate(studioBlogPath(d.studio.slug, lang), { replace: true });
+      })
+      .catch(() => { if (!cancelled) setStudioMissing(true); });
+    return () => { cancelled = true; };
+  }, [key, lang, navigate]);
+
+  useEffect(() => {
+    if (key && !studio) { if (studioMissing) setLoading(false); return; }
     let cancelled = false;
     setLoading(true);
     setActiveTag('');
-    fetch(`${api}/blog?lang=${lang}`)
+    const filter = studio ? `&studio=${encodeURIComponent(studio.slug)}` : '';
+    fetch(`${api}/blog?lang=${lang}${filter}`)
       .then(r => r.json())
       .then(d => { if (!cancelled) setPosts(d.posts || []); })
       .catch(() => { if (!cancelled) setPosts([]); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [lang]);
+  }, [lang, key, studio, studioMissing]);
+
+  const studioTitle = studio ? studioBlogTitle(studio, lang) : '';
+  const pageTitle = studio ? `${studioTitle} | ${BRAND}` : lang === 'he' ? `${t('blog.title')} | ${BRAND}` : 'FitFlex Blog';
+  const canonicalFor = lg => `${SITE_URL}${listPath(lg)}`;
+  const description = studio
+    ? (lang === 'he' ? `מאמרים מאת ${studioDisplayName(studio, 'he')} ב-FitFlex.` : `Articles by ${studioDisplayName(studio, 'en')} on FitFlex.`)
+    : 'Training tips, running routes, and fitness inspiration from the FitFlex community.';
 
   const allTags = [...new Set(posts.flatMap(p => p.tags || []))].sort();
   const filtered = activeTag ? posts.filter(p => (p.tags || []).includes(activeTag)) : posts;
@@ -53,24 +90,38 @@ export default function Blog() {
     <div className="min-h-screen bg-cream">
       <Helmet>
         <html lang={lang} dir={lang === 'he' ? 'rtl' : 'ltr'} />
-        <title>{lang === 'he' ? 'הבלוג של FitFlex' : 'FitFlex Blog'}</title>
-        <link rel="canonical" href={`${SITE_URL}${blogListPath(lang)}`} />
-        <link rel="alternate" hrefLang="en" href={`${SITE_URL}/blog`} />
-        <link rel="alternate" hrefLang="he" href={`${SITE_URL}/he/blog`} />
-        <link rel="alternate" hrefLang="x-default" href={`${SITE_URL}/blog`} />
-        <meta name="description" content="Training tips, running routes, and fitness inspiration from the FitFlex community." />
-        <meta property="og:title" content="FitFlex Blog" />
-        <meta property="og:description" content="Training tips, running routes, and fitness inspiration from the FitFlex community." />
+        <title>{pageTitle}</title>
+        {studioMissing && <meta name="robots" content="noindex" />}
+        <link rel="canonical" href={canonicalFor(lang)} />
+        <link rel="alternate" hrefLang="en" href={canonicalFor('en')} />
+        <link rel="alternate" hrefLang="he" href={canonicalFor('he')} />
+        <link rel="alternate" hrefLang="x-default" href={canonicalFor('en')} />
+        <meta name="description" content={description} />
+        <meta property="og:title" content={pageTitle} />
+        <meta property="og:description" content={description} />
         <meta property="og:type" content="website" />
       </Helmet>
       <Navbar />
       <div className="pt-24 pb-16 px-4 max-w-5xl mx-auto">
 
-        <div className="mb-10">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-500 mb-2">{t('blog.theJournal')}</p>
-          <h1 className="font-display font-bold text-4xl sm:text-5xl text-ink-900 leading-[1.05]">{t('blog.title')}</h1>
-          <p className="text-ink-500 mt-3 text-lg max-w-xl">{t('blog.subtitle')}</p>
-        </div>
+        {key ? (
+          <div className="mb-10">
+            {studio && (
+              <Link to={studioPath(studio, lang)} className="inline-flex items-center gap-1.5 text-sm text-ink-400 hover:text-brand-600 transition mb-3">
+                <ArrowLeft className="w-4 h-4 rtl:rotate-180" /> {t('blog.toStudioPage', { name: studioDisplayName(studio, lang) })}
+              </Link>
+            )}
+            <h1 className="font-display font-bold text-4xl sm:text-5xl text-ink-900 leading-[1.05]">
+              {studioMissing ? t('blog.studioNotFound') : studioTitle || '\u00a0'}
+            </h1>
+          </div>
+        ) : (
+          <div className="mb-10">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-500 mb-2">{t('blog.theJournal')}</p>
+            <h1 className="font-display font-bold text-4xl sm:text-5xl text-ink-900 leading-[1.05]">{t('blog.title')}</h1>
+            <p className="text-ink-500 mt-3 text-lg max-w-xl">{t('blog.subtitle')}</p>
+          </div>
+        )}
 
         {/* Tag filter */}
         {allTags.length > 0 && (
@@ -98,7 +149,7 @@ export default function Blog() {
           </div>
         )}
 
-        {!loading && filtered.length === 0 && (
+        {!loading && !studioMissing && filtered.length === 0 && (
           <div className="text-center py-20">
             <span className="inline-grid place-items-center w-14 h-14 rounded-2xl bg-brand-50 text-brand-500 mx-auto mb-4">
               <FileText className="w-6 h-6" />
@@ -130,7 +181,7 @@ export default function Blog() {
                   </h2>
                   {featured.excerpt && <p className="text-ink-500 text-sm line-clamp-3 mb-4">{featured.excerpt}</p>}
                   <div className="flex items-center gap-2 text-xs text-ink-400">
-                    <span className="font-semibold text-ink-600">{featured.author_name}</span>
+                    <span className="font-semibold text-ink-600">{authorLabel(featured, lang)}</span>
                     <span>·</span>
                     <span>{relativeTime(featured.published_at, t)}</span>
                   </div>
@@ -161,7 +212,7 @@ export default function Blog() {
                         </h3>
                         {post.excerpt && <p className="text-ink-500 text-sm line-clamp-2 flex-1">{post.excerpt}</p>}
                         <div className="flex items-center gap-2 text-xs text-ink-400 mt-3">
-                          <span className="font-semibold text-ink-600">{post.author_name}</span>
+                          <span className="font-semibold text-ink-600">{authorLabel(post, lang)}</span>
                           <span>·</span>
                           <span>{relativeTime(post.published_at, t)}</span>
                         </div>

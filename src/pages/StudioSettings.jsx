@@ -113,7 +113,7 @@ export default function StudioSettings() {
   const [profileForm, setProfileForm] = useState({
     about: '', phone: '', website: '', instagram: '', city: '', neighbourhood: '', location: '', accepts_enquiries: false,
     opening_hour: 9, closing_hour: 18, tagline: '', cover_color: 'blue', cover_photo: '',
-    services: [], name_he: '', tagline_he: '', about_he: '', location_he: '', city_he: '', slug: '',
+    services: [], name_he: '', tagline_he: '', about_he: '', location_he: '', city_he: '', gender_he: '', slug: '',
     ...profileExtrasForm(null),
   });
   const [slugError, setSlugError] = useState('');
@@ -153,6 +153,7 @@ export default function StudioSettings() {
             about_he: d.studio.about_he || '',
             location_he: d.studio.location_he || '',
             city_he: d.studio.city_he || '',
+            gender_he: d.studio.gender_he || '',
             slug: d.studio.slug || '',
             ...profileExtrasForm(d.studio),
           });
@@ -383,7 +384,26 @@ export default function StudioSettings() {
                       )}
                     </label>
                   ))}
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-xs text-ink-500">In Hebrew, words about you are written as</span>
+                    <select className={`${inputClass} !bg-surface`} value={profileForm.gender_he}
+                      onChange={e => setProfileForm(p => ({ ...p, gender_he: e.target.value }))}>
+                      <option value="">Masculine (e.g. מאומת)</option>
+                      <option value="f">Feminine (e.g. מאומתת)</option>
+                    </select>
+                  </label>
                 </div>
+              </div>
+
+              {/* Blog */}
+              <div className="p-4 bg-paper rounded-2xl flex items-center justify-between gap-3 flex-wrap">
+                <div>
+                  <p className="text-sm font-medium text-ink-800">Blog</p>
+                  <p className="text-xs text-ink-400 mt-0.5">Write articles in English and Hebrew. They appear on your page and in search.</p>
+                </div>
+                <Link to="/studio/blog" className="px-4 py-2 rounded-full text-sm font-semibold bg-brand-100 text-brand-700 hover:bg-brand-200 transition">
+                  My blog
+                </Link>
               </div>
 
               {/* Page address */}

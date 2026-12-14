@@ -41,6 +41,12 @@ function mockApi({ posts = { 'what-is-shiatsu': EN, 'what-is-shiatsu-he': HE, 's
       const p = posts[decodeURIComponent(m[1]).toLowerCase()]
       return { ok: !!p, status: p ? 200 : 404, json: async () => (p ? { post: p } : { error: 'Post not found' }) }
     }
+    const sp = /\/studio-pages\/([^/?]+)$/.exec(u.pathname)
+    if (sp) {
+      const k = decodeURIComponent(sp[1])
+      const st = k === 'laurence-berman' || k === '2' ? { ...STUDIO, id: 2 } : null
+      return { ok: !!st, status: st ? 200 : 404, json: async () => (st ? { studio: st } : { error: 'Studio not found' }) }
+    }
     if (u.pathname.endsWith('/blog')) {
       const key = `${u.searchParams.get('lang') || ''}|${u.searchParams.get('studio') || ''}`
       return { ok: true, status: 200, json: async () => ({ posts: lists[key] || [] }) }
@@ -63,6 +69,8 @@ function visit(path) {
           <Route path="/he/blog" element={<><Blog /><Where /></>} />
           <Route path="/blog/:slug" element={<><BlogPost /><Where /></>} />
           <Route path="/he/blog/:slug" element={<><BlogPost /><Where /></>} />
+          <Route path="/studios/:key/blog" element={<><Blog /><Where /></>} />
+          <Route path="/he/studios/:key/blog" element={<><Blog /><Where /></>} />
         </Routes>
       </MemoryRouter>
     </HelmetProvider>
@@ -186,5 +194,53 @@ describe('StudioBlogPosts (studio page "From the blog")', () => {
     const r2 = show('en')
     await new Promise(r => setTimeout(r, 20))
     expect(r2.container).toBeEmptyDOMElement()
+  })
+})
+
+describe('A studio\'s blog page', () => {
+  const STUDIO_POST = { ...EN, author_type: 'studio', author_name: 'Laurence Berman' }
+  const STUDIO_POST_HE = { ...HE, author_type: 'studio', author_name: 'Laurence Berman' }
+
+  it('/studios/:slug/blog: "Laurence Berman\'s blog", only her English posts, link back to her page', async () => {
+    mockApi({ lists: { 'en|laurence-berman': [STUDIO_POST] } })
+    visit('/studios/laurence-berman/blog')
+    expect(await screen.findByRole('heading', { level: 1, name: "Laurence Berman's blog" })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /What is shiatsu\?/ })).toHaveAttribute('href', '/blog/what-is-shiatsu')
+    expect(screen.getByRole('link', { name: /Back to Laurence Berman/ })).toHaveAttribute('href', '/studios/laurence-berman')
+    await waitFor(() => expect(document.title).toBe("Laurence Berman's blog | FitFlex"))
+    expect(fetchMock.mock.calls.map(c => String(c[0])).some(u => u.includes('/blog?lang=en&studio=laurence-berman'))).toBe(true)
+  })
+
+  it('/he/studios/:slug/blog: "הבלוג של לורנס ברמן", Hebrew posts signed with her Hebrew name', async () => {
+    mockApi({ lists: { 'he|laurence-berman': [STUDIO_POST_HE] } })
+    visit('/he/studios/laurence-berman/blog')
+    expect(await screen.findByRole('heading', { level: 1, name: 'הבלוג של לורנס ברמן' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /מה זה שיאצו/ })).toHaveAttribute('href', '/he/blog/what-is-shiatsu-he')
+    expect(screen.getAllByText('לורנס ברמן').length).toBeGreaterThan(0)
+    expect(document.documentElement.getAttribute('dir')).toBe('rtl')
+  })
+
+  it('an old address forwards to the current one', async () => {
+    visit('/studios/2/blog')
+    await waitFor(() => expect(where()).toBe('/studios/laurence-berman/blog'))
+  })
+
+  it('unknown studio → "Studio not found", noindex', async () => {
+    visit('/studios/nobody/blog')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Studio not found' })).toBeInTheDocument()
+    await waitFor(() => expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex'))
+  })
+
+  it('the general Hebrew list is "הבלוג שלנו"', async () => {
+    visit('/he/blog')
+    expect(await screen.findByRole('heading', { level: 1, name: 'הבלוג שלנו' })).toBeInTheDocument()
+    await waitFor(() => expect(document.title).toBe('הבלוג שלנו | FitFlex'))
+  })
+
+  it('"From the blog" on the studio page links to all her posts', async () => {
+    mockApi({ lists: { 'he|laurence-berman': [STUDIO_POST_HE] } })
+    render(<MemoryRouter><StudioBlogPosts studioSlug="laurence-berman" lang="he" /></MemoryRouter>)
+    await act(async () => { await i18n.changeLanguage('he') })
+    expect(await screen.findByRole('link', { name: 'לכל הפוסטים' })).toHaveAttribute('href', '/he/studios/laurence-berman/blog')
   })
 })

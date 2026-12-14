@@ -36,6 +36,21 @@ export function studioDisplayName(studio, lang) {
 
 export const postStudioPath = (studio, lang) => studioPath(studio, lang);
 
+// A studio's own blog page: /studios/:slug/blog (English), /he/studios/:slug/blog (Hebrew).
+export function studioBlogPath(studio, lang = 'en') {
+  const slug = typeof studio === 'string' ? studio : studio?.slug;
+  if (!slug) return blogListPath(lang);
+  return `${normLang(lang) === 'he' ? '/he' : ''}/studios/${encodeURIComponent(String(slug))}/blog`;
+}
+
+// "Laurence Berman's blog" / "הבלוג של לורנס ברמן" (the studio's full name, which may be a
+// person's or a business's; a name ending in s gets a bare apostrophe).
+export function studioBlogTitle(studio, lang) {
+  const name = studioDisplayName(studio, lang) || BRAND;
+  if (normLang(lang) === 'he') return `הבלוג של ${name}`;
+  return /s$/i.test(name) ? `${name}' blog` : `${name}'s blog`;
+}
+
 export const postTitle = (post) => `${String(post?.title || '').trim() || BRAND} | ${BRAND}`;
 
 // Visible text of sanitised article HTML (for a description when there is no excerpt).

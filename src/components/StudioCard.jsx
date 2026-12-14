@@ -29,7 +29,7 @@ export default function StudioCard({ studio }) {
         <div className="flex flex-col items-end gap-1">
           {studio.verified && (
             <span className="inline-flex items-center gap-1 text-xs bg-brand-50 text-brand-600 font-semibold px-2.5 py-1 rounded-full">
-              <CheckCircle2 className="w-3 h-3" /> {t('studios.verified')}
+              <CheckCircle2 className="w-3 h-3" /> {t('studios.verified', { context: studio.gender_he === 'f' ? 'female' : undefined })}
             </span>
           )}
           {studio.offers_appointments && (

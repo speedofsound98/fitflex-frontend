@@ -72,6 +72,21 @@ describe('StudioSettings: page fields', () => {
     expect('slug' in body).toBe(false) // unchanged address is not sent
   })
 
+  it('Hebrew gender: shows the saved choice, sends gender_he, and links to the studio\'s blog', async () => {
+    setup({ studio: { ...STUDIO, gender_he: 'f' } })
+    await screen.findByDisplayValue('Efraim 2')
+    const g = screen.getByLabelText('In Hebrew, words about you are written as')
+    expect(g).toHaveValue('f')
+    expect(screen.getByRole('link', { name: 'My blog' })).toHaveAttribute('href', '/studio/blog')
+    save()
+    await screen.findByText('Profile saved!')
+    expect(patches()[0].gender_he).toBe('f')
+    fireEvent.change(g, { target: { value: '' } })
+    save()
+    await waitFor(() => expect(patches()).toHaveLength(2))
+    expect(patches()[1].gender_he).toBe('')
+  })
+
   it('a bad page address is stopped before sending, with the rule', async () => {
     setup()
     await screen.findByDisplayValue('Efraim 2')

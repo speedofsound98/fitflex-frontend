@@ -7,7 +7,7 @@
 // as-is. Everything else from the post (title, excerpt, names, slugs, URLs) is escaped here.
 import { SITE_URL, BRAND, normLang, studioPath } from '../../src/utils/studioPage.js';
 import {
-  postPath, postDescription, postTitle, studioDisplayName, BLOG_UI, blogListPath,
+  postPath, postDescription, postTitle, studioDisplayName, BLOG_UI, blogListPath, studioBlogPath, studioBlogTitle,
 } from '../../src/utils/blogPage.js';
 import { esc, jsonForScript, safeHttpUrl } from './html.js';
 import { fillPage } from './studioHtml.js';
@@ -150,4 +150,87 @@ export function postBodyHtml(post) {
 
 export function renderPostPage(indexHtml, post) {
   return fillPage(indexHtml, { lang: normLang(post.lang), head: headTags(post), body: postBodyHtml(post) });
+}
+
+// ---------- one studio's blog: /studios/:slug/blog, /he/studios/:slug/blog ----------
+
+const goodStudioSlug = (s) => typeof s === 'string' && /^[a-z0-9-]{1,60}$/.test(s);
+
+// Old address, numeric id or capitals → 301 to the studio's current blog address.
+export function decideStudioBlog(key, studio) {
+  if (!studio || !goodStudioSlug(studio.slug)) return { status: 404 };
+  if (studio.slug !== key) return { status: 301 };
+  return { status: 200 };
+}
+
+const blogUrl = (studio, lang) => `${SITE_URL}${studioBlogPath(studio, lang)}`;
+
+export function studioBlogDescription(studio, lang) {
+  const name = studioDisplayName(studio, lang);
+  return normLang(lang) === 'he' ? `מאמרים מאת ${name} ב-${BRAND}.` : `Articles by ${name} on ${BRAND}.`;
+}
+
+// Only posts in this page's language with an address the backend could have made.
+const listable = (posts, lang) => (Array.isArray(posts) ? posts : [])
+  .filter(p => p && goodSlug(p.slug) && normLang(p.lang) === lang);
+
+export function buildStudioBlogJsonLd(studio, posts, lang) {
+  const lg = normLang(lang);
+  const url = blogUrl(studio, lg);
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Blog',
+    '@id': `${url}#blog`,
+    name: studioBlogTitle(studio, lg),
+    url,
+    inLanguage: lg,
+    description: studioBlogDescription(studio, lg),
+    author: { '@id': studioId(studio) },
+    about: { '@id': studioId(studio) },
+    publisher: { '@type': 'Organization', '@id': `${SITE_URL}/#organization`, name: BRAND, url: SITE_URL },
+    blogPost: listable(posts, lg).slice(0, 50).map(p => ({
+      '@type': 'BlogPosting',
+      '@id': `${postUrl(p)}#article`,
+      headline: String(p.title || '').slice(0, 110),
+      url: postUrl(p),
+      ...(iso(p.published_at) ? { datePublished: iso(p.published_at) } : {}),
+    })),
+  };
+}
+
+export function renderStudioBlogPage(indexHtml, studio, posts, lang) {
+  const lg = normLang(lang);
+  const he = lg === 'he';
+  const title = `${studioBlogTitle(studio, lg)} | ${BRAND}`;
+  const description = studioBlogDescription(studio, lg);
+  const url = blogUrl(studio, lg);
+  const enUrl = blogUrl(studio, 'en'), heUrl = blogUrl(studio, 'he');
+  const head = [
+    `<title>${esc(title)}</title>`,
+    `<meta name="description" content="${esc(description)}" />`,
+    `<link rel="canonical" href="${esc(url)}" />`,
+    `<link rel="alternate" hreflang="en" href="${esc(enUrl)}" />`,
+    `<link rel="alternate" hreflang="he" href="${esc(heUrl)}" />`,
+    `<link rel="alternate" hreflang="x-default" href="${esc(enUrl)}" />`,
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:site_name" content="${esc(BRAND)}" />`,
+    `<meta property="og:title" content="${esc(title)}" />`,
+    `<meta property="og:description" content="${esc(description)}" />`,
+    `<meta property="og:url" content="${esc(url)}" />`,
+    `<meta property="og:locale" content="${he ? 'he_IL' : 'en_US'}" />`,
+    `<script type="application/ld+json">${jsonForScript(buildStudioBlogJsonLd(studio, posts, lg))}</script>`,
+  ].join('\n    ');
+  const items = listable(posts, lg).map(p => [
+    `<li><a href="${esc(postPath(p))}">${esc(p.title)}</a>`,
+    p.excerpt ? `<p>${esc(p.excerpt)}</p>` : '',
+    `</li>`,
+  ].join(''));
+  const body = [
+    `<main class="pt-24 pb-16 px-4 max-w-5xl mx-auto" data-prerendered="studio-blog">`,
+    `<p><a href="${esc(studioPath(studio, lg))}">${esc(studioDisplayName(studio, lg))}</a></p>`,
+    `<h1>${esc(studioBlogTitle(studio, lg))}</h1>`,
+    items.length ? `<ul>${items.join('')}</ul>` : '',
+    `</main>`,
+  ].filter(Boolean).join('');
+  return fillPage(indexHtml, { lang: lg, head, body });
 }

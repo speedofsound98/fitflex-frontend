@@ -22,7 +22,8 @@
     "notifications": "Notifications",
     "noNotifications": "No notifications yet",
     "markAllRead": "Mark all read",
-    "running": "Running"
+    "running": "Running",
+    "myBlog": "My blog"
   },
   "footer": {
     "studios": "Studios",
@@ -161,7 +162,10 @@
     "readInEnglish": "Read in English",
     "aboutStudio": "About the studio",
     "viewStudioPage": "View the studio page, classes and contact",
-    "fromTheBlog": "From the blog"
+    "fromTheBlog": "From the blog",
+    "toStudioPage": "Back to {{name}}",
+    "studioNotFound": "Studio not found",
+    "allPostsBy": "All posts"
   },
   "studioProfile": {
     "notFound": "Studio not found.",

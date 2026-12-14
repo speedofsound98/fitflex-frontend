@@ -10,7 +10,8 @@ import { useTranslation } from 'react-i18next';
 import { normLang } from '../utils/studioPage';
 import { blogListPath, postPath } from '../utils/blogPage';
 
-export function useBlogListLanguage(urlLang) {
+// pathFor(lang) is the list's address in a language (the blog, or one studio's blog).
+export function useBlogListLanguage(urlLang, pathFor = blogListPath) {
   const { i18n } = useTranslation();
   const navigate = useNavigate();
   const uiLang = normLang(i18n.language);
@@ -20,11 +21,11 @@ export function useBlogListLanguage(urlLang) {
     prevUi.current = uiLang;
     if (prev === null) {
       if (urlLang === 'he' && uiLang !== 'he') i18n.changeLanguage('he');
-      else if (urlLang === 'en' && uiLang === 'he') navigate(blogListPath('he'), { replace: true });
+      else if (urlLang === 'en' && uiLang === 'he') navigate(pathFor('he'), { replace: true });
       return;
     }
-    if (prev !== uiLang && uiLang !== urlLang) navigate(blogListPath(uiLang), { replace: true });
-  }, [uiLang, urlLang, i18n, navigate]);
+    if (prev !== uiLang && uiLang !== urlLang) navigate(pathFor(uiLang), { replace: true });
+  }, [uiLang, urlLang, i18n, navigate, pathFor]);
 }
 
 // `post` is null until loaded. `slug`/`urlLang` come from the address.

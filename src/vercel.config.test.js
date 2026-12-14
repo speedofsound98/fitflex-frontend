@@ -74,6 +74,9 @@ describe('vercel.json', () => {
   it('sends blog posts in both languages to the crawler-readable function, before the catch-all', () => {
     expect(destinationFor('/blog/what-is-shiatsu')).toBe('/api/blog-page?slug=what-is-shiatsu&lang=en')
     expect(destinationFor('/he/blog/what-is-shiatsu-he')).toBe('/api/blog-page?slug=what-is-shiatsu-he&lang=he')
+    expect(destinationFor('/studios/laurence-berman/blog')).toBe('/api/blog-page?studio=laurence-berman&lang=en')
+    expect(destinationFor('/he/studios/laurence-berman/blog')).toBe('/api/blog-page?studio=laurence-berman&lang=he')
+    expect(destinationFor('/studios/laurence-berman')).toBe('/api/studio-page?key=laurence-berman&lang=en')
     expect(destinationFor('/blog')).toBe('/index.html')
     expect(destinationFor('/he/blog')).toBe('/index.html')
     expect(destinationFor('/api/blog-page')).toBeNull()

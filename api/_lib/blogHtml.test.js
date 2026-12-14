@@ -265,3 +265,97 @@ describe('api/blog-page', () => {
     expect(none.headers['cache-control']).toBe(CACHE_SHORT)
   })
 })
+
+// ---------- one studio's blog ----------
+import { renderStudioBlogPage, buildStudioBlogJsonLd, decideStudioBlog } from './blogHtml.js'
+import { studioBlogPath, studioBlogTitle } from '../../src/utils/blogPage.js'
+
+describe('studio blog pages', () => {
+  it('addresses and titles', () => {
+    expect(studioBlogPath(STUDIO, 'en')).toBe('/studios/laurence-berman/blog')
+    expect(studioBlogPath('laurence-berman', 'he')).toBe('/he/studios/laurence-berman/blog')
+    expect(studioBlogTitle(STUDIO, 'en')).toBe("Laurence Berman's blog")
+    expect(studioBlogTitle(STUDIO, 'he')).toBe('הבלוג של לורנס ברמן')
+    expect(studioBlogTitle({ name: "Naomie's Studios" }, 'en')).toBe("Naomie's Studios' blog")
+    expect(studioBlogTitle({ name: 'Yoga Place' }, 'he')).toBe('הבלוג של Yoga Place') // no Hebrew name: English
+  })
+  it('decide: own address 200, old/odd address 301, no studio 404', () => {
+    expect(decideStudioBlog('laurence-berman', STUDIO).status).toBe(200)
+    expect(decideStudioBlog('Laurence-Berman', STUDIO).status).toBe(301)
+    expect(decideStudioBlog('2', STUDIO).status).toBe(301)
+    expect(decideStudioBlog('x', null).status).toBe(404)
+  })
+  it('renders the list in the page language, with Blog JSON-LD pointing at the studio', () => {
+    const doc = parse(renderStudioBlogPage(INDEX, STUDIO, [EN, HE, SOLO], 'he'))
+    expect(doc.documentElement.getAttribute('lang')).toBe('he')
+    expect(doc.documentElement.getAttribute('dir')).toBe('rtl')
+    expect(doc.title).toBe('הבלוג של לורנס ברמן | FitFlex')
+    expect(doc.querySelector('link[rel="canonical"]').href).toBe(`${SITE_URL}/he/studios/laurence-berman/blog`)
+    expect(hreflangs(doc)).toEqual([
+      'en /studios/laurence-berman/blog', 'he /he/studios/laurence-berman/blog', 'x-default /studios/laurence-berman/blog',
+    ])
+    expect(doc.querySelector('h1').textContent).toBe('הבלוג של לורנס ברמן')
+    expect([...doc.querySelectorAll('#root li a')].map(a => a.getAttribute('href'))).toEqual(['/he/blog/what-is-shiatsu-he'])
+    expect(doc.querySelector('#root a').getAttribute('href')).toBe('/he/studios/laurence-berman')
+    const ld = JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent)
+    expect(ld['@type']).toBe('Blog')
+    expect(ld.author['@id']).toBe(studioJsonLd(STUDIO, 'en')['@id'])
+    expect(ld.blogPost.map(p => p.url)).toEqual([`${SITE_URL}/he/blog/what-is-shiatsu-he`])
+    expect(buildStudioBlogJsonLd(STUDIO, [EN], 'en').blogPost[0]['@id']).toBe(`${postUrl(EN)}#article`)
+  })
+  it('escapes hostile studio names and post titles', () => {
+    const evil = { slug: 'evil', name: '</title><script>alert(1)</script>', name_he: '"><img src=x onerror=alert(2)>' }
+    const post = { ...SOLO, lang: 'he', title: '<script>alert(3)</script>', excerpt: '<b onmouseover=x>' }
+    for (const lang of ['en', 'he']) {
+      const html = renderStudioBlogPage(INDEX, evil, [post], lang)
+      expect(html).not.toMatch(/<script>alert|<img src=x|<b onmouseover/)
+    }
+  })
+})
+
+function studioFetch({ studio = STUDIO, posts = [EN, HE], listDown = false } = {}) {
+  const fn = async (url) => {
+    fn.calls.push(url)
+    if (url.endsWith('/index.html')) return { ok: true, status: 200, text: async () => INDEX }
+    const sp = /\/studio-pages\/([^/?]+)$/.exec(url)
+    if (sp) {
+      const k = decodeURIComponent(sp[1])
+      return studio && (k === studio.slug || k === '2') ? { ok: true, status: 200, json: async () => ({ studio }) }
+        : { ok: false, status: 404, json: async () => ({}) }
+    }
+    if (/\/blog\?/.test(url)) {
+      if (listDown) throw new TypeError('fetch failed')
+      const lang = new URL(url).searchParams.get('lang')
+      return { ok: true, status: 200, json: async () => ({ posts: posts.filter(p => p.lang === lang) }) }
+    }
+    return { ok: false, status: 404, json: async () => ({}) }
+  }
+  fn.calls = []
+  return fn
+}
+
+describe('api/blog-page?studio=', () => {
+  it('200 with the studio\'s posts; 301 from an old address; 404 unknown or invalid', async () => {
+    const ok = await get('/api/blog-page?studio=laurence-berman&lang=en', studioFetch())
+    expect(ok.statusCode).toBe(200)
+    expect(ok.headers['cache-control']).toBe(CACHE_OK)
+    expect(ok.body).toContain("<h1>Laurence Berman&#39;s blog</h1>")
+    expect(ok.body).toContain('href="/blog/what-is-shiatsu"')
+    const moved = await get('/api/blog-page?studio=2&lang=he', studioFetch())
+    expect(moved.statusCode).toBe(301)
+    expect(moved.headers.location).toBe('/he/studios/laurence-berman/blog')
+    const missing = await get('/api/blog-page?studio=nobody&lang=en', studioFetch())
+    expect(missing.statusCode).toBe(404)
+    expect(missing.headers['x-robots-tag']).toBe('noindex')
+    const f = studioFetch()
+    const bad = await get('/api/blog-page?studio=%3Cscript%3E&lang=en', f)
+    expect(bad.statusCode).toBe(404)
+    expect(f.calls.filter(u => u.startsWith(API))).toEqual([])
+  })
+  it('post list unavailable → the page without posts, short cache', async () => {
+    const r = await get('/api/blog-page?studio=laurence-berman&lang=en', studioFetch({ listDown: true }))
+    expect(r.statusCode).toBe(200)
+    expect(r.headers['cache-control']).toBe(CACHE_SHORT)
+    expect(r.body).not.toContain('<li>')
+  })
+})

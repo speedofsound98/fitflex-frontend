@@ -75,7 +75,11 @@ function EditorToolbar({ editor }) {
 const LANG_LABEL = { en: 'English', he: 'עברית (Hebrew)' };
 
 // ── Post form (create + edit) ─────────────────────────────────────────────────
-export function PostForm({ initial, posts = [], studios = [], onSave, onCancel }) {
+// mode 'admin': every field. mode 'studio': the studio writes about itself, so no studio,
+// author or status fields; it saves a draft or publishes (verified: live at once,
+// otherwise sent to the admin for approval).
+export function PostForm({ initial, posts = [], studios = [], onSave, onCancel, mode = 'admin', verified = false }) {
+  const studioMode = mode === 'studio';
   const [form, setForm] = useState({
     lang: initial?.lang || 'en',
     translation_of: initial?.translation_of ? String(initial.translation_of) : '',
@@ -129,7 +133,7 @@ export function PostForm({ initial, posts = [], studios = [], onSave, onCancel }
     if (editor) editor.setOptions({ editorProps: { attributes: { dir, lang: form.lang } } });
   }, [editor, dir, form.lang]);
 
-  async function handleSubmit(e) {
+  async function handleSubmit(e, publish) {
     e.preventDefault();
     setSaving(true); setError('');
     const html = editor?.getHTML() || '';
@@ -140,6 +144,10 @@ export function PostForm({ initial, posts = [], studios = [], onSave, onCancel }
       translation_of: form.translation_of ? Number(form.translation_of) : null,
       studio_id: form.studio_id ? Number(form.studio_id) : null,
     };
+    if (studioMode) {
+      delete body.studio_id; delete body.author_name; delete body.status;
+      body.publish = !!publish;
+    }
     try {
       await onSave(body);
     } catch (err) {
@@ -152,14 +160,14 @@ export function PostForm({ initial, posts = [], studios = [], onSave, onCancel }
   const label = 'block text-xs font-semibold text-ink-500 uppercase tracking-[0.1em] mb-1.5';
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={e => handleSubmit(e, true)} className="space-y-5">
       {error && (
         <div className="flex items-center gap-2 bg-rose-50 text-rose-700 rounded-2xl p-3 text-sm">
           <AlertCircle className="w-4 h-4 shrink-0" /> {error}
         </div>
       )}
 
-      <div className="grid sm:grid-cols-3 gap-4">
+      <div className={`grid gap-4 ${studioMode ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
         <div>
           <label htmlFor="post-lang" className={label}>Language</label>
           <select id="post-lang" value={form.lang} onChange={e => setField('lang', e.target.value)} className={`${inputClass} !bg-surface`}>
@@ -183,7 +191,7 @@ export function PostForm({ initial, posts = [], studios = [], onSave, onCancel }
             </select>
           )}
         </div>
-        <div>
+        {!studioMode && <div>
           <label htmlFor="post-studio" className={label}>About / by studio</label>
           <select id="post-studio" value={form.studio_id} onChange={e => setField('studio_id', e.target.value)}
             className={`${inputClass} !bg-surface`}>
@@ -192,7 +200,7 @@ export function PostForm({ initial, posts = [], studios = [], onSave, onCancel }
               <option key={st.id} value={String(st.id)}>{st.name}{st.name_he ? ` · ${st.name_he}` : ''}</option>
             ))}
           </select>
-        </div>
+        </div>}
       </div>
 
       <div className="grid sm:grid-cols-2 gap-4">
@@ -227,7 +235,7 @@ export function PostForm({ initial, posts = [], studios = [], onSave, onCancel }
         </div>
       </div>
 
-      <div className="grid sm:grid-cols-2 gap-4">
+      {!studioMode && <div className="grid sm:grid-cols-2 gap-4">
         <div>
           <label className={label}>Author Name</label>
           <input value={form.author_name} onChange={e => setField('author_name', e.target.value)} dir={dir} className={inputClass} />
@@ -239,7 +247,7 @@ export function PostForm({ initial, posts = [], studios = [], onSave, onCancel }
             <option value="published">Published</option>
           </select>
         </div>
-      </div>
+      </div>}
 
       {/* Rich text editor */}
       <div>
@@ -251,11 +259,17 @@ export function PostForm({ initial, posts = [], studios = [], onSave, onCancel }
         </div>
       </div>
 
-      <div className="flex gap-3 pt-2">
+      <div className="flex flex-wrap gap-3 pt-2">
         <button type="submit" disabled={saving}
           className="px-6 py-2.5 bg-brand-500 text-white rounded-full text-sm font-semibold hover:bg-brand-600 transition shadow-pill disabled:opacity-50">
-          {saving ? 'Saving…' : initial ? 'Update post' : 'Create post'}
+          {saving ? 'Saving…' : studioMode ? (verified ? 'Publish' : 'Send for approval') : initial ? 'Update post' : 'Create post'}
         </button>
+        {studioMode && (
+          <button type="button" disabled={saving} onClick={e => handleSubmit(e, false)}
+            className="px-5 py-2.5 bg-ink-50 text-ink-700 rounded-full text-sm font-semibold hover:bg-ink-100 transition disabled:opacity-50">
+            Save as draft
+          </button>
+        )}
         <button type="button" onClick={onCancel}
           className="px-5 py-2.5 bg-ink-50 text-ink-600 rounded-full text-sm font-semibold hover:bg-ink-100 transition">
           Cancel
@@ -448,7 +462,7 @@ export default function AdminBlog() {
                     </Link>
                     <button onClick={() => togglePublish(post)}
                       className={`px-3 py-1.5 rounded-full text-xs font-semibold transition ${post.status === 'published' ? 'bg-amber-100 text-amber-700 hover:bg-amber-200' : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'}`}>
-                      {post.status === 'published' ? 'Unpublish' : 'Publish'}
+                      {post.status === 'published' ? 'Unpublish' : post.status === 'pending' ? 'Approve' : 'Publish'}
                     </button>
                     <button onClick={() => { setEditing(post); setView('edit'); }}
                       className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-brand-100 text-brand-700 hover:bg-brand-200 transition">

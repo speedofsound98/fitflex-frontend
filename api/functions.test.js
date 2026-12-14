@@ -245,4 +245,29 @@ describe('api/sitemap', () => {
     expect(byLoc('/blog/old-post')).toBeTruthy()
     expect(byLoc('/blog/solo-he')).toBeUndefined()
   })
+
+  it('a studio\'s blog page in each language it has posts in, newest post as lastmod', () => {
+    const L = { slug: 'laurence-berman' }
+    const xml = buildSitemap({
+      posts: [
+        { slug: 'a-en', lang: 'en', updated_at: '2026-12-10T09:00:00Z', studio: L },
+        { slug: 'b-en', lang: 'en', updated_at: '2026-12-12T09:00:00Z', studio: L },
+        { slug: 'a-he', lang: 'he', updated_at: '2026-12-11T09:00:00Z', studio: L },
+        { slug: 'y-en', lang: 'en', updated_at: '2026-12-09T09:00:00Z', studio: { slug: 'yoga-place' } },
+        { slug: 'bad', lang: 'en', studio: { slug: '<x>' } },
+      ],
+    })
+    const doc = new JSDOM(xml, { contentType: 'application/xml' }).window.document
+    const urls = [...doc.getElementsByTagName('url')]
+    const byLoc = (p) => urls.find((u) => u.getElementsByTagName('loc')[0].textContent === SITE_URL + p)
+    const alts = (u) => [...u.getElementsByTagName('xhtml:link')].map((l) => `${l.getAttribute('hreflang')} ${l.getAttribute('href').slice(SITE_URL.length)}`)
+    const pair = ['en /studios/laurence-berman/blog', 'he /he/studios/laurence-berman/blog', 'x-default /studios/laurence-berman/blog']
+    expect(alts(byLoc('/studios/laurence-berman/blog'))).toEqual(pair)
+    expect(alts(byLoc('/he/studios/laurence-berman/blog'))).toEqual(pair)
+    expect(byLoc('/studios/laurence-berman/blog').getElementsByTagName('lastmod')[0].textContent).toBe('2026-12-12')
+    expect(byLoc('/he/studios/laurence-berman/blog').getElementsByTagName('lastmod')[0].textContent).toBe('2026-12-11')
+    expect(alts(byLoc('/studios/yoga-place/blog'))).toEqual([])
+    expect(byLoc('/he/studios/yoga-place/blog')).toBeUndefined()
+    expect(xml).not.toContain('&lt;x&gt;/blog')
+  })
 })
