@@ -4,7 +4,7 @@
 const SPORT_ICONS = {
   yoga: '🧘', pilates: '🤸', hiit: '🔥', cycling: '🚴', boxing: '🥊',
   swimming: '🏊', crossfit: '💪', dance: '💃', 'martial arts': '🥋',
-  shiatsu: '🙌', running: '🏃', default: '🏃',
+  shiatsu: '🙌🏻', running: '🏃', default: '🏃',
 };
 
 const CHIP_STYLES = [

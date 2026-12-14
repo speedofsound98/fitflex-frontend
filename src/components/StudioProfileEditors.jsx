@@ -204,8 +204,18 @@ export function AccessEditor({ form, set }) {
       </label>
       <Pair label="Parking" max={160} rows={1} en={{ key: 'parking', value: form.parking }} he={{ key: 'parking_he', value: form.parking_he }} onChange={set} />
       <Pair label="Access notes" max={300} en={{ key: 'access_notes', value: form.access_notes }} he={{ key: 'access_notes_he', value: form.access_notes_he }} onChange={set} />
+      <label className="flex flex-col gap-1">
+        <span className="text-xs text-ink-500">Exact map location (so directions go to your door)</span>
+        <input type="text" dir="ltr" className={small} placeholder="31.7607, 35.2197 — or paste a Google Maps link to your building"
+          value={form.geo || ''} onChange={e => set('geo', e.target.value)} />
+        <span className="text-xs text-ink-400">In Google Maps, right-click your building and click the numbers to copy them.</span>
+      </label>
     </div>
   );
+}
+
+export function ProgramsEditor({ form, set }) {
+  return <Pair label="Programs and funding you accept clients through" max={200} rows={1} en={{ key: 'programs', value: form.programs }} he={{ key: 'programs_he', value: form.programs_he }} onChange={set} />;
 }
 
 export function BringEditor({ form, set }) {

@@ -14,7 +14,7 @@ import {
 import { validateProfileExtras, profileExtrasBody, profileExtrasForm, hasHours } from '../utils/studioProfile';
 import { PAGE_THEMES } from '../utils/pageThemes';
 import {
-  Panel, OpeningHoursEditor, SessionLengthsEditor, ServiceDetailsEditor, LanguagesEditor, AccessEditor, BringEditor, ContactEditor,
+  Panel, OpeningHoursEditor, SessionLengthsEditor, ServiceDetailsEditor, LanguagesEditor, AccessEditor, BringEditor, ContactEditor, ProgramsEditor,
 } from '../components/StudioProfileEditors';
 
 function ServiceChips({ value, onChange }) {
@@ -352,6 +352,10 @@ export default function StudioSettings() {
               <Panel title="Languages you speak" hint="Shown on your page, so people searching in their language find you.">
                 <LanguagesEditor value={profileForm.languages}
                   onChange={languages => setProfileForm(f => ({ ...f, languages }))} />
+              </Panel>
+
+              <Panel title="Programs and funding" hint="For example Shikum.Me, or a health fund. Shown on your page and to Google.">
+                <ProgramsEditor form={profileForm} set={(k, v) => setProfileForm(f => ({ ...f, [k]: v }))} />
               </Panel>
 
               <Panel title="What to bring and wear">

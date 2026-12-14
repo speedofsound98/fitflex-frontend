@@ -9,7 +9,7 @@ import { esc, jsonForScript, safeHttpUrl, instagramUrl } from './html.js';
 import { studioIconDataUri } from '../../src/utils/studioIcon.js';
 import {
   TEXT, hoursRows, openingHoursSpec, sessionsText, serviceDetail, studioLanguages, languagesText, bringText,
-  accessLines, directionsLinks, contactButtons, LANGUAGES,
+  accessLines, directionsLinks, contactButtons, LANGUAGES, programsText, studioGeo,
 } from '../../src/utils/studioProfile.js';
 
 const UI = {
@@ -54,6 +54,8 @@ export function buildJsonLd(studio, lang) {
     if (l.location) data.address.streetAddress = l.location;
     if (l.city) data.address.addressLocality = l.city;
   }
+  const geo = studioGeo(studio);
+  if (geo) data.geo = { '@type': 'GeoCoordinates', latitude: geo.lat, longitude: geo.lng };
   if (studio.phone) data.telephone = String(studio.phone).trim();
   const image = safeHttpUrl(studio.cover_photo);
   if (image) data.image = image;
@@ -145,6 +147,7 @@ export function bodyHtml(studio, lang) {
   const languages = languagesText(studio, lg);
   const bring = bringText(studio, lg);
   const access = accessLines(studio, lg);
+  const programs = programsText(studio, lg);
   const directions = directionsLinks(studio, lg);
   const buttons = contactButtons(studio, lg);
   const parts = [
@@ -163,6 +166,7 @@ export function bodyHtml(studio, lang) {
     rows.length ? `<section><h2>${px.hours}</h2><table>${rows.map((r) =>
       `<tr><th scope="row">${esc(r.label)}</th><td${r.closed ? '' : ' dir="ltr"'}>${esc(r.text)}</td></tr>`).join('')}</table></section>` : '',
     languages ? `<section><h2>${px.languages}</h2><p>${esc(languages)}</p></section>` : '',
+    programs ? `<section><h2>${px.programs}</h2><p>${esc(programs)}</p></section>` : '',
     bring ? `<section><h2>${px.bring}</h2>${paragraphs(bring)}</section>` : '',
     (access.length || directions) ? `<section><h2>${px.access}</h2>${
       access.length ? `<ul>${access.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}${

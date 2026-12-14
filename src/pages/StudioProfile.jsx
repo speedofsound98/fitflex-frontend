@@ -429,11 +429,12 @@ export default function StudioProfile() {
         )}
 
         {/* Contact info */}
-        {(studio.phone || studio.website || studio.instagram) && (
+        {/* The phone is left out here when the call button above already shows it. */}
+        {((studio.phone && !studio.contact?.phone) || studio.website || studio.instagram) && (
           <div className="mt-10 bg-surface rounded-3xl shadow-card p-6">
             <h2 className="font-display font-bold text-lg text-ink-900 mb-4">{t('studioProfile.contactLinks')}</h2>
             <div className="flex flex-col gap-3 text-sm text-ink-600">
-              {studio.phone && (
+              {studio.phone && !studio.contact?.phone && (
                 <a href={`tel:${studio.phone}`} className="flex items-center gap-2.5 hover:text-brand-600 transition">
                   <Phone className="w-4 h-4 text-ink-300" /> <span dir="ltr">{studio.phone}</span>
                 </a>
