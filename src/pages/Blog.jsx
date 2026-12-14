@@ -1,12 +1,15 @@
 // src/pages/Blog.jsx
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet-async';
 import { FileText } from 'lucide-react';
 import Navbar from '../components/NavBar';
 import usePageTitle from '../hooks/usePageTitle';
 import { chipStyle } from '../utils/sport';
+import { SITE_URL } from '../utils/studioPage';
+import { postPath, blogListPath } from '../utils/blogPage';
+import { useBlogListLanguage } from '../hooks/useBlogLanguage';
 
 const api = import.meta.env.VITE_API_URL;
 
@@ -23,18 +26,26 @@ function relativeTime(date, t) {
 
 export default function Blog() {
   const { t } = useTranslation();
+  const { pathname } = useLocation();
+  // /blog lists English posts, /he/blog Hebrew ones.
+  const lang = pathname.startsWith('/he/') ? 'he' : 'en';
+  useBlogListLanguage(lang);
   usePageTitle('Blog — FitFlex');
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTag, setActiveTag] = useState('');
 
   useEffect(() => {
-    fetch(`${api}/blog`)
+    let cancelled = false;
+    setLoading(true);
+    setActiveTag('');
+    fetch(`${api}/blog?lang=${lang}`)
       .then(r => r.json())
-      .then(d => setPosts(d.posts || []))
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
+      .then(d => { if (!cancelled) setPosts(d.posts || []); })
+      .catch(() => { if (!cancelled) setPosts([]); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [lang]);
 
   const allTags = [...new Set(posts.flatMap(p => p.tags || []))].sort();
   const filtered = activeTag ? posts.filter(p => (p.tags || []).includes(activeTag)) : posts;
@@ -43,7 +54,12 @@ export default function Blog() {
   return (
     <div className="min-h-screen bg-cream">
       <Helmet>
-        <title>Blog — FitFlex</title>
+        <html lang={lang} dir={lang === 'he' ? 'rtl' : 'ltr'} />
+        <title>{lang === 'he' ? 'הבלוג של FitFlex' : 'Blog — FitFlex'}</title>
+        <link rel="canonical" href={`${SITE_URL}${blogListPath(lang)}`} />
+        <link rel="alternate" hrefLang="en" href={`${SITE_URL}/blog`} />
+        <link rel="alternate" hrefLang="he" href={`${SITE_URL}/he/blog`} />
+        <link rel="alternate" hrefLang="x-default" href={`${SITE_URL}/blog`} />
         <meta name="description" content="Training tips, running routes, and fitness inspiration from the FitFlex community." />
         <meta property="og:title" content="FitFlex Blog" />
         <meta property="og:description" content="Training tips, running routes, and fitness inspiration from the FitFlex community." />
@@ -97,7 +113,7 @@ export default function Blog() {
         {!loading && featured && (
           <>
             {/* Featured post */}
-            <Link to={`/blog/${featured.slug}`} className="block group mb-8">
+            <Link to={postPath(featured)} className="block group mb-8">
               <div className="bg-surface rounded-3xl shadow-card overflow-hidden hover:-translate-y-1 hover:shadow-card-lg transition duration-300">
                 {featured.cover_image && (
                   <div className="w-full h-64 overflow-hidden">
@@ -128,7 +144,7 @@ export default function Blog() {
             {rest.length > 0 && (
               <div className="grid sm:grid-cols-2 gap-5">
                 {rest.map(post => (
-                  <Link key={post.id} to={`/blog/${post.slug}`} className="block group">
+                  <Link key={post.id} to={postPath(post)} className="block group">
                     <div className="bg-surface rounded-3xl shadow-card overflow-hidden hover:-translate-y-1 hover:shadow-card-lg transition duration-300 h-full flex flex-col">
                       {post.cover_image && (
                         <div className="w-full h-44 overflow-hidden flex-shrink-0">

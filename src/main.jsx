@@ -71,6 +71,8 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         {/* Blog */}
         <Route path="/blog" element={<Blog />} />
         <Route path="/blog/:slug" element={<BlogPost />} />
+        <Route path="/he/blog" element={<Blog />} />
+        <Route path="/he/blog/:slug" element={<BlogPost />} />
 
         {/* Public */}
         <Route path="/pricing" element={<Pricing />} />

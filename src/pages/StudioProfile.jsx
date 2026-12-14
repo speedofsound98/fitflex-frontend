@@ -14,6 +14,7 @@ import { studioPath, localized, pageTitle, hoursText, normLang } from '../utils/
 import AppointmentMatrix from '../components/AppointmentMatrix';
 import StudioDetails from '../components/StudioDetails';
 import { serviceDetail } from '../utils/studioProfile';
+import StudioBlogPosts from '../components/StudioBlogPosts';
 import { sportIcon, chipStyle } from '../utils/sport';
 
 const COVER_GRADIENTS = {
@@ -424,6 +425,9 @@ export default function StudioProfile() {
             </div>
           </div>
         )}
+
+        {/* Posts about this studio, in this page's language */}
+        <StudioBlogPosts studioSlug={studio.slug} lang={urlLang} />
 
       </div>
     </div>

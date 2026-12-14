@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { inputClass } from '../components/AuthShell';
 import usePageTitle from '../hooks/usePageTitle';
+import { postPath, translationCandidates } from '../utils/blogPage';
 
 const api = import.meta.env.VITE_API_URL;
 
@@ -71,9 +72,14 @@ function EditorToolbar({ editor }) {
   );
 }
 
+const LANG_LABEL = { en: 'English', he: 'עברית (Hebrew)' };
+
 // ── Post form (create + edit) ─────────────────────────────────────────────────
-function PostForm({ initial, onSave, onCancel }) {
+export function PostForm({ initial, posts = [], studios = [], onSave, onCancel }) {
   const [form, setForm] = useState({
+    lang: initial?.lang || 'en',
+    translation_of: initial?.translation_of ? String(initial.translation_of) : '',
+    studio_id: initial?.studio_id ? String(initial.studio_id) : '',
     title: initial?.title || '',
     slug: initial?.slug || '',
     excerpt: initial?.excerpt || '',
@@ -86,7 +92,14 @@ function PostForm({ initial, onSave, onCancel }) {
   const [error, setError] = useState('');
   const [slugEdited, setSlugEdited] = useState(!!initial);
 
+  const rtl = form.lang === 'he';
+  const dir = rtl ? 'rtl' : 'ltr';
+  // A post that already has a translation is an original: it can't become a translation itself.
+  const ownTranslation = initial ? posts.find(p => p.translation_of === initial.id) : null;
+  const candidates = translationCandidates(posts, initial, form.lang);
+
   const editor = useEditor({
+    editorProps: { attributes: { dir, lang: form.lang } },
     extensions: [
       StarterKit,
       Image.configure({ inline: false, allowBase64: false }),
@@ -99,10 +112,22 @@ function PostForm({ initial, onSave, onCancel }) {
   function setField(k, v) {
     setForm(f => {
       const next = { ...f, [k]: v };
-      if (k === 'title' && !slugEdited) next.slug = slugify(v);
+      // Auto-slug from the title, unless typed by hand; a Hebrew title gives no Latin slug, keep the current one.
+      if (k === 'title' && !slugEdited && slugify(v)) next.slug = slugify(v);
+      // A Hebrew title gives no Latin slug: suggest one from the original's.
+      if (k === 'translation_of' && !slugEdited && v) {
+        const orig = posts.find(p => String(p.id) === v);
+        if (orig && !next.slug) next.slug = `${orig.slug}-${next.lang}`;
+      }
+      if (k === 'lang') next.translation_of = '';
       return next;
     });
   }
+
+  // Keep the editor's direction in step with the language.
+  React.useEffect(() => {
+    if (editor) editor.setOptions({ editorProps: { attributes: { dir, lang: form.lang } } });
+  }, [editor, dir, form.lang]);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -112,6 +137,8 @@ function PostForm({ initial, onSave, onCancel }) {
       ...form,
       content: html,
       tags: form.tags.split(',').map(t => t.trim()).filter(Boolean),
+      translation_of: form.translation_of ? Number(form.translation_of) : null,
+      studio_id: form.studio_id ? Number(form.studio_id) : null,
     };
     try {
       await onSave(body);
@@ -132,21 +159,59 @@ function PostForm({ initial, onSave, onCancel }) {
         </div>
       )}
 
-      <div className="grid sm:grid-cols-2 gap-4">
+      <div className="grid sm:grid-cols-3 gap-4">
         <div>
-          <label className={label}>Title *</label>
-          <input value={form.title} onChange={e => setField('title', e.target.value)} required className={inputClass} />
+          <label htmlFor="post-lang" className={label}>Language</label>
+          <select id="post-lang" value={form.lang} onChange={e => setField('lang', e.target.value)} className={`${inputClass} !bg-surface`}>
+            <option value="en">{LANG_LABEL.en}</option>
+            <option value="he">{LANG_LABEL.he}</option>
+          </select>
         </div>
         <div>
-          <label className={label}>Slug *</label>
-          <input value={form.slug} onChange={e => { setSlugEdited(true); setField('slug', e.target.value); }} required
-            className={`${inputClass} font-mono`} />
+          <label htmlFor="post-translation" className={label}>Translation of</label>
+          {ownTranslation ? (
+            <p className="text-sm text-ink-500 py-2.5">
+              Original of <span className="font-semibold">{ownTranslation.title}</span>
+            </p>
+          ) : (
+            <select id="post-translation" value={form.translation_of} onChange={e => setField('translation_of', e.target.value)}
+              className={`${inputClass} !bg-surface`}>
+              <option value="">— Not a translation —</option>
+              {candidates.map(p => (
+                <option key={p.id} value={String(p.id)}>{p.title} ({(p.lang || 'en').toUpperCase()} · /{p.slug})</option>
+              ))}
+            </select>
+          )}
+        </div>
+        <div>
+          <label htmlFor="post-studio" className={label}>About / by studio</label>
+          <select id="post-studio" value={form.studio_id} onChange={e => setField('studio_id', e.target.value)}
+            className={`${inputClass} !bg-surface`}>
+            <option value="">— No studio —</option>
+            {studios.map(st => (
+              <option key={st.id} value={String(st.id)}>{st.name}{st.name_he ? ` · ${st.name_he}` : ''}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div className="grid sm:grid-cols-2 gap-4">
+        <div>
+          <label htmlFor="post-title" className={label}>Title *</label>
+          <input id="post-title" value={form.title} onChange={e => setField('title', e.target.value)} required
+            dir={dir} lang={form.lang} className={inputClass} />
+        </div>
+        <div>
+          <label htmlFor="post-slug" className={label}>Slug * (Latin letters)</label>
+          <input id="post-slug" value={form.slug} onChange={e => { setSlugEdited(true); setField('slug', e.target.value); }} required
+            dir="ltr" placeholder={rtl ? 'e.g. what-is-shiatsu-he' : ''} className={`${inputClass} font-mono`} />
         </div>
       </div>
 
       <div>
-        <label className={label}>Excerpt (shown in listing)</label>
-        <textarea value={form.excerpt} onChange={e => setField('excerpt', e.target.value)} rows={2} className={`${inputClass} resize-none`} />
+        <label htmlFor="post-excerpt" className={label}>Excerpt (shown in listing and in search results)</label>
+        <textarea id="post-excerpt" value={form.excerpt} onChange={e => setField('excerpt', e.target.value)} rows={2}
+          dir={dir} lang={form.lang} className={`${inputClass} resize-none`} />
       </div>
 
       <div className="grid sm:grid-cols-2 gap-4">
@@ -165,7 +230,7 @@ function PostForm({ initial, onSave, onCancel }) {
       <div className="grid sm:grid-cols-2 gap-4">
         <div>
           <label className={label}>Author Name</label>
-          <input value={form.author_name} onChange={e => setField('author_name', e.target.value)} className={inputClass} />
+          <input value={form.author_name} onChange={e => setField('author_name', e.target.value)} dir={dir} className={inputClass} />
         </div>
         <div>
           <label className={label}>Status</label>
@@ -181,7 +246,7 @@ function PostForm({ initial, onSave, onCancel }) {
         <label className={label}>Content</label>
         <div className="border border-ink-100 rounded-2xl overflow-hidden focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-200 transition">
           <EditorToolbar editor={editor} />
-          <EditorContent editor={editor}
+          <EditorContent editor={editor} dir={dir} lang={form.lang}
             className="min-h-[320px] p-4 text-sm text-ink-800 focus:outline-none prose prose-sm max-w-none prose-headings:font-display prose-headings:text-ink-900 prose-a:text-brand-600" />
         </div>
       </div>
@@ -210,6 +275,12 @@ export default function AdminBlog() {
   const [view, setView] = useState('list'); // 'list' | 'create' | 'edit'
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState('');
+  const [studios, setStudios] = useState([]);
+
+  React.useEffect(() => {
+    if (!authed) return;
+    fetch(`${api}/studios`).then(r => r.json()).then(d => setStudios(d.studios || [])).catch(() => setStudios([]));
+  }, [authed]);
 
   function authHeaders() {
     return { 'x-admin-secret': secret, 'Content-Type': 'application/json' };
@@ -313,14 +384,14 @@ export default function AdminBlog() {
         {view === 'create' && (
           <div className="bg-surface rounded-3xl shadow-card p-7">
             <h2 className="font-display font-bold text-lg text-ink-900 mb-6">New Post</h2>
-            <PostForm onSave={handleCreate} onCancel={() => setView('list')} />
+            <PostForm posts={posts} studios={studios} onSave={handleCreate} onCancel={() => setView('list')} />
           </div>
         )}
 
         {view === 'edit' && editing && (
           <div className="bg-surface rounded-3xl shadow-card p-7">
             <h2 className="font-display font-bold text-lg text-ink-900 mb-6">Edit Post</h2>
-            <PostForm initial={editing} onSave={handleUpdate} onCancel={() => { setView('list'); setEditing(null); }} />
+            <PostForm initial={editing} posts={posts} studios={studios} onSave={handleUpdate} onCancel={() => { setView('list'); setEditing(null); }} />
           </div>
         )}
 
@@ -349,18 +420,29 @@ export default function AdminBlog() {
                       <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${statusBadge(post.status)}`}>
                         {post.status}
                       </span>
+                      <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-ink-900 text-white">
+                        {(post.lang || 'en').toUpperCase()}
+                      </span>
+                      {post.translation && (
+                        <span className="text-xs text-ink-500 px-2 py-0.5 rounded-full bg-paper">
+                          ↔ {post.translation.lang?.toUpperCase()}: {post.translation.slug}
+                        </span>
+                      )}
+                      {post.studio && (
+                        <span className="text-xs text-brand-700 px-2 py-0.5 rounded-full bg-brand-50">{post.studio.name}</span>
+                      )}
                       {(post.tags || []).map(t => (
                         <span key={t} className="text-xs text-ink-500 px-2 py-0.5 rounded-full bg-paper">{t}</span>
                       ))}
                     </div>
-                    <p className="font-display font-bold text-ink-900 truncate">{post.title}</p>
+                    <p className="font-display font-bold text-ink-900 truncate" dir={post.lang === 'he' ? 'rtl' : 'ltr'}>{post.title}</p>
                     <p className="text-xs text-ink-400 mt-0.5">
-                      /blog/{post.slug} · {post.author_name}
+                      {postPath(post)} · {post.author_name}
                       {post.published_at && ` · ${new Date(post.published_at).toLocaleDateString()}`}
                     </p>
                   </div>
                   <div className="flex gap-2 flex-shrink-0">
-                    <Link to={`/blog/${post.slug}`} target="_blank"
+                    <Link to={postPath(post)} target="_blank"
                       className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-ink-50 text-ink-600 hover:bg-ink-100 transition">
                       <ExternalLink className="w-3.5 h-3.5" /> View
                     </Link>

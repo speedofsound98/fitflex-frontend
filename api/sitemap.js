@@ -1,7 +1,9 @@
 // GET /sitemap.xml (rewritten here by vercel.json): the public pages, every published
-// blog post, and every studio page in English and Hebrew with hreflang alternates.
+// blog post at its language's address (with hreflang alternates when it has a translation),
+// and every studio page in English and Hebrew with hreflang alternates.
 // Built per request (cached at the edge) so a new studio or slug shows up without a deploy.
-import { SITE_URL, studioPath } from '../src/utils/studioPage.js';
+import { SITE_URL, studioPath, normLang } from '../src/utils/studioPage.js';
+import { postPath } from '../src/utils/blogPage.js';
 import { esc } from './_lib/html.js';
 import { getJson } from './_lib/fetching.js';
 
@@ -10,7 +12,9 @@ export const STATIC_PAGES = [
   { loc: '/studios', changefreq: 'weekly', priority: '0.8' },
   { loc: '/pricing', changefreq: 'weekly', priority: '0.8' },
   { loc: '/blog', changefreq: 'weekly', priority: '0.8' },
+  { loc: '/he/blog', changefreq: 'weekly', priority: '0.7' },
 ];
+const POST_SLUG = /^[a-z0-9-]{1,100}$/;
 
 const day = (v) => {
   const d = v ? new Date(v) : null;
@@ -42,9 +46,19 @@ export function buildSitemap({ studios = [], posts = [] } = {}) {
     entries.push({ loc: he, lastmod, changefreq: 'weekly', priority: '0.7', alternates });
   }
   for (const p of posts) {
-    if (!p || typeof p.slug !== 'string' || !p.slug) continue;
+    if (!p || typeof p.slug !== 'string' || !POST_SLUG.test(p.slug)) continue;
+    const lang = normLang(p.lang);
+    const loc = postPath({ slug: p.slug, lang });
+    const t = p.translation;
+    let alternates;
+    if (t && typeof t.slug === 'string' && POST_SLUG.test(t.slug) && normLang(t.lang) !== lang) {
+      const other = postPath({ slug: t.slug, lang: normLang(t.lang) });
+      const en = lang === 'en' ? loc : other, he = lang === 'he' ? loc : other;
+      alternates = [{ hreflang: 'en', path: en }, { hreflang: 'he', path: he }, { hreflang: 'x-default', path: en }];
+    }
     entries.push({
-      loc: `/blog/${encodeURIComponent(p.slug)}`,
+      loc,
+      alternates,
       lastmod: day(p.updated_at || p.published_at || p.created_at),
       changefreq: 'monthly',
       priority: '0.6',

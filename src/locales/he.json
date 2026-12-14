@@ -156,7 +156,12 @@
     "monthsAgo_one": "לפני חודש",
     "monthsAgo_other": "לפני {{count}} חודשים",
     "yearsAgo_one": "לפני שנה",
-    "yearsAgo_other": "לפני {{count}} שנים"
+    "yearsAgo_other": "לפני {{count}} שנים",
+    "readInHebrew": "קריאה בעברית",
+    "readInEnglish": "Read in English",
+    "aboutStudio": "על הסטודיו",
+    "viewStudioPage": "לדף הסטודיו, השיעורים ויצירת קשר",
+    "fromTheBlog": "מהבלוג"
   },
   "studioProfile": {
     "notFound": "הסטודיו לא נמצא.",

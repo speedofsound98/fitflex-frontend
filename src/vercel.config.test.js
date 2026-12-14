@@ -48,7 +48,7 @@ function destinationFor(p) {
 const DEEP_LINKS = [
   '/running', '/running/', '/running/log', '/running/devices', '/running/people', '/running/u/42',
   '/running/devices/callback', '/running/devices/callback?code=abc&state=xyz',
-  '/dashboard', '/studios', '/blog/some-post', '/messages', '/studio', '/studio/settings',
+  '/dashboard', '/studios', '/blog', '/he/blog', '/messages', '/studio', '/studio/settings',
 ]
 
 describe('vercel.json', () => {
@@ -69,6 +69,20 @@ describe('vercel.json', () => {
     expect(idx('/studios/:key')).toBeGreaterThanOrEqual(0)
     expect(idx('/studios/:key')).toBeLessThan(catchAll)
     expect(idx('/he/studios/:key')).toBeLessThan(catchAll)
+  })
+
+  it('sends blog posts in both languages to the crawler-readable function, before the catch-all', () => {
+    expect(destinationFor('/blog/what-is-shiatsu')).toBe('/api/blog-page?slug=what-is-shiatsu&lang=en')
+    expect(destinationFor('/he/blog/what-is-shiatsu-he')).toBe('/api/blog-page?slug=what-is-shiatsu-he&lang=he')
+    expect(destinationFor('/blog')).toBe('/index.html')
+    expect(destinationFor('/he/blog')).toBe('/index.html')
+    expect(destinationFor('/api/blog-page')).toBeNull()
+    expect(fs.existsSync(path.join(root, 'api', 'blog-page.js'))).toBe(true)
+    const idx = (src) => cfg.rewrites.findIndex((r) => r.source === src)
+    const catchAll = cfg.rewrites.findIndex((r) => r.destination === '/index.html')
+    expect(idx('/blog/:slug')).toBeGreaterThan(-1)
+    expect(idx('/blog/:slug')).toBeLessThan(catchAll)
+    expect(idx('/he/blog/:slug')).toBeLessThan(catchAll)
   })
 
   it('serves the sitemap from its function, and never sends /api/* to the SPA', () => {
