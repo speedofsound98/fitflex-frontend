@@ -215,7 +215,7 @@ export function AccessEditor({ form, set }) {
 }
 
 export function ProgramsEditor({ form, set }) {
-  return <Pair label="Programs and funding you accept clients through" max={200} rows={1} en={{ key: 'programs', value: form.programs }} he={{ key: 'programs_he', value: form.programs_he }} onChange={set} />;
+  return <Pair label="Programs your sessions are also available through" max={200} rows={1} en={{ key: 'programs', value: form.programs }} he={{ key: 'programs_he', value: form.programs_he }} onChange={set} />;
 }
 
 export function BringEditor({ form, set }) {

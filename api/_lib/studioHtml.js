@@ -9,7 +9,7 @@ import { esc, jsonForScript, safeHttpUrl, instagramUrl } from './html.js';
 import { studioIconDataUri } from '../../src/utils/studioIcon.js';
 import {
   TEXT, hoursRows, openingHoursSpec, sessionsText, serviceDetail, studioLanguages, languagesText, bringText,
-  accessLines, directionsLinks, contactButtons, LANGUAGES, programsText, studioGeo,
+  accessLines, directionsLinks, contactButtons, LANGUAGES, programsText, programsLabel, studioGeo,
 } from '../../src/utils/studioProfile.js';
 
 const UI = {
@@ -166,7 +166,7 @@ export function bodyHtml(studio, lang) {
     rows.length ? `<section><h2>${px.hours}</h2><table>${rows.map((r) =>
       `<tr><th scope="row">${esc(r.label)}</th><td${r.closed ? '' : ' dir="ltr"'}>${esc(r.text)}</td></tr>`).join('')}</table></section>` : '',
     languages ? `<section><h2>${px.languages}</h2><p>${esc(languages)}</p></section>` : '',
-    programs ? `<section><h2>${px.programs}</h2><p>${esc(programs)}</p></section>` : '',
+    programs ? `<section><h2>${programsLabel(studio, lg)}</h2><p>${esc(programs)}</p></section>` : '',
     bring ? `<section><h2>${px.bring}</h2>${paragraphs(bring)}</section>` : '',
     (access.length || directions) ? `<section><h2>${px.access}</h2>${
       access.length ? `<ul>${access.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}${

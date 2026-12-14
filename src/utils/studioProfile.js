@@ -28,7 +28,7 @@ export const TEXT = {
     hours: 'Hours', closed: 'Closed', openNow: 'Open now', closedNow: 'Closed now',
     days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
     sessions: 'Sessions', min: 'min', languages: 'Languages', conversational: 'conversational',
-    bring: 'What to bring and wear', access: 'Accessibility and getting there', programs: 'Programs and funding',
+    bring: 'What to bring and wear', access: 'Accessibility and getting there', programs: 'Also available through',
     stepFree: 'Step-free access', notStepFree: 'Not step-free (there are steps)', floor: 'Floor', parking: 'Parking',
     directions: 'Get directions', contact: 'Contact', whatsapp: 'WhatsApp', call: 'Call', email: 'Email',
     wheelchair: 'Wheelchair accessible',
@@ -37,7 +37,7 @@ export const TEXT = {
     hours: 'שעות פעילות', closed: 'סגור', openNow: 'פתוח עכשיו', closedNow: 'סגור עכשיו',
     days: ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'],
     sessions: 'משך טיפול', min: 'דק׳', languages: 'שפות', conversational: 'ברמת שיחה',
-    bring: 'מה להביא וללבוש', access: 'נגישות והגעה', programs: 'תוכניות ומימון',
+    bring: 'מה להביא וללבוש', access: 'נגישות והגעה', programs: 'זמין גם דרך',
     stepFree: 'גישה ללא מדרגות', notStepFree: 'יש מדרגות בכניסה', floor: 'קומה', parking: 'חניה',
     directions: 'איך מגיעים', contact: 'יצירת קשר', whatsapp: 'וואטסאפ', call: 'התקשרו', email: 'אימייל',
     wheelchair: 'נגיש לכיסאות גלגלים',
@@ -183,6 +183,12 @@ export function parseGeo(text) {
   const lat = Number(m[1]);
   const lng = Number(m[2]);
   return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : undefined;
+}
+
+// The heading for programsText: in Hebrew it follows the studio's grammatical gender.
+export function programsLabel(studio, lang) {
+  if (normLang(lang) !== 'he') return TEXT.en.programs;
+  return { f: 'גם מקבלת דרך', m: 'גם מקבל דרך' }[studio?.gender_he] || 'גם מקבלים דרך';
 }
 
 export function programsText(studio, lang) {

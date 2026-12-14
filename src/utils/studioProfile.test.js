@@ -238,3 +238,13 @@ describe('map location and programs', () => {
     expect(programsText(s, 'en')).toBe('Shikum.Me, Amit program')
   })
 })
+
+describe('programs heading', () => {
+  it('follows the Hebrew gender', async () => {
+    const { programsLabel } = await import('./studioProfile.js')
+    expect(programsLabel({ gender_he: 'f' }, 'he')).toBe('גם מקבלת דרך')
+    expect(programsLabel({ gender_he: 'm' }, 'he')).toBe('גם מקבל דרך')
+    expect(programsLabel({}, 'he')).toBe('גם מקבלים דרך')
+    expect(programsLabel({ gender_he: 'f' }, 'en')).toBe('Also available through')
+  })
+})

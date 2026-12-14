@@ -354,7 +354,7 @@ export default function StudioSettings() {
                   onChange={languages => setProfileForm(f => ({ ...f, languages }))} />
               </Panel>
 
-              <Panel title="Programs and funding" hint="For example Shikum.Me, or a health fund. Shown on your page and to Google.">
+              <Panel title="Also available through" hint="Programs clients can also come to you through, e.g. Shikum.Me or a health fund. Shown on your page and to Google.">
                 <ProgramsEditor form={profileForm} set={(k, v) => setProfileForm(f => ({ ...f, [k]: v }))} />
               </Panel>
 
