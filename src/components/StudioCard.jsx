@@ -3,11 +3,13 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Building2, MapPin, CheckCircle2, CalendarDays, ArrowRight } from 'lucide-react';
+import { studioPath, localized } from '../utils/studioPage';
 
 export default function StudioCard({ studio }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const shown = localized(studio, i18n.language);
   return (
-    <Link to={`/studios/${studio.id}`}
+    <Link to={studioPath(studio, i18n.language)}
       className="bg-surface rounded-3xl shadow-card hover:-translate-y-1 hover:shadow-card-lg transition duration-300 p-6 flex flex-col gap-2.5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
@@ -15,11 +17,11 @@ export default function StudioCard({ studio }) {
             <Building2 className="w-5 h-5" strokeWidth={1.9} />
           </span>
           <div>
-            <h3 className="font-display font-bold text-ink-900 text-lg leading-tight">{studio.name}</h3>
-            {(studio.city || studio.neighbourhood) && (
+            <h3 className="font-display font-bold text-ink-900 text-lg leading-tight">{shown.name}</h3>
+            {(shown.city || shown.neighbourhood) && (
               <p className="text-sm text-ink-400 flex items-center gap-1 mt-0.5">
                 <MapPin className="w-3.5 h-3.5" />
-                {[studio.neighbourhood, studio.city].filter(Boolean).join(', ')}
+                {[shown.neighbourhood, shown.city].filter(Boolean).join(', ')}
               </p>
             )}
           </div>
@@ -37,8 +39,8 @@ export default function StudioCard({ studio }) {
           )}
         </div>
       </div>
-      {studio.tagline && <p className="text-sm text-brand-600 font-medium italic line-clamp-1">“{studio.tagline}”</p>}
-      {studio.about && <p className="text-sm text-ink-500 line-clamp-2">{studio.about}</p>}
+      {shown.tagline && <p className="text-sm text-brand-600 font-medium italic line-clamp-1">“{shown.tagline}”</p>}
+      {shown.about && <p className="text-sm text-ink-500 line-clamp-2">{shown.about}</p>}
       <span className="inline-flex items-center gap-1.5 text-sm text-brand-600 font-semibold mt-auto">
         {t('studios.viewStudio')} <ArrowRight className="w-3.5 h-3.5" />
       </span>

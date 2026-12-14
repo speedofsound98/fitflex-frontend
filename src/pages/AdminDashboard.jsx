@@ -1,6 +1,7 @@
 // src/pages/AdminDashboard.jsx
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { studioPath } from '../utils/studioPage';
 
 const api = import.meta.env.VITE_API_URL;
 
@@ -270,7 +271,7 @@ export default function AdminDashboard() {
                     <tr key={s.id} className="hover:bg-gray-50">
                       <td className="px-5 py-3 text-gray-400">{s.id}</td>
                       <td className="px-5 py-3 font-medium text-gray-800">
-                        <Link to={`/studios/${s.id}`} className="hover:underline text-blue-600">{s.name}</Link>
+                        <Link to={studioPath(s)} className="hover:underline text-blue-600">{s.name}</Link>
                       </td>
                       <td className="px-5 py-3 text-gray-600">{s.email}</td>
                       <td className="px-5 py-3 text-gray-600">{s.city || '—'}</td>

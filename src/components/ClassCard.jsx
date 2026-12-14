@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { CalendarDays, Clock, MapPin, Tag, Users } from 'lucide-react';
 import { sportIcon, chipStyle } from '../utils/sport';
+import { studioPath } from '../utils/studioPage';
 
 export default function ClassCard({ cls, onBook, bookedIds }) {
   const { t, i18n } = useTranslation();
@@ -19,7 +20,7 @@ export default function ClassCard({ cls, onBook, bookedIds }) {
             {sportIcon(cls.sport_type)}
           </span>
           <h3 className="font-display font-bold text-ink-900 text-lg mt-3 leading-tight">{cls.name}</h3>
-          <Link to={`/studios/${cls.studio_id}`} className="text-sm text-brand-600 font-medium hover:underline">
+          <Link to={studioPath({ id: cls.studio_id }, i18n.language)} className="text-sm text-brand-600 font-medium hover:underline">
             {cls.studio_name}
           </Link>
         </div>

@@ -52,8 +52,13 @@ export default defineConfig([
     rules: { 'no-restricted-imports': 'off' },
   },
   {
+    // Vercel Functions run in Node.
+    files: ['api/**/*.js'],
+    languageOptions: { globals: { ...globals.node } },
+  },
+  {
     // Vitest config and test files run in Node + jsdom.
-    files: ['vitest.config.js', 'src/test/**', 'src/**/*.test.{js,jsx}'],
+    files: ['vitest.config.js', 'src/test/**', 'src/**/*.test.{js,jsx}', 'api/**/*.test.js'],
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
     rules: { 'react-refresh/only-export-components': 'off' },
   },
