@@ -70,6 +70,19 @@ describe('geometry helpers', () => {
     expect(scoreCandidate({ ...base, kind: 'outback', overlap: 0.5 }, 5000, 'familiar', 0.3))
       .toBeGreaterThan(scoreCandidate({ ...base, overlap: 0.5 }, 5000, 'familiar', 0.3))
   })
+
+  it('score, flat mode: less climbing per km wins; familiarity is ignored; unmeasured ranks low', () => {
+    const base = { kind: 'loop', distance: 5000, overlap: 0, familiarity: 0.8, gain: 40 }
+    expect(scoreCandidate(base, 5000, 'flat')).toBeGreaterThan(scoreCandidate({ ...base, gain: 100 }, 5000, 'flat'))
+    expect(scoreCandidate(base, 5000, 'flat')).toBe(scoreCandidate({ ...base, familiarity: 0 }, 5000, 'flat'))
+    // per km: 60 m over 10 km is flatter than 40 m over 5 km
+    expect(scoreCandidate({ ...base, distance: 10000, gain: 60 }, 10000, 'flat'))
+      .toBeGreaterThan(scoreCandidate(base, 5000, 'flat'))
+    expect(scoreCandidate({ ...base, gain: null }, 5000, 'flat')).toBeLessThan(scoreCandidate(base, 5000, 'flat'))
+    // a much flatter route can be a little off the distance and still win
+    expect(scoreCandidate({ ...base, distance: 5300, gain: 10 }, 5000, 'flat'))
+      .toBeGreaterThan(scoreCandidate({ ...base, gain: 100 }, 5000, 'flat'))
+  })
 })
 
 describe('suggestRoutes', () => {
@@ -97,6 +110,25 @@ describe('suggestRoutes', () => {
     expect(fam[0].familiarity).toBeGreaterThan(0.3)
     expect(exp[0].familiarity).toBeLessThan(fam[0].familiarity)
     expect([315, 0, 45]).toContain(fam[0].bearing)
+  })
+
+  it('flat mode measures every candidate and picks the side without the hill', async () => {
+    // a hill east of the start: climbing grows with how far east the route goes
+    const climbOf = vi.fn((g) => Promise.resolve(Math.round(Math.max(...g.map(p => p[1])) - START[1] > 0.01 ? 200 : 5)))
+    const r = await suggestRoutes({ start: START, target: 5000, mode: 'flat', loopShare: 1, route: straight, climbOf })
+    expect(climbOf).toHaveBeenCalled()
+    expect(r[0].gain).toBe(5)
+    expect([180, 225, 270, 315, 0]).toContain(r[0].bearing)
+    // the other modes don't fetch heights
+    climbOf.mockClear()
+    await suggestRoutes({ start: START, target: 5000, mode: 'familiar', route: straight, climbOf })
+    expect(climbOf).not.toHaveBeenCalled()
+  })
+
+  it('flat mode still works when heights fail', async () => {
+    const r = await suggestRoutes({ start: START, target: 5000, mode: 'flat', route: straight, climbOf: () => Promise.reject(new Error('busy')) })
+    expect(r.length).toBeGreaterThan(0)
+    expect(r[0].gain).toBeNull()
   })
 
   it('skips candidates the router fails on, and returns [] when every one fails', async () => {
