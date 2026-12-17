@@ -1,6 +1,6 @@
 // src/components/running/RouteSuggestPanel.jsx — "Suggest a route" in the route builder: a start pin
-// (map click or your location), a distance, Familiar vs Explore → 3 snapped routes scored against your
-// own running (utils/routeSuggest). The page draws the previews on its map and takes the chosen one.
+// (map click or your location), a distance, Familiar / Explore / Flattest → 3 snapped routes scored
+// against your own running or their climbing (utils/routeSuggest). The page draws the previews on its map and takes the chosen one.
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Sparkles, LocateFixed, Loader2, Mountain, X, Ban, TriangleAlert } from 'lucide-react';
@@ -16,6 +16,13 @@ const api = import.meta.env.VITE_API_URL;
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return 'UTC'; } };
 
 const AVOID_KEY = 'fitflex.avoidClosed';
+const MODES = ['familiar', 'explore', 'flat'];
+
+// Metres climbed along a path, smoothed like the builder's elevation (map heights are noisy).
+async function climbOf(geometry, { signal } = {}) {
+  const hp = await heightProfile(geometry, { signal });
+  return hp.length ? elevationGain(smooth(hp.map(p => p.h), 4)) : null;
+}
 const readAvoid = () => { try { return localStorage.getItem(AVOID_KEY) !== 'off'; } catch { return true; } };
 
 // markMode / onMarkMode / markPoint: "Can't pass here" — the page sends the next map click as markPoint.
@@ -91,7 +98,7 @@ export default function RouteSuggestPanel({ start, onStart, unit, onResults, act
       const avoid = areasToAvoid([...areas, ...mySpots.map(spotArea)], { start, heat: heatIndex(heat) });
       onAreas?.(avoid);
       const found = await suggestRoutes({
-        start, target, mode, heat, avoid, loopShare: profile?.loop_share ?? null, route: routeVia, signal: c.signal,
+        start, target, mode, heat, avoid, loopShare: profile?.loop_share ?? null, route: routeVia, climbOf, signal: c.signal,
         onProgress: (done, total) => setBusy({ done, total }),
       });
       if (c.signal.aborted) return;
@@ -100,11 +107,11 @@ export default function RouteSuggestPanel({ start, onStart, unit, onResults, act
       setResults(found);
       onResults(found);
       onActive(0);
-      // Elevation for each, one at a time (smoothed like the builder's).
+      // Elevation for each, one at a time (Flattest has already measured them).
       for (let i = 0; i < found.length; i++) {
+        if (found[i].gain != null) { setGains(x => ({ ...x, [i]: found[i].gain })); continue; }
         try {
-          const hp = await heightProfile(found[i].geometry, { signal: c.signal });
-          const g = hp.length ? elevationGain(smooth(hp.map(p => p.h), 4)) : null;
+          const g = await climbOf(found[i].geometry, { signal: c.signal });
           setGains(x => ({ ...x, [i]: g }));
         } catch { if (c.signal.aborted) return; }
       }
@@ -169,7 +176,7 @@ export default function RouteSuggestPanel({ start, onStart, unit, onResults, act
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="space-y-3">
         <label className="block">
           <span className="block text-xs font-semibold text-ink-500 uppercase tracking-wide mb-1.5">{t('running.suggest.distance', { unit })}</span>
           <input type="number" inputMode="decimal" min="1" max={unit === 'mi' ? 31 : 50} step="0.5" value={dist}
@@ -178,8 +185,8 @@ export default function RouteSuggestPanel({ start, onStart, unit, onResults, act
         </label>
         <div>
           <span className="block text-xs font-semibold text-ink-500 uppercase tracking-wide mb-1.5">{t('running.suggest.style')}</span>
-          <div role="radiogroup" className="grid grid-cols-2 rounded-2xl bg-ink-50 p-1 text-xs font-semibold">
-            {['familiar', 'explore'].map(m => (
+          <div role="radiogroup" aria-label={t('running.suggest.style')} className="grid grid-cols-3 rounded-2xl bg-ink-50 p-1 text-xs font-semibold">
+            {MODES.map(m => (
               <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}
                 className={`rounded-xl py-2 ${mode === m ? 'bg-surface text-ink-900 shadow' : 'text-ink-500'}`}>
                 {t(`running.suggest.${m}`)}
@@ -188,7 +195,8 @@ export default function RouteSuggestPanel({ start, onStart, unit, onResults, act
           </div>
         </div>
       </div>
-      {profile && !profile.runs_with_gps && <p className="text-xs text-ink-500">{t('running.suggest.noHistory')}</p>}
+      {mode === 'flat' && <p className="text-xs text-ink-500">{t('running.suggest.flatHint')}</p>}
+      {mode !== 'flat' && profile && !profile.runs_with_gps && <p className="text-xs text-ink-500">{t('running.suggest.noHistory')}</p>}
       <label className="flex items-start gap-2.5 text-sm text-ink-700 cursor-pointer">
         <input type="checkbox" checked={avoidOn} onChange={toggleAvoid} className="mt-0.5 h-4 w-4 accent-brand-500" />
         <span>{t('running.suggest.avoidClosed')}<span className="block text-xs text-ink-500">{t('running.suggest.avoidClosedHint')}</span></span>
@@ -221,10 +229,10 @@ export default function RouteSuggestPanel({ start, onStart, unit, onResults, act
                     <span className="font-display font-black text-ink-900 tabular-nums">{formatDistance(r.distance, unit, { digits: 1 })}</span>
                   </div>
                   <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-600">
-                    {fam !== null && (
+                    {fam !== null && mode !== 'flat' && (
                       <span>{mode === 'explore' ? t('running.suggest.newPct', { pct: Math.round((1 - fam) * 100) }) : t('running.suggest.knownPct', { pct: Math.round(fam * 100) })}</span>
                     )}
-                    {gains[i] != null && <span className="inline-flex items-center gap-1"><Mountain className="w-3 h-3" aria-hidden="true" />+{gains[i]} m</span>}
+                    {gains[i] != null && <span className="inline-flex items-center gap-1"><Mountain className="w-3 h-3" aria-hidden="true" />{t('running.suggest.climb', { m: gains[i] })}</span>}
                     {pace && <span>≈ {formatDuration(pace * r.distance / 1000)}</span>}
                   </div>
                   {r.closedM > 30 && (

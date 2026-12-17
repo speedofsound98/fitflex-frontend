@@ -514,7 +514,10 @@
         "military": "a military area",
         "private": "a private area",
         "spot": "a spot you marked"
-      }
+      },
+      "flat": "Flattest",
+      "flatHint": "Ranks routes by how much they climb, from map heights. Takes a little longer.",
+      "climb": "+{{m}} m climb"
     },
     "map": {
       "layer": "Map style",

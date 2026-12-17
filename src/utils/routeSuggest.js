@@ -6,6 +6,8 @@ import { haversine, pathLength } from './routeModel';
 import { crossings, excludeBudget, nudgeOut } from './closedAreas';
 
 const CLOSED_OK_M = 30; // GPS-level nicks at an area's edge don't count
+export const FLAT_PER_M_PER_KM = 3;
+const FLAT_UNKNOWN = 60;
 
 export const DETOUR = 1.25;           // real paths are ~25% longer than the ideal circle
 const BEARINGS = [0, 45, 90, 135, 180, 225, 270, 315];
@@ -102,8 +104,9 @@ const jaccard = (a, b) => {
   return inter / (a.size + b.size - inter || 1);
 };
 
-// Higher is better. mode: 'familiar' (streets you know) or 'explore' (new ones). loopShare: how
-// often your runs are loops (unknown → assume mostly loops).
+// Higher is better. mode: 'familiar' (streets you know), 'explore' (new ones) or 'flat' (least
+// climbing: c.gain, metres up, measured from map heights). loopShare: how often your runs are loops
+// (unknown → assume mostly loops).
 export function scoreCandidate(c, target, mode, loopShare = null) {
   const distErr = Math.abs(c.distance - target) / target;
   let s = 100 - 150 * distErr;
@@ -111,7 +114,12 @@ export function scoreCandidate(c, target, mode, loopShare = null) {
   else s -= 60 * Math.max(0, c.overlap - 0.55); // an out-and-back overlaps by design
   const loops = loopShare ?? 0.7;
   s += 12 * (c.kind === 'loop' ? loops : 1 - loops);
-  if (c.familiarity !== null) s += 30 * (mode === 'explore' ? 1 - c.familiarity : c.familiarity);
+  if (mode === 'flat') {
+    // 3 points per metre climbed per km: 20 m/km against 8 m/km is worth about a quarter of the
+    // distance off. A route whose heights couldn't be fetched ranks below any measured one that's
+    // reasonably flat.
+    s -= c.gain == null ? FLAT_UNKNOWN : FLAT_PER_M_PER_KM * c.gain / Math.max(1, c.distance / 1000);
+  } else if (c.familiarity !== null) s += 30 * (mode === 'explore' ? 1 - c.familiarity : c.familiarity);
   // Through a campus, school, military area or a spot you marked: last resort only.
   if ((c.closedM || 0) > CLOSED_OK_M) s -= 80 + c.closedM / 20;
   return s;
@@ -119,9 +127,12 @@ export function scoreCandidate(c, target, mode, loopShare = null) {
 
 // The whole thing: route every candidate (≤ 2 at a time), re-try the promising ones that came out
 // too short or long with a rescaled shape, score, and return the best 3 that aren't near-copies.
+// `climbOf(geometry, { signal })` → metres climbed (or null): needed for mode 'flat', where every
+// candidate's climb is measured. (Valhalla's own use_hills option was tried and made no reliable
+// difference on hilly test routes, so the ranking does the work.)
 // `avoid`: areas to keep out of (closedAreas.areasToAvoid). Stops are nudged out of them; routes that
 // still cross one are re-routed around it; any that can't be fixed sink to the bottom.
-export async function suggestRoutes({ start, target, mode = 'familiar', heat = null, loopShare = null, avoid = [], route, signal, onProgress }) {
+export async function suggestRoutes({ start, target, mode = 'familiar', heat = null, loopShare = null, avoid = [], route, climbOf = null, signal, onProgress }) {
   const hi = heatIndex(heat);
   const cell = hi?.cell || { lat: 0.00025, lng: 0.0003 };
   const specs = candidateSpecs(target, { loopShare });
@@ -141,6 +152,10 @@ export async function suggestRoutes({ start, target, mode = 'familiar', heat = n
       const cross = avoid.length ? crossings(geometry, avoid) : { metres: 0, areas: [] };
       c.closedM = cross.metres;
       c.crossed = cross.areas.filter(x => x.m > 10).map(x => ({ kind: x.area.kind, name: x.area.name, m: x.m, area: x.area }));
+      c.gain = null;
+      if (mode === 'flat' && climbOf) {
+        try { c.gain = await climbOf(geometry, { signal }); } catch (e) { if (signal?.aborted) throw e; }
+      }
       c.score = scoreCandidate(c, target, mode, loopShare);
       return c;
     } catch (e) {
