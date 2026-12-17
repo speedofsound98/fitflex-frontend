@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { TrendingUp, Plus, Watch, Users, Map as MapIcon } from 'lucide-react';
+import { TrendingUp, Plus, Watch, Users, Map as MapIcon, Medal } from 'lucide-react';
 import Navbar from '../../components/NavBar';
 import authFetch from '../../utils/authFetch';
 import usePageTitle from '../../hooks/usePageTitle';
@@ -49,6 +49,7 @@ export default function RunningLayout() {
 
   const TABS = [
     { to: '/running', label: t('running.tabProgress'), Icon: TrendingUp, end: true },
+    { to: '/running/statistics', label: t('running.stats.tab'), Icon: Medal },
     { to: '/running/routes', label: t('running.routes.tab'), Icon: MapIcon },
     { to: '/running/log', label: t('running.tabLog'), Icon: Plus },
     { to: '/running/devices', label: t('running.garmin.devices'), Icon: Watch },

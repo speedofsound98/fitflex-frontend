@@ -520,6 +520,26 @@
       "layer": "Map style",
       "map": "Map",
       "satellite": "Satellite"
+    },
+    "stats": {
+      "tab": "Statistics",
+      "thisYear": "{{year}}",
+      "period": "Period",
+      "bestEfforts": "Best efforts",
+      "bestEffortsHelp": "Your fastest time for each distance within any run, from the run's recorded data. Runs without recorded data count only at their full distance. Tap a time to open the run.",
+      "none": "No effort yet",
+      "openRun": "#{{rank}}: open {{title}}",
+      "dist": {
+        "400m": "400 m",
+        "1k": "1 km",
+        "1mi": "1 mile",
+        "5k": "5 km",
+        "10k": "10 km",
+        "15k": "15 km",
+        "20k": "20 km",
+        "hm": "Half marathon",
+        "fm": "Marathon"
+      }
     }
   },
   "services": {

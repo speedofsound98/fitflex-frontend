@@ -15,17 +15,21 @@ function Card({ children, className = '' }) {
   return <div className={`bg-surface rounded-3xl shadow-card p-5 sm:p-6 ${className}`}>{children}</div>;
 }
 
-function Stat({ Icon, label, value, sub }) {
-  return (
-    <Card className="!p-5">
+// `to`: the card opens that page (the run behind the longest run / best pace).
+function Stat({ Icon, label, value, sub, to }) {
+  const body = (
+    <>
       <div className="flex items-center gap-2 text-ink-500 text-xs font-semibold uppercase tracking-wide">
         <span className="w-7 h-7 rounded-2xl bg-brand-50 text-brand-600 grid place-items-center"><Icon className="w-3.5 h-3.5" /></span>
         {label}
       </div>
       <div className="mt-3 font-display font-black text-2xl text-ink-900 tabular-nums">{value}</div>
       {sub && <div className="text-xs text-ink-500 mt-0.5">{sub}</div>}
-    </Card>
+    </>
   );
+  return to
+    ? <Link to={to} className="block bg-surface rounded-3xl shadow-card p-5 hover:ring-2 hover:ring-brand-200 transition">{body}</Link>
+    : <Card className="!p-5">{body}</Card>;
 }
 
 // Mon–Sun strip: a dot per day, sized by distance (Strava's "this week" row).
@@ -182,8 +186,8 @@ export default function Progress() {
         <Stat Icon={Calendar} label={t('running.thisMonth')} value={formatDistance(tot.month.distance_m, unit, { digits: 1 })} sub={t('running.nRuns', { count: tot.month.runs })} />
         <Stat Icon={TrendingUp} label={t('running.yearToDate')} value={formatDistance(tot.ytd.distance_m, unit, { digits: 1 })} sub={t('running.nRuns', { count: tot.ytd.runs })} />
         <Stat Icon={Footprints} label={t('running.allTime')} value={formatDistance(tot.all.distance_m, unit, { digits: 0 })} sub={t('running.nRuns', { count: tot.all.runs })} />
-        <Stat Icon={Trophy} label={t('running.longestRun')} value={tot.longest_m ? formatDistance(tot.longest_m, unit, { digits: 1 }) : '–'} />
-        <Stat Icon={Gauge} label={t('running.bestPace')} value={formatPacePerKm(tot.best_pace_s_per_km, unit)} sub={t('running.bestPaceSub')} />
+        <Stat Icon={Trophy} label={t('running.longestRun')} value={tot.longest_m ? formatDistance(tot.longest_m, unit, { digits: 1 }) : '–'} to={tot.longest_id ? `/running/runs/${tot.longest_id}` : null} />
+        <Stat Icon={Gauge} label={t('running.bestPace')} value={formatPacePerKm(tot.best_pace_s_per_km, unit)} sub={t('running.bestPaceSub')} to={tot.best_pace_id ? `/running/runs/${tot.best_pace_id}` : null} />
       </div>
 
       {/* Activity feed */}

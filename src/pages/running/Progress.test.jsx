@@ -150,3 +150,19 @@ describe('Progress', () => {
     expect(container.querySelector('li b')).toBeNull()
   })
 })
+
+describe('Progress: record cards', () => {
+  it('the longest run and best pace cards open their runs', async () => {
+    authFetch.mockReturnValue(ok({ activities: [] }))
+    const stats = { ...STATS, totals: { ...STATS.totals, longest_m: 21100, longest_id: 9, best_pace_s_per_km: 270, best_pace_id: 4 } }
+    renderProgress({ stats })
+    expect((await screen.findByText('running.longestRun')).closest('a')).toHaveAttribute('href', '/running/runs/9')
+    expect(screen.getByText('running.bestPace').closest('a')).toHaveAttribute('href', '/running/runs/4')
+  })
+
+  it('without runs the cards are not links', async () => {
+    authFetch.mockReturnValue(ok({ activities: [] }))
+    renderProgress()
+    expect((await screen.findByText('running.longestRun')).closest('a')).toBeNull()
+  })
+})
