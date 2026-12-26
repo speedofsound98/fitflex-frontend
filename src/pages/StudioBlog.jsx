@@ -4,20 +4,24 @@
 // can add their translation.
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, ExternalLink, Pencil, Trash2, FileText, AlertCircle, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { Plus, ExternalLink, Pencil, Trash2, ArrowLeft } from 'lucide-react';
 import authFetch from '../utils/authFetch';
 import Navbar from '../components/NavBar';
 import usePageTitle from '../hooks/usePageTitle';
 import { PostForm } from './AdminBlog';
 import { postPath, studioBlogPath } from '../utils/blogPage';
+import { Button, Tag, PageHeader, EmptyState } from '../components/ui';
+import { Section, Notice, outlineBtnSm, dangerBtnSm, linkCls } from '../components/WorkTools';
+import { YogaArt } from './home/Illustrations';
 
 const api = import.meta.env.VITE_API_URL;
 
+// Each status is a word on a sticker, never colour alone.
 const STATUS = {
-  published: { label: 'Live', cls: 'bg-emerald-100 text-emerald-700' },
-  draft: { label: 'Draft', cls: 'bg-ink-100 text-ink-600' },
-  pending: { label: 'Waiting for approval', cls: 'bg-amber-100 text-amber-700' },
-  rejected: { label: 'Not approved', cls: 'bg-rose-100 text-rose-700' },
+  published: { label: 'Live', tone: 'sage' },
+  draft: { label: 'Draft', tone: 'cream' },
+  pending: { label: 'Waiting for approval', tone: 'orange' },
+  rejected: { label: 'Not approved', tone: 'blush' },
 };
 
 export default function StudioBlog() {
@@ -78,110 +82,89 @@ export default function StudioBlog() {
     <div className="min-h-screen bg-paper" dir="ltr" lang="en">
       <Navbar />
       <div className="max-w-4xl mx-auto px-4 pt-28 pb-16">
-        <div className="flex items-start justify-between gap-4 flex-wrap mb-6">
-          <div>
-            <Link to="/studio/settings" className="inline-flex items-center gap-1.5 text-sm text-ink-400 hover:text-brand-600 transition">
-              <ArrowLeft className="w-4 h-4" /> Studio settings
-            </Link>
-            <h1 className="font-display font-bold text-3xl text-ink-900 mt-1">My blog</h1>
-            <p className="text-sm text-ink-500 mt-1 max-w-xl">
-              {verified
-                ? 'Your studio is verified: posts go live as soon as you publish them.'
-                : 'Your posts go live once FitFlex approves them. Verified studios publish straight away.'}
-              {' '}Write in English or Hebrew; a Hebrew version can be linked to its English post.
+        <Link to="/studio/settings" className="inline-flex items-center gap-1.5 mb-3 text-sm font-semibold text-ink-600 hover:text-ink-900 transition-colors">
+          <ArrowLeft className="w-4 h-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" /> Studio settings
+        </Link>
+        <PageHeader title="Blog">
+          <p className="mt-3 text-ink-600 max-w-xl">
+            {verified
+              ? 'Your studio is verified: posts go live as soon as you publish them.'
+              : 'Your posts go live once FitFlex approves them. Verified studios publish straight away.'}
+            {' '}Write in English or Hebrew; a Hebrew version can be linked to its English post.
+          </p>
+          {studioSlug && (
+            <p className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-sm">
+              <Link to={studioBlogPath(studioSlug, 'en')} target="_blank" className={`inline-flex items-center gap-1 ${linkCls}`}>
+                Blog page <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+              </Link>
+              <Link to={studioBlogPath(studioSlug, 'he')} target="_blank" className={`inline-flex items-center gap-1 ${linkCls}`}>
+                Hebrew blog page <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+              </Link>
             </p>
-            {studioSlug && (
-              <p className="flex gap-4 mt-2 text-sm">
-                <Link to={studioBlogPath(studioSlug, 'en')} target="_blank" className="inline-flex items-center gap-1 text-brand-600 font-semibold hover:underline">
-                  Blog page <ExternalLink className="w-3.5 h-3.5" />
-                </Link>
-                <Link to={studioBlogPath(studioSlug, 'he')} target="_blank" className="inline-flex items-center gap-1 text-brand-600 font-semibold hover:underline">
-                  Hebrew blog page <ExternalLink className="w-3.5 h-3.5" />
-                </Link>
-              </p>
-            )}
-          </div>
-          {view === 'list' && (
-            <button onClick={() => { setNotice(''); setView('create'); }}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-brand-500 text-white rounded-full text-sm font-semibold hover:bg-brand-600 transition shadow-pill">
-              <Plus className="w-4 h-4" /> New post
-            </button>
           )}
-        </div>
+        </PageHeader>
 
-        {error && (
-          <div role="alert" className="flex items-center gap-2 bg-rose-50 text-rose-700 rounded-2xl p-3 text-sm mb-4">
-            <AlertCircle className="w-4 h-4 shrink-0" /> {error}
-          </div>
-        )}
-        {notice && view === 'list' && (
-          <div role="status" className="flex items-center gap-2 bg-emerald-50 text-emerald-700 rounded-2xl p-3 text-sm mb-4">
-            <CheckCircle2 className="w-4 h-4 shrink-0" /> {notice}
-          </div>
-        )}
+        {error && <Notice type="error" role="alert">{error}</Notice>}
+        {notice && view === 'list' && <Notice role="status">{notice}</Notice>}
 
         {view !== 'list' && (
-          <div className="bg-surface rounded-3xl shadow-card p-5 sm:p-7">
-            <h2 className="font-display font-bold text-lg text-ink-900 mb-6">{view === 'edit' ? 'Edit post' : 'New post'}</h2>
+          <Section title={view === 'edit' ? 'Edit post' : 'New post'}>
             <PostForm mode="studio" verified={verified} initial={view === 'edit' ? editing : undefined} posts={posts || []}
               onSave={body => save(body, view === 'edit' ? editing.id : null)}
               onCancel={() => { setView('list'); setEditing(null); }} />
-          </div>
+          </Section>
         )}
 
-        {view === 'list' && (posts === null ? (
-          <div className="space-y-3">{[1, 2].map(i => <div key={i} className="h-20 bg-surface rounded-3xl animate-pulse shadow-card" />)}</div>
-        ) : posts.length === 0 ? (
-          <div className="text-center py-16 bg-surface rounded-3xl shadow-card">
-            <span className="inline-grid place-items-center w-14 h-14 rounded-2xl bg-brand-50 text-brand-500 mx-auto mb-4">
-              <FileText className="w-6 h-6" />
-            </span>
-            <p className="font-display font-bold text-ink-800">No posts yet</p>
-            <p className="text-sm text-ink-400 mt-1">Posts appear on your studio page and your blog page, in their language.</p>
-          </div>
-        ) : (
-          <ul className="space-y-3">
-            {posts.map(post => {
-              const st = STATUS[post.status] || STATUS.draft;
-              return (
-                <li key={post.id} className="bg-surface rounded-3xl shadow-card p-5 flex flex-col sm:flex-row sm:items-start gap-3">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${st.cls}`}>{st.label}</span>
-                      <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-ink-900 text-white">{(post.lang || 'en').toUpperCase()}</span>
-                      {post.translation && (
-                        <span className="text-xs text-ink-500 px-2 py-0.5 rounded-full bg-paper">↔ {post.translation.lang?.toUpperCase()}</span>
-                      )}
-                      {!post.mine && <span className="text-xs text-ink-500 px-2 py-0.5 rounded-full bg-paper">By FitFlex</span>}
-                    </div>
-                    <p className="font-display font-bold text-ink-900 break-words" dir={post.lang === 'he' ? 'rtl' : 'ltr'}>{post.title}</p>
-                    <p className="text-xs text-ink-400 mt-0.5 break-all">{postPath(post)}</p>
-                  </div>
-                  <div className="flex gap-2 flex-wrap">
-                    {post.status === 'published' && (
-                      <Link to={postPath(post)} target="_blank"
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-ink-50 text-ink-600 hover:bg-ink-100 transition">
-                        <ExternalLink className="w-3.5 h-3.5" /> View
-                      </Link>
-                    )}
-                    {post.mine && (
-                      <>
-                        <button onClick={() => { setNotice(''); setEditing(post); setView('edit'); }}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-brand-100 text-brand-700 hover:bg-brand-200 transition">
-                          <Pencil className="w-3.5 h-3.5" /> Edit
-                        </button>
-                        <button onClick={() => remove(post)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700 hover:bg-rose-200 transition">
-                          <Trash2 className="w-3.5 h-3.5" /> Delete
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        ))}
+        {view === 'list' && (
+          <Section title="Your posts"
+            action={<Button size="sm" onClick={() => { setNotice(''); setView('create'); }}>
+              <Plus className="w-4 h-4" strokeWidth={2.5} aria-hidden="true" /> New post
+            </Button>}>
+            {posts === null ? (
+              <div className="space-y-3" aria-hidden="true">{[1, 2].map(i => <div key={i} className="h-16 bg-paper rounded-xl animate-pulse" />)}</div>
+            ) : posts.length === 0 ? (
+              <EmptyState Art={YogaArt} title="No posts yet"
+                body="Posts appear on your studio page and your blog page, in their language." />
+            ) : (
+              <ul className="divide-y-2 divide-ink-100">
+                {posts.map(post => {
+                  const st = STATUS[post.status] || STATUS.draft;
+                  return (
+                    <li key={post.id} className="py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-start gap-3">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap mb-1.5">
+                          <Tag tone={st.tone}>{st.label}</Tag>
+                          <Tag tone="ink">{(post.lang || 'en').toUpperCase()}</Tag>
+                          {post.translation && <Tag>↔ {post.translation.lang?.toUpperCase()}</Tag>}
+                          {!post.mine && <Tag tone="sky">By FitFlex</Tag>}
+                        </div>
+                        <p className="font-bold text-ink-900 break-words" dir={post.lang === 'he' ? 'rtl' : 'ltr'}>{post.title}</p>
+                        <p className="text-xs text-ink-500 mt-0.5 break-all" dir="ltr">{postPath(post)}</p>
+                      </div>
+                      <div className="flex gap-2 flex-wrap">
+                        {post.status === 'published' && (
+                          <Link to={postPath(post)} target="_blank" className={outlineBtnSm}>
+                            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" /> View
+                          </Link>
+                        )}
+                        {post.mine && (
+                          <>
+                            <button type="button" onClick={() => { setNotice(''); setEditing(post); setView('edit'); }} className={outlineBtnSm}>
+                              <Pencil className="w-3.5 h-3.5" aria-hidden="true" /> Edit
+                            </button>
+                            <button type="button" onClick={() => remove(post)} className={dangerBtnSm}>
+                              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" /> Delete
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Section>
+        )}
       </div>
     </div>
   );

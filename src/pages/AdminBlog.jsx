@@ -9,9 +9,12 @@ import Placeholder from '@tiptap/extension-placeholder';
 import {
   Bold, Italic, Strikethrough, Heading2, Heading3, List, ListOrdered, Quote,
   Link as LinkIcon, Image as ImageIcon, Undo2, Redo2, Plus, ArrowLeft,
-  ExternalLink, Pencil, Trash2, FileText, AlertCircle,
+  ExternalLink, Pencil, Trash2, AlertCircle,
 } from 'lucide-react';
 import { inputClass } from '../components/AuthShell';
+import { Button, Tag, PageHeader, EmptyState } from '../components/ui';
+import { Section, Notice, outlineBtn, outlineBtnSm, dangerBtnSm } from '../components/WorkTools';
+import { RunArt } from './home/Illustrations';
 import usePageTitle from '../hooks/usePageTitle';
 import { postPath, translationCandidates } from '../utils/blogPage';
 
@@ -28,8 +31,8 @@ function slugify(str) {
 function ToolBtn({ onClick, active, title, children }) {
   return (
     <button type="button" onMouseDown={e => { e.preventDefault(); onClick(); }}
-      title={title}
-      className={`inline-grid place-items-center w-8 h-8 rounded-lg transition ${active ? 'bg-brand-500 text-white' : 'text-ink-600 hover:bg-surface'}`}>
+      title={title} aria-label={title} aria-pressed={active === undefined ? undefined : !!active}
+      className={`inline-grid place-items-center w-8 h-8 rounded-lg transition-colors ${active ? 'bg-ink-900 text-cream' : 'text-ink-700 hover:bg-surface'}`}>
       {children}
     </button>
   );
@@ -48,10 +51,10 @@ function EditorToolbar({ editor }) {
     if (url) editor.chain().focus().setLink({ href: url, target: '_blank' }).run();
   }
 
-  const Divider = () => <div className="w-px bg-ink-200 mx-1 self-stretch my-1" />;
+  const Divider = () => <div className="w-0.5 bg-ink-200 mx-1 self-stretch my-1" aria-hidden="true" />;
 
   return (
-    <div className="flex flex-wrap items-center gap-1 p-2 border-b border-ink-100 bg-paper rounded-t-2xl">
+    <div className="flex flex-wrap items-center gap-1 p-2 border-b-2 border-ink-200 bg-paper">
       <ToolBtn onClick={() => editor.chain().focus().toggleBold().run()} active={editor.isActive('bold')} title="Bold"><Bold className="w-4 h-4" /></ToolBtn>
       <ToolBtn onClick={() => editor.chain().focus().toggleItalic().run()} active={editor.isActive('italic')} title="Italic"><Italic className="w-4 h-4" /></ToolBtn>
       <ToolBtn onClick={() => editor.chain().focus().toggleStrike().run()} active={editor.isActive('strike')} title="Strikethrough"><Strikethrough className="w-4 h-4" /></ToolBtn>
@@ -157,13 +160,13 @@ export function PostForm({ initial, posts = [], studios = [], onSave, onCancel, 
     }
   }
 
-  const label = 'block text-xs font-semibold text-ink-500 uppercase tracking-[0.1em] mb-1.5';
+  const label = 'block text-sm font-semibold text-ink-700 mb-1.5';
 
   return (
     <form onSubmit={e => handleSubmit(e, true)} className="space-y-5">
       {error && (
-        <div className="flex items-center gap-2 bg-rose-50 text-rose-700 rounded-2xl p-3 text-sm">
-          <AlertCircle className="w-4 h-4 shrink-0" /> {error}
+        <div className="flex items-center gap-2 rounded-2xl border-2 border-red-700 bg-red-50 text-red-800 px-4 py-3 text-sm font-semibold">
+          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" /> {error}
         </div>
       )}
 
@@ -178,13 +181,13 @@ export function PostForm({ initial, posts = [], studios = [], onSave, onCancel, 
         <div>
           <label htmlFor="post-translation" className={label}>Translation of</label>
           {ownTranslation ? (
-            <p className="text-sm text-ink-500 py-2.5">
+            <p className="text-sm text-ink-600 py-2.5">
               Original of <span className="font-semibold">{ownTranslation.title}</span>
             </p>
           ) : (
             <select id="post-translation" value={form.translation_of} onChange={e => setField('translation_of', e.target.value)}
               className={`${inputClass} !bg-surface`}>
-              <option value="">— Not a translation —</option>
+              <option value="">Not a translation</option>
               {candidates.map(p => (
                 <option key={p.id} value={String(p.id)}>{p.title} ({(p.lang || 'en').toUpperCase()} · /{p.slug})</option>
               ))}
@@ -195,7 +198,7 @@ export function PostForm({ initial, posts = [], studios = [], onSave, onCancel, 
           <label htmlFor="post-studio" className={label}>About / by studio</label>
           <select id="post-studio" value={form.studio_id} onChange={e => setField('studio_id', e.target.value)}
             className={`${inputClass} !bg-surface`}>
-            <option value="">— No studio —</option>
+            <option value="">No studio</option>
             {studios.map(st => (
               <option key={st.id} value={String(st.id)}>{st.name}{st.name_he ? ` · ${st.name_he}` : ''}</option>
             ))}
@@ -252,26 +255,23 @@ export function PostForm({ initial, posts = [], studios = [], onSave, onCancel, 
       {/* Rich text editor */}
       <div>
         <label className={label}>Content</label>
-        <div className="border border-ink-100 rounded-2xl overflow-hidden focus-within:border-brand-300 focus-within:ring-2 focus-within:ring-brand-200 transition">
+        <div className="bg-surface border-2 border-ink-200 rounded-2xl overflow-hidden focus-within:border-ink-900 transition-colors">
           <EditorToolbar editor={editor} />
           <EditorContent editor={editor} dir={dir} lang={form.lang}
-            className="min-h-[320px] p-4 text-sm text-ink-800 focus:outline-none prose prose-sm max-w-none prose-headings:font-display prose-headings:text-ink-900 prose-a:text-brand-600" />
+            className="min-h-[320px] p-4 text-sm text-ink-800 focus:outline-none prose prose-sm max-w-none prose-headings:text-ink-900 prose-a:text-brand-700" />
         </div>
       </div>
 
       <div className="flex flex-wrap gap-3 pt-2">
-        <button type="submit" disabled={saving}
-          className="px-6 py-2.5 bg-brand-500 text-white rounded-full text-sm font-semibold hover:bg-brand-600 transition shadow-pill disabled:opacity-50">
+        <Button type="submit" disabled={saving}>
           {saving ? 'Saving…' : studioMode ? (verified ? 'Publish' : 'Send for approval') : initial ? 'Update post' : 'Create post'}
-        </button>
+        </Button>
         {studioMode && (
-          <button type="button" disabled={saving} onClick={e => handleSubmit(e, false)}
-            className="px-5 py-2.5 bg-ink-50 text-ink-700 rounded-full text-sm font-semibold hover:bg-ink-100 transition disabled:opacity-50">
+          <button type="button" disabled={saving} onClick={e => handleSubmit(e, false)} className={outlineBtn}>
             Save as draft
           </button>
         )}
-        <button type="button" onClick={onCancel}
-          className="px-5 py-2.5 bg-ink-50 text-ink-600 rounded-full text-sm font-semibold hover:bg-ink-100 transition">
+        <button type="button" onClick={onCancel} className={outlineBtn}>
           Cancel
         </button>
       </div>
@@ -351,132 +351,101 @@ export default function AdminBlog() {
     fetchPosts();
   }
 
-  const statusBadge = s => ({
-    published: 'bg-emerald-100 text-emerald-700',
-    draft: 'bg-ink-100 text-ink-600',
-    pending: 'bg-amber-100 text-amber-700',
-    rejected: 'bg-rose-100 text-rose-700',
-  }[s] || 'bg-ink-100 text-ink-600');
+  const statusTone = s => ({ published: 'sage', draft: 'cream', pending: 'orange', rejected: 'blush' }[s] || 'cream');
 
   if (!authed) return (
-    <div className="min-h-screen bg-paper flex items-center justify-center px-4">
-      <form onSubmit={handleLogin} className="bg-surface rounded-3xl shadow-card p-8 w-full max-w-sm">
-        <h2 className="font-display font-bold text-xl text-ink-900 mb-6">Blog Admin</h2>
-        <label className="block text-xs font-semibold text-ink-500 uppercase tracking-[0.1em] mb-1.5">Admin secret</label>
-        <input type="password" value={secret} onChange={e => setSecret(e.target.value)} className={`${inputClass} mb-4`} />
-        <button className="w-full py-3 bg-brand-500 text-white rounded-full text-sm font-semibold hover:bg-brand-600 transition shadow-pill">
-          Enter
-        </button>
-      </form>
+    <div className="min-h-screen bg-paper px-4 pt-16 pb-16" dir="ltr" lang="en">
+      <div className="w-full max-w-sm mx-auto">
+        <PageHeader title="Blog" />
+        <form onSubmit={handleLogin} className="rounded-2xl border-2 border-ink-100 bg-surface p-6 sm:p-8">
+          <h2 className="text-lg font-bold text-ink-900 mb-5">Blog Admin</h2>
+          <label htmlFor="admin-blog-secret" className="block text-sm font-semibold text-ink-700 mb-1.5">Admin secret</label>
+          <input id="admin-blog-secret" type="password" value={secret} onChange={e => setSecret(e.target.value)} className={`${inputClass} mb-4`} />
+          <Button type="submit" className="w-full">Enter</Button>
+        </form>
+      </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-paper">
-      <div className="max-w-4xl mx-auto px-4 py-10">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <Link to="/admin" className="inline-flex items-center gap-1.5 text-sm text-ink-400 hover:text-brand-600 transition">
-              <ArrowLeft className="w-4 h-4" /> Admin
-            </Link>
-            <h1 className="font-display font-bold text-3xl text-ink-900 mt-1">Blog Management</h1>
-          </div>
-          {view === 'list' && (
-            <button onClick={() => setView('create')}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-brand-500 text-white rounded-full text-sm font-semibold hover:bg-brand-600 transition shadow-pill">
-              <Plus className="w-4 h-4" /> New post
-            </button>
-          )}
-        </div>
+    <div className="min-h-screen bg-paper" dir="ltr" lang="en">
+      <div className="max-w-4xl mx-auto px-4 pt-10 pb-16">
+        <Link to="/admin" className="inline-flex items-center gap-1.5 mb-3 text-sm font-semibold text-ink-600 hover:text-ink-900 transition-colors">
+          <ArrowLeft className="w-4 h-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" /> Admin
+        </Link>
+        <PageHeader title="Blog" />
 
-        {error && (
-          <div className="flex items-center gap-2 bg-rose-50 text-rose-700 rounded-2xl p-3 text-sm mb-6">
-            <AlertCircle className="w-4 h-4 shrink-0" /> {error}
-          </div>
-        )}
+        {error && <Notice type="error">{error}</Notice>}
 
         {view === 'create' && (
-          <div className="bg-surface rounded-3xl shadow-card p-7">
-            <h2 className="font-display font-bold text-lg text-ink-900 mb-6">New Post</h2>
+          <Section title="New Post">
             <PostForm posts={posts} studios={studios} onSave={handleCreate} onCancel={() => setView('list')} />
-          </div>
+          </Section>
         )}
 
         {view === 'edit' && editing && (
-          <div className="bg-surface rounded-3xl shadow-card p-7">
-            <h2 className="font-display font-bold text-lg text-ink-900 mb-6">Edit Post</h2>
+          <Section title="Edit Post">
             <PostForm initial={editing} posts={posts} studios={studios} onSave={handleUpdate} onCancel={() => { setView('list'); setEditing(null); }} />
-          </div>
+          </Section>
         )}
 
         {view === 'list' && (
-          loading ? (
-            <div className="space-y-3">
-              {[1, 2, 3].map(i => <div key={i} className="h-20 bg-surface rounded-3xl animate-pulse shadow-card" />)}
-            </div>
-          ) : posts.length === 0 ? (
-            <div className="text-center py-20">
-              <span className="inline-grid place-items-center w-14 h-14 rounded-2xl bg-brand-50 text-brand-500 mx-auto mb-4">
-                <FileText className="w-6 h-6" />
-              </span>
-              <p className="font-display font-bold text-ink-800">No posts yet</p>
-              <p className="text-sm text-ink-400 mt-1">Click "New post" to get started.</p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {posts.map(post => (
-                <div key={post.id} className="bg-surface rounded-3xl shadow-card p-5 flex items-start gap-4">
-                  {post.cover_image && (
-                    <img src={post.cover_image} alt="" className="w-16 h-16 rounded-2xl object-cover flex-shrink-0" />
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${statusBadge(post.status)}`}>
-                        {post.status}
-                      </span>
-                      <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-ink-900 text-white">
-                        {(post.lang || 'en').toUpperCase()}
-                      </span>
-                      {post.translation && (
-                        <span className="text-xs text-ink-500 px-2 py-0.5 rounded-full bg-paper">
-                          ↔ {post.translation.lang?.toUpperCase()}: {post.translation.slug}
-                        </span>
+          <Section title="Posts"
+            action={<Button size="sm" onClick={() => setView('create')}>
+              <Plus className="w-4 h-4" strokeWidth={2.5} aria-hidden="true" /> New post
+            </Button>}>
+            {loading ? (
+              <div className="space-y-3" aria-hidden="true">
+                {[1, 2, 3].map(i => <div key={i} className="h-16 bg-paper rounded-xl animate-pulse" />)}
+              </div>
+            ) : posts.length === 0 ? (
+              <EmptyState Art={RunArt} title="No posts yet" body={'Click "New post" to get started.'} />
+            ) : (
+              <ul className="divide-y-2 divide-ink-100">
+                {posts.map(post => (
+                  <li key={post.id} className="py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-start gap-4">
+                    <div className="flex items-start gap-4 flex-1 min-w-0">
+                      {post.cover_image && (
+                        <img src={post.cover_image} alt="" className="w-16 h-16 rounded-xl border-2 border-ink-100 object-cover flex-shrink-0" />
                       )}
-                      {post.studio && (
-                        <span className="text-xs text-brand-700 px-2 py-0.5 rounded-full bg-brand-50">{post.studio.name}</span>
-                      )}
-                      {(post.tags || []).map(t => (
-                        <span key={t} className="text-xs text-ink-500 px-2 py-0.5 rounded-full bg-paper">{t}</span>
-                      ))}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap mb-1.5">
+                          <Tag tone={statusTone(post.status)}>{post.status}</Tag>
+                          <Tag tone="ink">{(post.lang || 'en').toUpperCase()}</Tag>
+                          {post.translation && (
+                            <Tag>↔ {post.translation.lang?.toUpperCase()}: {post.translation.slug}</Tag>
+                          )}
+                          {post.studio && <Tag tone="sky"><bdi>{post.studio.name}</bdi></Tag>}
+                          {(post.tags || []).map(t => (
+                            <Tag key={t}><bdi>{t}</bdi></Tag>
+                          ))}
+                        </div>
+                        <p className="font-bold text-ink-900 truncate" dir={post.lang === 'he' ? 'rtl' : 'ltr'}>{post.title}</p>
+                        <p className="text-xs text-ink-500 mt-0.5 tabular-nums">
+                          <span dir="ltr">{postPath(post)}</span> · <bdi>{post.author_name}</bdi>
+                          {post.published_at && ` · ${new Date(post.published_at).toLocaleDateString()}`}
+                        </p>
+                      </div>
                     </div>
-                    <p className="font-display font-bold text-ink-900 truncate" dir={post.lang === 'he' ? 'rtl' : 'ltr'}>{post.title}</p>
-                    <p className="text-xs text-ink-400 mt-0.5">
-                      {postPath(post)} · {post.author_name}
-                      {post.published_at && ` · ${new Date(post.published_at).toLocaleDateString()}`}
-                    </p>
-                  </div>
-                  <div className="flex gap-2 flex-shrink-0">
-                    <Link to={postPath(post)} target="_blank"
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-ink-50 text-ink-600 hover:bg-ink-100 transition">
-                      <ExternalLink className="w-3.5 h-3.5" /> View
-                    </Link>
-                    <button onClick={() => togglePublish(post)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-semibold transition ${post.status === 'published' ? 'bg-amber-100 text-amber-700 hover:bg-amber-200' : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'}`}>
-                      {post.status === 'published' ? 'Unpublish' : post.status === 'pending' ? 'Approve' : 'Publish'}
-                    </button>
-                    <button onClick={() => { setEditing(post); setView('edit'); }}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-brand-100 text-brand-700 hover:bg-brand-200 transition">
-                      <Pencil className="w-3.5 h-3.5" /> Edit
-                    </button>
-                    <button onClick={() => handleDelete(post.id)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700 hover:bg-rose-200 transition">
-                      <Trash2 className="w-3.5 h-3.5" /> Delete
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )
+                    <div className="flex gap-2 flex-wrap flex-shrink-0">
+                      <Link to={postPath(post)} target="_blank" className={outlineBtnSm}>
+                        <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" /> View
+                      </Link>
+                      <button type="button" onClick={() => togglePublish(post)} className={outlineBtnSm}>
+                        {post.status === 'published' ? 'Unpublish' : post.status === 'pending' ? 'Approve' : 'Publish'}
+                      </button>
+                      <button type="button" onClick={() => { setEditing(post); setView('edit'); }} className={outlineBtnSm}>
+                        <Pencil className="w-3.5 h-3.5" aria-hidden="true" /> Edit
+                      </button>
+                      <button type="button" onClick={() => handleDelete(post.id)} className={dangerBtnSm}>
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" /> Delete
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
         )}
       </div>
     </div>
