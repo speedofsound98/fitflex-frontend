@@ -82,15 +82,15 @@ export default function WeeklyMileageChart({ weekly = [], unit = 'km', goalKm = 
   return (
     <div>
       <div className="flex items-center justify-between mb-3">
-        <h2 className="font-display font-bold text-lg text-ink-900">
+        <h2 className="font-bold text-lg text-ink-900">
           {t('running.weeklyDistance', { unit })}
         </h2>
         <button
           type="button"
           onClick={() => setShowTable(s => !s)}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-500 hover:text-ink-800 px-3 py-1.5 rounded-full hover:bg-ink-50"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-ink-700 hover:text-ink-900 px-3 py-1.5 rounded-full border-2 border-ink-200 hover:border-ink-900 transition-colors"
         >
-          {showTable ? <BarChart3 className="w-3.5 h-3.5" /> : <Table2 className="w-3.5 h-3.5" />}
+          {showTable ? <BarChart3 className="w-3.5 h-3.5" aria-hidden="true" /> : <Table2 className="w-3.5 h-3.5" aria-hidden="true" />}
           {showTable ? t('running.showChart') : t('running.showTable')}
         </button>
       </div>
@@ -99,20 +99,20 @@ export default function WeeklyMileageChart({ weekly = [], unit = 'km', goalKm = 
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-ink-500 border-b border-ink-100">
-                <th className="py-2 font-semibold">{t('running.weekOf')}</th>
-                <th className="py-2 font-semibold text-right">{t('running.distance')}</th>
-                <th className="py-2 font-semibold text-right">{t('running.time')}</th>
-                <th className="py-2 font-semibold text-right">{t('running.runs')}</th>
+              <tr className="text-start text-ink-600 border-b-2 border-ink-100">
+                <th className="py-2 font-semibold text-start">{t('running.weekOf')}</th>
+                <th className="py-2 font-semibold text-end">{t('running.distance')}</th>
+                <th className="py-2 font-semibold text-end">{t('running.time')}</th>
+                <th className="py-2 font-semibold text-end">{t('running.runs')}</th>
               </tr>
             </thead>
             <tbody>
               {[...weekly].reverse().map(w => (
-                <tr key={w.week_start} className="border-b border-ink-50 text-ink-800">
+                <tr key={w.week_start} className="border-b border-ink-100 text-ink-800">
                   <td className="py-2">{weekLabel(w.week_start, locale)}</td>
-                  <td className="py-2 text-right tabular-nums">{formatDistance(w.distance_m, unit)}</td>
-                  <td className="py-2 text-right tabular-nums">{formatDuration(w.duration_s)}</td>
-                  <td className="py-2 text-right tabular-nums">{w.runs}</td>
+                  <td className="py-2 text-end font-semibold tabular-nums">{formatDistance(w.distance_m, unit)}</td>
+                  <td className="py-2 text-end font-semibold tabular-nums">{formatDuration(w.duration_s)}</td>
+                  <td className="py-2 text-end font-semibold tabular-nums">{w.runs}</td>
                 </tr>
               ))}
             </tbody>
@@ -197,7 +197,7 @@ export default function WeeklyMileageChart({ weekly = [], unit = 'km', goalKm = 
 
           {hover !== null && weekly[hover] && (
             <div
-              className="pointer-events-none absolute z-10 -translate-x-1/2 bg-surface shadow-card-lg rounded-2xl px-3 py-2 text-xs whitespace-nowrap border border-ink-100"
+              className="pointer-events-none absolute z-10 -translate-x-1/2 bg-surface shadow-card rounded-xl px-3 py-2 text-xs whitespace-nowrap border-2 border-ink-900"
               style={{
                 left: Math.min(Math.max(PAD.left + slot * hover + slot / 2, 70), width - 70),
                 top: Math.max(0, y(values[hover]) - 78),
@@ -207,7 +207,7 @@ export default function WeeklyMileageChart({ weekly = [], unit = 'km', goalKm = 
                 {t('running.weekOf')} {weekLabel(weekly[hover].week_start, locale)}
               </div>
               <div className="text-ink-700 tabular-nums mt-0.5">
-                <span className="font-semibold">{formatDistance(weekly[hover].distance_m, unit)}</span>
+                <span className="font-bold">{formatDistance(weekly[hover].distance_m, unit)}</span>
                 {' · '}{formatDuration(weekly[hover].duration_s)}
                 {' · '}{weekly[hover].runs} {t('running.runs')}
               </div>

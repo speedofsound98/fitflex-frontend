@@ -11,6 +11,8 @@ import { routeVia, heightProfile } from '../../utils/valhalla';
 import { elevationGain } from '../../utils/routeModel';
 import { smooth } from '../../utils/runStreams';
 import { formatDistance, formatDuration, M_PER_MI } from '../../utils/runFormat';
+import { Button } from '../ui';
+import { RUN, outlineBtn } from './RunUi';
 
 const api = import.meta.env.VITE_API_URL;
 const tz = () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return 'UTC'; } };
@@ -161,58 +163,57 @@ export default function RouteSuggestPanel({ start, onStart, unit, onResults, act
   return (
     <section aria-label={t('running.suggest.title')} className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="font-display font-bold text-ink-900 inline-flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-brand-500" aria-hidden="true" /> {t('running.suggest.title')}
+        <h3 className="font-bold text-lg text-ink-900 inline-flex items-center gap-2">
+          <Sparkles className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> {t('running.suggest.title')}
         </h3>
-        <button type="button" onClick={cancel} className="p-1.5 rounded-full text-ink-400 hover:text-ink-700 hover:bg-ink-50" aria-label={t('running.suggest.close')}>
+        <button type="button" onClick={cancel} className="p-2 rounded-full text-ink-600 hover:text-ink-900 hover:bg-ink-50" aria-label={t('running.suggest.close')}>
           <X className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
 
-      <div className="rounded-2xl bg-ink-50 p-3 text-sm text-ink-700 flex items-center justify-between gap-2">
+      <div className="rounded-xl border-2 border-ink-100 bg-ink-50 p-3 text-sm text-ink-800 flex items-center justify-between gap-2">
         <span>{start ? t('running.suggest.startSet') : t('running.suggest.pickStart')}</span>
-        <button type="button" onClick={locate} className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-700">
+        <button type="button" onClick={locate} className="shrink-0 inline-flex items-center gap-1 text-xs font-bold text-brand-700 hover:underline">
           <LocateFixed className="w-3.5 h-3.5" aria-hidden="true" /> {t('running.suggest.here')}
         </button>
       </div>
 
       <div className="space-y-3">
         <label className="block">
-          <span className="block text-xs font-semibold text-ink-500 uppercase tracking-wide mb-1.5">{t('running.suggest.distance', { unit })}</span>
+          <span className="block text-sm font-semibold text-ink-700 mb-1.5">{t('running.suggest.distance', { unit })}</span>
           <input type="number" inputMode="decimal" min="1" max={unit === 'mi' ? 31 : 50} step="0.5" value={dist}
             onChange={(e) => setDist(e.target.value)} placeholder="5"
-            className="w-full rounded-2xl bg-ink-50 px-3.5 py-2.5 text-ink-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-400" />
+            className="w-full rounded-full border-2 border-ink-200 bg-surface px-4 py-2.5 text-ink-900 tabular-nums focus:outline-none focus:border-ink-900 transition-colors" />
         </label>
         <div>
-          <span className="block text-xs font-semibold text-ink-500 uppercase tracking-wide mb-1.5">{t('running.suggest.style')}</span>
-          <div role="radiogroup" aria-label={t('running.suggest.style')} className="grid grid-cols-3 rounded-2xl bg-ink-50 p-1 text-xs font-semibold">
+          <span className="block text-sm font-semibold text-ink-700 mb-1.5">{t('running.suggest.style')}</span>
+          <div role="radiogroup" aria-label={t('running.suggest.style')} className="grid grid-cols-3 gap-1 rounded-full border-2 border-ink-200 bg-surface p-1 text-xs font-bold">
             {MODES.map(m => (
               <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)}
-                className={`rounded-xl py-2 ${mode === m ? 'bg-surface text-ink-900 shadow' : 'text-ink-500'}`}>
+                className={`rounded-full py-2 transition-colors ${mode === m ? 'bg-ink-900 text-surface' : 'text-ink-600 hover:bg-ink-50'}`}>
                 {t(`running.suggest.${m}`)}
               </button>
             ))}
           </div>
         </div>
       </div>
-      {mode === 'flat' && <p className="text-xs text-ink-500">{t('running.suggest.flatHint')}</p>}
-      {mode !== 'flat' && profile && !profile.runs_with_gps && <p className="text-xs text-ink-500">{t('running.suggest.noHistory')}</p>}
+      {mode === 'flat' && <p className="text-xs text-ink-600">{t('running.suggest.flatHint')}</p>}
+      {mode !== 'flat' && profile && !profile.runs_with_gps && <p className="text-xs text-ink-600">{t('running.suggest.noHistory')}</p>}
       <label className="flex items-start gap-2.5 text-sm text-ink-700 cursor-pointer">
         <input type="checkbox" checked={avoidOn} onChange={toggleAvoid} className="mt-0.5 h-4 w-4 accent-brand-500" />
-        <span>{t('running.suggest.avoidClosed')}<span className="block text-xs text-ink-500">{t('running.suggest.avoidClosedHint')}</span></span>
+        <span>{t('running.suggest.avoidClosed')}<span className="block text-xs text-ink-600">{t('running.suggest.avoidClosedHint')}</span></span>
       </label>
 
-      <button type="button" onClick={suggest} disabled={!start || !validTarget || !!busy}
-        className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-brand-500 text-white py-2.5 text-sm font-semibold shadow-pill hover:bg-brand-600 disabled:opacity-50">
+      <Button onClick={suggest} disabled={!start || !validTarget || !!busy} className="w-full">
         {busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Sparkles className="w-4 h-4" aria-hidden="true" />}
         {busy ? t('running.suggest.working', { done: busy.done, total: busy.total }) : t('running.suggest.go')}
-      </button>
+      </Button>
       {busy && (
-        <div className="h-1.5 rounded-full bg-ink-100 overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={busy.total} aria-valuenow={busy.done}>
-          <div className="h-full bg-brand-500 transition-all" style={{ width: `${Math.round(busy.done / busy.total * 100)}%` }} />
+        <div className="h-3 rounded-full border-2 border-ink-900 bg-surface overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={busy.total} aria-valuenow={busy.done}>
+          <div className="h-full transition-all" style={{ width: `${Math.round(busy.done / busy.total * 100)}%`, background: RUN.bg }} />
         </div>
       )}
-      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
 
       {results && (
         <ul className="space-y-2">
@@ -221,14 +222,14 @@ export default function RouteSuggestPanel({ start, onStart, unit, onResults, act
             return (
               <li key={i}>
                 <button type="button" onClick={() => onActive(i)} aria-pressed={active === i}
-                  className={`w-full text-start rounded-2xl p-3 border-2 transition ${active === i ? 'border-brand-500 bg-brand-50' : 'border-transparent bg-ink-50 hover:bg-ink-100'}`}>
+                  className={`w-full text-start rounded-xl p-3 bg-surface transition-colors ${active === i ? 'pop-card' : 'border-2 border-ink-100 hover:border-ink-400'}`}>
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="font-semibold text-ink-900">
+                    <span className="font-bold text-ink-900">
                       {String.fromCharCode(65 + i)} · {t(r.kind === 'loop' ? 'running.suggest.loop' : 'running.suggest.outBack')}
                     </span>
-                    <span className="font-display font-black text-ink-900 tabular-nums">{formatDistance(r.distance, unit, { digits: 1 })}</span>
+                    <span className="font-sans font-bold text-ink-900 tabular-nums" dir="ltr">{formatDistance(r.distance, unit, { digits: 1 })}</span>
                   </div>
-                  <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-600">
+                  <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-700 tabular-nums">
                     {fam !== null && mode !== 'flat' && (
                       <span>{mode === 'explore' ? t('running.suggest.newPct', { pct: Math.round((1 - fam) * 100) }) : t('running.suggest.knownPct', { pct: Math.round(fam * 100) })}</span>
                     )}
@@ -248,23 +249,21 @@ export default function RouteSuggestPanel({ start, onStart, unit, onResults, act
         </ul>
       )}
       {results && active != null && results[active] && (
-        <button type="button" onClick={() => onUse(results[active])}
-          className="w-full rounded-full bg-ink-900 text-surface py-2.5 text-sm font-semibold hover:bg-ink-800">
+        <Button tone="dark" size="sm" onClick={() => onUse(results[active])} className="w-full">
           {t('running.suggest.use')}
-        </button>
+        </Button>
       )}
-      {areasNote && <p className="text-xs text-amber-700 bg-amber-50 rounded-xl p-2.5">{areasNote}</p>}
+      {areasNote && <p className="text-xs text-amber-800 bg-amber-50 border-2 border-amber-200 rounded-xl p-2.5">{areasNote}</p>}
 
       {spotsOk && (results || spots.length > 0) && (
         <div className="space-y-2 border-t border-ink-100 pt-3">
           {markMode ? (
-            <div className="flex items-center justify-between gap-2 rounded-2xl bg-red-50 p-3 text-sm text-red-800">
+            <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-red-200 bg-red-50 p-3 text-sm text-red-800">
               <span>{t('running.suggest.markHint')}</span>
               <button type="button" onClick={() => onMarkMode?.(false)} className="shrink-0 text-xs font-semibold underline">{t('running.suggest.cancel')}</button>
             </div>
           ) : (
-            <button type="button" onClick={() => { setSpotMsg(''); onMarkMode?.(true); }}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-full border border-ink-200 py-2 text-sm font-semibold text-ink-700 hover:bg-ink-50">
+            <button type="button" onClick={() => { setSpotMsg(''); onMarkMode?.(true); }} className={`${outlineBtn} w-full`}>
               <Ban className="w-4 h-4" aria-hidden="true" /> {t('running.suggest.cantPass')}
             </button>
           )}
@@ -275,8 +274,8 @@ export default function RouteSuggestPanel({ start, onStart, unit, onResults, act
               <ul className="mt-1.5 space-y-1">
                 {spots.map((sp, i) => (
                   <li key={sp.id} className="flex items-center justify-between gap-2">
-                    <span className="truncate">{sp.note || t('running.suggest.spotN', { n: i + 1 })}</span>
-                    <button type="button" onClick={() => removeSpot(sp.id)} className="text-ink-400 hover:text-red-600" aria-label={t('running.suggest.removeSpot')}>
+                    <span className="truncate" dir="auto">{sp.note || t('running.suggest.spotN', { n: i + 1 })}</span>
+                    <button type="button" onClick={() => removeSpot(sp.id)} className="p-1 text-ink-500 hover:text-red-700" aria-label={t('running.suggest.removeSpot')}>
                       <X className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                   </li>

@@ -261,7 +261,6 @@
     "nRuns_one": "{{count}} run",
     "nRuns_other": "{{count}} runs",
     "recentRuns": "Recent runs",
-    "empty": "No runs yet. Log your first one to start your weekly chart.",
     "logFirst": "Log your first run",
     "loadMore": "Load more",
     "delete": "Delete run",
@@ -363,12 +362,13 @@
       "canView": "Shares their running with you",
       "notShared": "Not shared with you",
       "noMatches": "No members match that name.",
-      "empty": "No one here yet. Search for friends by name and follow them.",
       "friendsHint": "To be friends, you follow each other. Then each of you sees the other's running if it's set to Friends or Everyone.",
       "back": "Back to runners",
       "notAvailable": "This runner doesn't share their running with you.",
       "noRuns": "No runs yet.",
-      "thisWeek": "{{distance}} this week"
+      "thisWeek": "{{distance}} this week",
+      "emptyTitle": "No one here yet",
+      "emptyBody": "Search for friends by name and follow them."
     },
     "run": {
       "back": "Back to progress",
@@ -425,7 +425,6 @@
       "tab": "Routes",
       "title": "Your routes",
       "new": "New route",
-      "empty": "No routes yet. Build one on the map: click to add points and it follows the paths.",
       "back": "All routes",
       "notFound": "This route doesn't exist or isn't yours.",
       "name": "Route name",
@@ -453,7 +452,9 @@
       "logOnRoute": "Log a run on this route",
       "delete": "Delete route",
       "deleteConfirm": "Delete \"{{name}}\"?",
-      "unlink": "Not on this route"
+      "unlink": "Not on this route",
+      "emptyTitle": "No routes yet",
+      "emptyBody": "Build one on the map: click to add points and it follows the paths."
     },
     "suggest": {
       "tool": "Suggest a route",
@@ -527,8 +528,13 @@
         "20k": "20 km",
         "hm": "Half marathon",
         "fm": "Marathon"
-      }
-    }
+      },
+      "pr": "PR",
+      "emptyTitle": "Nothing to count yet",
+      "emptyBody": "Log a run or import your Garmin files. Your totals and best efforts show up here."
+    },
+    "emptyTitle": "No runs yet",
+    "emptyBody": "Log your first one to start your weekly chart."
   },
   "services": {
     "shiatsu": "Shiatsu",

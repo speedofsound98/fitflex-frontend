@@ -7,30 +7,12 @@ import authFetch from '../../utils/authFetch';
 import WeeklyMileageChart from '../../components/running/WeeklyMileageChart';
 import RouteThumb from '../../components/running/RouteThumb';
 import { formatDistance, formatDuration, formatPace, formatPacePerKm, toUnit } from '../../utils/runFormat';
+import { Button, EmptyState } from '../../components/ui';
+import { RunArt } from '../home/Illustrations';
+import { Panel, Stat, RUN, outlineBtn } from '../../components/running/RunUi';
 
 const api = import.meta.env.VITE_API_URL;
 const PAGE = 10;
-
-function Card({ children, className = '' }) {
-  return <div className={`bg-surface rounded-3xl shadow-card p-5 sm:p-6 ${className}`}>{children}</div>;
-}
-
-// `to`: the card opens that page (the run behind the longest run / best pace).
-function Stat({ Icon, label, value, sub, to }) {
-  const body = (
-    <>
-      <div className="flex items-center gap-2 text-ink-500 text-xs font-semibold uppercase tracking-wide">
-        <span className="w-7 h-7 rounded-2xl bg-brand-50 text-brand-600 grid place-items-center"><Icon className="w-3.5 h-3.5" /></span>
-        {label}
-      </div>
-      <div className="mt-3 font-display font-black text-2xl text-ink-900 tabular-nums">{value}</div>
-      {sub && <div className="text-xs text-ink-500 mt-0.5">{sub}</div>}
-    </>
-  );
-  return to
-    ? <Link to={to} className="block bg-surface rounded-3xl shadow-card p-5 hover:ring-2 hover:ring-brand-200 transition">{body}</Link>
-    : <Card className="!p-5">{body}</Card>;
-}
 
 // Mon–Sun strip: a dot per day, sized by distance (Strava's "this week" row).
 function DayStrip({ days, unit, locale }) {
@@ -50,7 +32,7 @@ function DayStrip({ days, unit, locale }) {
                 style={{ width: size, height: size }}
               />
             </div>
-            <span className={`text-[11px] ${isToday ? 'font-bold text-ink-900' : 'text-ink-400'}`}>
+            <span className={`text-xs ${isToday ? 'font-bold text-ink-900 underline underline-offset-4' : 'text-ink-500'}`}>
               {new Date(`${d.date}T00:00:00`).toLocaleDateString(locale, { weekday: 'narrow' })}
             </span>
           </div>
@@ -73,8 +55,8 @@ function GoalEditor({ goalKm, unit, onSave, t }) {
   };
   if (!editing) {
     return (
-      <button type="button" onClick={start} className="inline-flex items-center gap-1 text-xs font-semibold text-ink-500 hover:text-brand-600">
-        <Pencil className="w-3 h-3" /> {goalKm ? t('running.editGoal') : t('running.setGoal')}
+      <button type="button" onClick={start} className="inline-flex items-center gap-1 text-xs font-bold text-ink-600 hover:text-ink-900 hover:underline">
+        <Pencil className="w-3 h-3" aria-hidden="true" /> {goalKm ? t('running.editGoal') : t('running.setGoal')}
       </button>
     );
   }
@@ -83,13 +65,13 @@ function GoalEditor({ goalKm, unit, onSave, t }) {
       <input
         autoFocus type="number" min="0" step="0.5" value={val} onChange={e => setVal(e.target.value)}
         onKeyDown={e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') setEditing(false); }}
-        className="w-20 px-2 py-1 text-xs rounded-xl border border-ink-200 bg-surface text-ink-900"
+        className="w-20 px-3 py-1 text-xs rounded-full border-2 border-ink-200 bg-surface text-ink-900 tabular-nums focus:outline-none focus:border-ink-900"
         aria-label={t('running.weeklyGoal')}
       />
       <span className="text-xs text-ink-500">{unit}</span>
-      <button type="button" onClick={save} aria-label={t('common.save', 'Save')} className="text-emerald-600"><Check className="w-4 h-4" /></button>
-      <button type="button" onClick={() => setEditing(false)} aria-label={t('common.cancel', 'Cancel')} className="text-ink-400"><X className="w-4 h-4" /></button>
-      {err && <span className="text-xs text-red-600">{err}</span>}
+      <button type="button" onClick={save} aria-label={t('common.save', 'Save')} className="text-emerald-700"><Check className="w-4 h-4" aria-hidden="true" /></button>
+      <button type="button" onClick={() => setEditing(false)} aria-label={t('common.cancel', 'Cancel')} className="text-ink-500"><X className="w-4 h-4" aria-hidden="true" /></button>
+      {err && <span role="alert" className="text-xs text-red-700">{err}</span>}
     </span>
   );
 }
@@ -135,7 +117,7 @@ export default function Progress() {
   };
 
   if (!stats) {
-    return <div className="grid gap-4 md:grid-cols-3">{[0, 1, 2].map(i => <Card key={i} className="h-40 animate-pulse" />)}</div>;
+    return <div className="grid gap-4 md:grid-cols-3">{[0, 1, 2].map(i => <Panel key={i} className="h-40 animate-pulse" />)}</div>;
   }
 
   const wk = stats.this_week;
@@ -147,38 +129,40 @@ export default function Progress() {
     <div className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-3">
         {/* This week: the headline */}
-        <Card className="lg:col-span-1 min-w-0">
+        <Panel className="lg:col-span-1">
           <div className="flex items-center justify-between">
-            <h2 className="font-display font-bold text-lg text-ink-900">{t('running.thisWeek')}</h2>
+            <h2 className="font-bold text-lg text-ink-900">{t('running.thisWeek')}</h2>
             <GoalEditor goalKm={goalKm} unit={unit} onSave={savePrefs} t={t} />
           </div>
-          <div className="mt-4 font-display font-black text-5xl text-ink-900 tabular-nums tracking-tight">
-            {formatDistance(wk.distance_m, unit, { withUnit: false })}
-            <span className="text-xl font-bold text-ink-400 ml-1.5">{unit}</span>
+          <div className="mt-4 font-sans font-bold text-5xl text-ink-900 tabular-nums tracking-tight">
+            <span dir="ltr">
+              {formatDistance(wk.distance_m, unit, { withUnit: false })}
+              <span className="text-xl font-bold text-ink-500 ms-1.5">{unit}</span>
+            </span>
           </div>
           {goalPct !== null && (
             <div className="mt-3">
-              <div className="h-2 rounded-full bg-ink-100 overflow-hidden" role="progressbar" aria-valuenow={Math.round(goalPct)} aria-valuemin={0} aria-valuemax={100}>
-                <div className="h-full bg-brand-500 rounded-full" style={{ width: `${goalPct}%` }} />
+              <div className="h-3 rounded-full border-2 border-ink-900 bg-surface overflow-hidden" role="progressbar" aria-label={t('running.weeklyGoal')} aria-valuenow={Math.round(goalPct)} aria-valuemin={0} aria-valuemax={100}>
+                <div className="h-full" style={{ width: `${goalPct}%`, background: RUN.bg }} />
               </div>
               <div className="text-xs text-ink-500 mt-1.5 flex items-center gap-1">
-                <Target className="w-3 h-3" />
+                <Target className="w-3 h-3" aria-hidden="true" />
                 {t('running.goalProgress', { pct: Math.round(goalPct), goal: formatDistance(goalKm * 1000, unit, { digits: 1 }) })}
               </div>
             </div>
           )}
           <div className="grid grid-cols-3 gap-2 mt-5 text-sm">
-            <div><div className="text-ink-400 text-xs">{t('running.time')}</div><div className="font-semibold text-ink-900 tabular-nums">{formatDuration(wk.duration_s)}</div></div>
-            <div><div className="text-ink-400 text-xs">{t('running.elevation')}</div><div className="font-semibold text-ink-900 tabular-nums">{wk.elevation_gain_m} m</div></div>
-            <div><div className="text-ink-400 text-xs">{t('running.runsLabel')}</div><div className="font-semibold text-ink-900 tabular-nums">{wk.runs}</div></div>
+            <div><div className="text-ink-500 text-xs">{t('running.time')}</div><div className="font-bold text-ink-900 tabular-nums" dir="ltr">{formatDuration(wk.duration_s)}</div></div>
+            <div><div className="text-ink-500 text-xs">{t('running.elevation')}</div><div className="font-bold text-ink-900 tabular-nums" dir="ltr">{wk.elevation_gain_m} m</div></div>
+            <div><div className="text-ink-500 text-xs">{t('running.runsLabel')}</div><div className="font-bold text-ink-900 tabular-nums" dir="ltr">{wk.runs}</div></div>
           </div>
           <DayStrip days={wk.days} unit={unit} locale={locale} />
-        </Card>
+        </Panel>
 
         {/* Weekly mileage chart */}
-        <Card className="lg:col-span-2 min-w-0">
+        <Panel className="lg:col-span-2">
           <WeeklyMileageChart weekly={stats.weekly} unit={unit} goalKm={goalKm} />
-        </Card>
+        </Panel>
       </div>
 
       {/* Totals */}
@@ -191,21 +175,16 @@ export default function Progress() {
       </div>
 
       {/* Activity feed */}
-      <Card>
-        <div className="flex items-center justify-between mb-2">
-          <h2 className="font-display font-bold text-lg text-ink-900">{t('running.recentRuns')}</h2>
-          <Link to="/running/log" className="text-sm font-semibold text-brand-600 hover:text-brand-700">+ {t('running.tabLog')}</Link>
+      <Panel>
+        <div className="flex items-center justify-between gap-3 mb-2">
+          <h2 className="font-bold text-lg text-ink-900">{t('running.recentRuns')}</h2>
+          {(loadingRuns || runs.length > 0) && <Link to="/running/log" className="text-sm font-bold text-brand-700 hover:underline">+ {t('running.tabLog')}</Link>}
         </div>
         {loadingRuns ? (
-          <div className="py-10 text-center text-ink-400 text-sm">…</div>
+          <div className="py-10 text-center text-ink-500 text-sm" aria-busy="true">…</div>
         ) : runs.length === 0 ? (
-          <div className="py-12 text-center">
-            <Footprints className="w-8 h-8 mx-auto text-ink-300" />
-            <p className="mt-3 text-ink-500">{t('running.empty')}</p>
-            <Link to="/running/log" className="inline-block mt-4 px-5 py-2.5 rounded-full bg-brand-500 text-white text-sm font-semibold shadow-pill hover:bg-brand-600">
-              {t('running.logFirst')}
-            </Link>
-          </div>
+          <EmptyState Art={RunArt} title={t('running.emptyTitle')} body={t('running.emptyBody')}
+            action={<Button to="/running/log">{t('running.logFirst')}</Button>} />
         ) : (
           <ul className="divide-y divide-ink-100">
             {runs.map(r => (
@@ -213,37 +192,37 @@ export default function Progress() {
                 <Link to={`/running/runs/${r.id}`} className="shrink-0" aria-hidden="true" tabIndex={-1}><RouteThumb geometry={r.geometry} className="w-16 h-16" /></Link>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-2 flex-wrap">
-                    <Link to={`/running/runs/${r.id}`} className="font-semibold text-ink-900 truncate hover:text-brand-600">{r.title}</Link>
-                    <span className="text-xs text-ink-400">
+                    <Link to={`/running/runs/${r.id}`} dir="auto" className="font-bold text-ink-900 truncate hover:underline">{r.title}</Link>
+                    <span className="text-xs text-ink-500">
                       {new Date(r.started_at).toLocaleString(locale, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
                     </span>
                   </div>
-                  <div className="mt-1 flex gap-5 text-sm tabular-nums">
-                    <span><span className="text-ink-400 text-xs block">{t('running.distance')}</span><span className="font-semibold text-ink-900">{formatDistance(r.distance_m, unit)}</span></span>
-                    <span><span className="text-ink-400 text-xs block">{t('running.pace')}</span><span className="font-semibold text-ink-900">{formatPace(r.duration_s, r.distance_m, unit)}</span></span>
-                    <span><span className="text-ink-400 text-xs block">{t('running.time')}</span><span className="font-semibold text-ink-900">{formatDuration(r.duration_s)}</span></span>
+                  <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm tabular-nums">
+                    <span><span className="text-ink-500 text-xs block">{t('running.distance')}</span><span className="font-bold text-ink-900" dir="ltr">{formatDistance(r.distance_m, unit)}</span></span>
+                    <span><span className="text-ink-500 text-xs block">{t('running.pace')}</span><span className="font-bold text-ink-900" dir="ltr">{formatPace(r.duration_s, r.distance_m, unit)}</span></span>
+                    <span><span className="text-ink-500 text-xs block">{t('running.time')}</span><span className="font-bold text-ink-900" dir="ltr">{formatDuration(r.duration_s)}</span></span>
                     {r.summary?.avg_hr && (
-                      <span className="hidden sm:inline"><span className="text-ink-400 text-xs block">{t('running.run.hrShort')}</span><span className="font-semibold text-ink-900">{r.summary.avg_hr}</span></span>
+                      <span className="hidden sm:inline"><span className="text-ink-500 text-xs block">{t('running.run.hrShort')}</span><span className="font-bold text-ink-900" dir="ltr">{r.summary.avg_hr}</span></span>
                     )}
                     {r.elevation_gain_m != null && (
-                      <span className="hidden sm:inline"><span className="text-ink-400 text-xs block">{t('running.elevation')}</span><span className="font-semibold text-ink-900">{r.elevation_gain_m} m</span></span>
+                      <span className="hidden sm:inline"><span className="text-ink-500 text-xs block">{t('running.elevation')}</span><span className="font-bold text-ink-900" dir="ltr">{r.elevation_gain_m} m</span></span>
                     )}
                   </div>
-                  {r.route_name && <div className="text-xs text-ink-500 mt-1">{t('running.onRoute', { name: r.route_name })}</div>}
+                  {r.route_name && <div className="text-xs text-ink-500 mt-1"><bdi>{t('running.onRoute', { name: r.route_name })}</bdi></div>}
                 </div>
-                <button type="button" onClick={() => remove(r)} aria-label={t('running.delete')} className="p-2 rounded-full text-ink-300 hover:text-red-600 hover:bg-red-50">
-                  <Trash2 className="w-4 h-4" />
+                <button type="button" onClick={() => remove(r)} aria-label={t('running.delete')} className="p-2.5 rounded-full text-ink-500 hover:text-red-700 hover:bg-red-50">
+                  <Trash2 className="w-4 h-4" aria-hidden="true" />
                 </button>
               </li>
             ))}
           </ul>
         )}
         {more && (
-          <button type="button" onClick={loadMore} className="mt-3 w-full py-2.5 rounded-full text-sm font-semibold text-ink-600 hover:bg-ink-50">
-            {t('running.loadMore')}
-          </button>
+          <div className="mt-3 text-center">
+            <button type="button" onClick={loadMore} className={outlineBtn}>{t('running.loadMore')}</button>
+          </div>
         )}
-      </Card>
+      </Panel>
     </div>
   );
 }

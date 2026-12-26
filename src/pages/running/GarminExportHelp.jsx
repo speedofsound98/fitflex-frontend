@@ -4,6 +4,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { HelpCircle, ExternalLink, Footprints, Archive, Watch } from 'lucide-react';
+import { Tag } from '../../components/ui';
 
 const CONNECT_ACTIVITIES = 'https://connect.garmin.com/modern/activities';
 const DATA_MANAGEMENT = 'https://www.garmin.com/account/datamanagement/';
@@ -11,7 +12,7 @@ const DATA_MANAGEMENT = 'https://www.garmin.com/account/datamanagement/';
 function Ext({ href, children }) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer"
-      className="inline-flex items-center gap-0.5 font-semibold text-brand-600 hover:text-brand-700 underline-offset-2 hover:underline">
+      className="inline-flex items-center gap-0.5 font-semibold text-brand-700 underline-offset-2 hover:underline">
       {children}<ExternalLink className="w-3 h-3" aria-hidden="true" />
     </a>
   );
@@ -19,13 +20,13 @@ function Ext({ href, children }) {
 
 function Section({ Icon, title, best, children }) {
   return (
-    <div className="rounded-2xl bg-ink-50 p-4">
-      <div className="flex items-center gap-2 font-semibold text-ink-900">
-        <Icon className="w-4 h-4 text-brand-600" aria-hidden="true" />
+    <div className="rounded-xl bg-ink-50 p-4">
+      <div className="flex flex-wrap items-center gap-2 font-bold text-ink-900">
+        <Icon className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
         {title}
-        {best && <span className="ml-1 rounded-full bg-brand-100 text-brand-700 text-[11px] px-2 py-0.5">{best}</span>}
+        {best && <Tag tone="orange">{best}</Tag>}
       </div>
-      <ol className="mt-2 ml-5 list-decimal space-y-1 text-sm text-ink-700">{children}</ol>
+      <ol className="mt-2 ms-5 list-decimal space-y-1 text-sm text-ink-700">{children}</ol>
     </div>
   );
 }
@@ -34,11 +35,11 @@ export default function GarminExportHelp() {
   const { t } = useTranslation();
   const k = (key, def) => t(`running.garmin.help.${key}`, def);
   return (
-    <details className="group rounded-2xl border border-ink-100 px-4 py-3 [&_summary::-webkit-details-marker]:hidden">
-      <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-ink-700 hover:text-ink-900 list-none">
-        <HelpCircle className="w-4 h-4 text-brand-600" aria-hidden="true" />
+    <details className="group rounded-2xl border-2 border-ink-100 px-4 py-3 [&_summary::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer items-center gap-2 text-sm font-bold text-ink-800 hover:text-ink-900 list-none">
+        <HelpCircle className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
         {k('title', 'Where do I find my files in Garmin?')}
-        <span className="ml-auto text-xs font-normal text-ink-400 group-open:hidden">{k('show', 'Show steps')}</span>
+        <span className="ms-auto text-xs font-semibold text-ink-600 group-open:hidden">{k('show', 'Show steps')}</span>
       </summary>
 
       <div className="mt-3 space-y-3">
@@ -61,7 +62,7 @@ export default function GarminExportHelp() {
           <li>{k('watch3', 'On a Mac, newer watches may not show up in Finder. Use a file-transfer app such as OpenMTP.')}</li>
         </Section>
 
-        <p className="text-xs text-ink-400">{k('note', 'Garmin sometimes renames its menus. If a step looks different, look for "Export" in the same place.')}</p>
+        <p className="text-xs text-ink-500">{k('note', 'Garmin sometimes renames its menus. If a step looks different, look for "Export" in the same place.')}</p>
       </div>
     </details>
   );

@@ -12,6 +12,7 @@ import { unzip, unzipSync } from 'fflate';
 import authFetch from '../../utils/authFetch';
 import { formatDistance, browserTz } from '../../utils/runFormat';
 import GarminExportHelp from './GarminExportHelp';
+import { RUN } from '../../components/running/RunUi';
 
 const api = import.meta.env.VITE_API_URL;
 const BATCH_BYTES = 10 * 1024 * 1024 - 128 * 1024; // leave room for multipart overhead
@@ -194,42 +195,42 @@ export default function GarminImport({ unit = 'km', onImported }) {
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
         onDragLeave={() => setDrag(false)}
         onDrop={(e) => { e.preventDefault(); setDrag(false); run(e.dataTransfer.files); }}
-        className={`flex flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed px-6 py-8 text-center transition-colors ${busy ? 'cursor-wait' : 'cursor-pointer'} ${drag ? 'border-brand-500 bg-brand-500/5' : 'border-ink-200 hover:border-brand-500'}`}
+        className={`flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-6 py-8 text-center transition-colors ${busy ? 'cursor-wait' : 'cursor-pointer'} ${drag ? 'border-ink-900 bg-ink-50' : 'border-ink-300 hover:border-ink-900'}`}
       >
-        {busy ? <Loader2 className="w-6 h-6 animate-spin text-brand-500" aria-hidden="true" /> : <Upload className="w-6 h-6 text-brand-500" aria-hidden="true" />}
-        <p className="font-medium text-ink-800">{t('running.garmin.dropTitle', 'Drop .FIT, .GPX, .TCX files or your Garmin export .zip')}</p>
-        <p className="text-sm text-ink-500">{t('running.garmin.dropHint', 'From Garmin Connect, your full Garmin data export, or copied off your watch (GARMIN/Activity).')}</p>
+        {busy ? <Loader2 className="w-6 h-6 animate-spin text-ink-700" aria-hidden="true" /> : <Upload className="w-6 h-6 text-ink-700" strokeWidth={1.75} aria-hidden="true" />}
+        <p className="font-bold text-ink-900">{t('running.garmin.dropTitle', 'Drop .FIT, .GPX, .TCX files or your Garmin export .zip')}</p>
+        <p className="text-sm text-ink-600">{t('running.garmin.dropHint', 'From Garmin Connect, your full Garmin data export, or copied off your watch (GARMIN/Activity).')}</p>
         <input ref={input} type="file" accept={ACCEPT} multiple className="hidden" onChange={(e) => run(e.target.files)} />
       </div>
 
       <GarminExportHelp />
 
       {progress && (
-        <div className="rounded-2xl border border-ink-100 p-4 space-y-2" role="status" aria-live="polite">
+        <div className="rounded-2xl border-2 border-ink-100 p-4 space-y-2" role="status" aria-live="polite">
           <div className="flex items-center justify-between gap-3 text-sm">
-            <span className="font-medium text-ink-800">
+            <span className="font-bold text-ink-900 tabular-nums">
               {progress.phase === 'reading'
                 ? t('running.garmin.reading', 'Reading files…')
                 : t('running.garmin.progress', '{{done}} of {{total}} files', { done: progress.done, total: progress.total })}
             </span>
             {busy && (
               <button type="button" onClick={() => { cancelled.current = true; }}
-                className="inline-flex items-center gap-1 text-ink-500 hover:text-ink-800">
+                className="inline-flex items-center gap-1 font-bold text-ink-600 hover:text-ink-900">
                 <X className="w-4 h-4" aria-hidden="true" /> {t('running.garmin.stop', 'Stop')}
               </button>
             )}
           </div>
-          <div className="h-2 rounded-full bg-ink-100 overflow-hidden">
-            <div className="h-full bg-brand-500 transition-all" style={{ width: `${pct}%` }} />
+          <div className="h-3 rounded-full border-2 border-ink-900 bg-surface overflow-hidden">
+            <div className="h-full transition-all" style={{ width: `${pct}%`, background: RUN.bg }} />
           </div>
-          <p className="text-sm text-ink-600">
+          <p className="text-sm text-ink-700 tabular-nums">
             {t('running.garmin.progressStats', '{{inserted}} new runs ({{distance}}) · {{upgraded}} updated with more data · {{duplicates}} already here · {{skipped}} not runs · {{failed}} unreadable', {
               inserted: progress.inserted, upgraded: progress.upgraded, duplicates: progress.duplicates, skipped: progress.skipped,
               failed: progress.failed, distance: formatDistance(progress.distance_m, unit),
             })}
           </p>
           {progress.phase === 'done' && (
-            <p className="flex items-center gap-2 text-sm text-emerald-700">
+            <p className="flex items-center gap-2 text-sm font-semibold text-emerald-700">
               <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> {t('running.garmin.importDone', 'Import finished.')}
             </p>
           )}
@@ -237,7 +238,7 @@ export default function GarminImport({ unit = 'km', onImported }) {
       )}
 
       {error && (
-        <p className="flex items-start gap-2 rounded-2xl px-3 py-2 text-sm text-red-600 bg-red-50" role="alert">
+        <p className="flex items-start gap-2 rounded-2xl px-3 py-2 text-sm text-red-700 bg-red-50" role="alert">
           <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" /> <span>{error}</span>
         </p>
       )}

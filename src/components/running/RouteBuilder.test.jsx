@@ -115,5 +115,20 @@ describe('RouteBuilder', () => {
       expect(window.__pwned).toBeUndefined()
       expect(screen.getByRole('link', { name: /Loop/ })).toHaveAttribute('href', '/running/routes/7')
     })
+
+    it('with no routes: an empty state offering to build or suggest one', async () => {
+      authFetch.mockResolvedValue({ ok: true, json: () => Promise.resolve({ routes: [] }) })
+      const Shell = () => <Outlet context={{ prefs: { unit: 'km' } }} />
+      render(
+        <MemoryRouter initialEntries={['/running/routes']}>
+          <Routes><Route path="/running" element={<Shell />}><Route path="routes" element={<RouteList />} /></Route></Routes>
+        </MemoryRouter>
+      )
+      expect(await screen.findByRole('heading', { name: 'running.routes.emptyTitle' })).toBeInTheDocument()
+      expect(screen.getByText('running.routes.emptyBody')).toBeInTheDocument()
+      // the two ways forward appear once, inside the empty state
+      expect(screen.getByRole('link', { name: /running.routes.new/ })).toHaveAttribute('href', '/running/routes/new')
+      expect(screen.getByRole('link', { name: /running.suggest.tool/ })).toHaveAttribute('href', '/running/routes/new?suggest=1')
+    })
   })
 })

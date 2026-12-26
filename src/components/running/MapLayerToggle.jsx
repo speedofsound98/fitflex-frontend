@@ -9,10 +9,10 @@ export default function MapLayerToggle({ layer, onChange }) {
   if (!SATELLITE_LAYER) return null;
   return (
     <div role="radiogroup" aria-label={t('running.map.layer')}
-      className="absolute bottom-3 start-3 z-[1000] inline-flex rounded-full bg-surface/95 p-1 text-xs font-semibold shadow">
+      className="absolute bottom-3 start-3 z-[1000] inline-flex rounded-full border-2 border-ink-900 bg-surface p-1 text-xs font-bold shadow">
       {['map', 'satellite'].map(id => (
         <button key={id} type="button" role="radio" aria-checked={layer.id === id} onClick={() => onChange(id)}
-          className={`rounded-full px-3 py-1.5 ${layer.id === id ? 'bg-ink-900 text-surface' : 'text-ink-600 hover:text-ink-900'}`}>
+          className={`rounded-full px-3 py-1.5 transition-colors ${layer.id === id ? 'bg-ink-900 text-surface' : 'text-ink-700 hover:text-ink-900'}`}>
           {t(`running.map.${id}`)}
         </button>
       ))}

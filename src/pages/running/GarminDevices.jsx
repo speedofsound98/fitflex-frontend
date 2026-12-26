@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import authFetch from '../../utils/authFetch';
 import GarminImport from './GarminImport';
+import { Button } from '../../components/ui';
+import { outlineBtn } from '../../components/running/RunUi';
 
 const api = import.meta.env.VITE_API_URL;
 
@@ -32,7 +34,7 @@ function fmtDate(v, lng) {
 
 function Notice({ kind, children }) {
   const Icon = kind === 'error' ? AlertCircle : CheckCircle2;
-  const cls = kind === 'error' ? 'text-red-600 bg-red-50' : 'text-emerald-700 bg-emerald-50';
+  const cls = kind === 'error' ? 'text-red-700 bg-red-50' : 'text-emerald-800 bg-emerald-50';
   return (
     <p className={`flex items-start gap-2 rounded-2xl px-3 py-2 text-sm ${cls}`} role={kind === 'error' ? 'alert' : 'status'}>
       <Icon className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
@@ -74,7 +76,7 @@ function ApiKeyForm({ onConnected }) {
   return (
     <form onSubmit={submit} className="space-y-3">
       <button type="button" onClick={() => setHelp(h => !h)}
-        className="flex items-center gap-1 text-sm font-medium text-brand-500 hover:underline" aria-expanded={help}>
+        className="flex items-center gap-1 text-sm font-bold text-brand-700 hover:underline" aria-expanded={help}>
         <ChevronDown className={`w-4 h-4 transition-transform ${help ? 'rotate-180' : ''}`} aria-hidden="true" />
         {t('running.garmin.howToKey', 'How do I get an API key?')}
       </button>
@@ -83,7 +85,7 @@ function ApiKeyForm({ onConnected }) {
           <li>
             {t('running.garmin.keyStep1', 'Open Garmin Connect on the web and sign in.')}{' '}
             <a href="https://connect.garmin.com/" target="_blank" rel="noopener noreferrer"
-              className="inline-flex items-center gap-0.5 text-brand-500 hover:underline">
+              className="inline-flex items-center gap-0.5 font-semibold text-brand-700 hover:underline">
               connect.garmin.com <ExternalLink className="w-3 h-3" aria-hidden="true" />
             </a>
           </li>
@@ -93,22 +95,21 @@ function ApiKeyForm({ onConnected }) {
         </ol>
       )}
       <label className="block">
-        <span className="text-sm font-medium text-ink-700">{t('running.garmin.apiKey', 'Personal API key')}</span>
+        <span className="text-sm font-semibold text-ink-700">{t('running.garmin.apiKey', 'Personal API key')}</span>
         <input type="password" value={apiKey} onChange={e => setApiKey(e.target.value)} required
           autoComplete="off" spellCheck={false} maxLength={2048}
-          className="mt-1 w-full rounded-2xl border border-ink-200 bg-surface px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          className="mt-1 w-full rounded-full border-2 border-ink-200 bg-surface px-4 py-2.5 text-sm text-ink-900 focus:outline-none focus:border-ink-900 transition-colors" />
       </label>
       <label className="block">
-        <span className="text-sm font-medium text-ink-700">{t('running.garmin.keyExpires', 'Key expires on (optional)')}</span>
+        <span className="text-sm font-semibold text-ink-700">{t('running.garmin.keyExpires', 'Key expires on (optional)')}</span>
         <input type="date" value={expiresAt} onChange={e => setExpiresAt(e.target.value)}
-          className="mt-1 w-full rounded-2xl border border-ink-200 bg-surface px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          className="mt-1 w-full rounded-full border-2 border-ink-200 bg-surface px-4 py-2.5 text-sm text-ink-900 focus:outline-none focus:border-ink-900 transition-colors" />
       </label>
       {error && <Notice kind="error">{error}</Notice>}
-      <button type="submit" disabled={busy || !apiKey.trim()}
-        className="inline-flex items-center gap-2 rounded-full bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
+      <Button type="submit" size="sm" disabled={busy || !apiKey.trim()}>
         {busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <KeyRound className="w-4 h-4" aria-hidden="true" />}
         {t('running.garmin.connect', 'Connect')}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -178,11 +179,11 @@ function ProviderRow({ p, onChange, onSynced }) {
   const lastSync = fmtDate(p.lastSyncAt, i18n.language);
 
   return (
-    <div className="rounded-2xl border border-ink-100 p-4 space-y-3">
+    <div className="rounded-2xl border-2 border-ink-100 p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="font-semibold text-ink-900">{title}</p>
-          <p className="text-sm text-ink-500">
+          <p className="font-bold text-ink-900">{title}</p>
+          <p className="text-sm text-ink-600">
             {p.connected
               ? [t('running.garmin.connected', 'Connected'),
                  expires && t('running.garmin.expires', 'expires {{date}}', { date: expires }),
@@ -193,14 +194,12 @@ function ProviderRow({ p, onChange, onSynced }) {
         {p.connected && (
           <div className="flex flex-wrap gap-2">
             {p.capabilities?.pull && (
-              <button type="button" onClick={sync} disabled={!!busy || p.syncing}
-                className="inline-flex items-center gap-2 rounded-full bg-brand-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+              <Button size="sm" onClick={sync} disabled={!!busy || p.syncing}>
                 <RefreshCw className={`w-4 h-4 ${busy === 'sync' || p.syncing ? 'animate-spin' : ''}`} aria-hidden="true" />
                 {t('running.garmin.syncNow', 'Sync now')}
-              </button>
+              </Button>
             )}
-            <button type="button" onClick={disconnect} disabled={!!busy}
-              className="inline-flex items-center gap-2 rounded-full border border-ink-200 px-4 py-2 text-sm font-medium text-ink-700 disabled:opacity-50">
+            <button type="button" onClick={disconnect} disabled={!!busy} className={outlineBtn}>
               <Unlink className="w-4 h-4" aria-hidden="true" />
               {t('running.garmin.disconnect', 'Disconnect')}
             </button>
@@ -213,11 +212,10 @@ function ProviderRow({ p, onChange, onSynced }) {
 
       {!p.connected && p.connectMethod === 'api_key' && <ApiKeyForm onConnected={onChange} />}
       {!p.connected && p.connectMethod === 'redirect' && (
-        <button type="button" onClick={oauth} disabled={!!busy}
-          className="inline-flex items-center gap-2 rounded-full bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
+        <Button size="sm" onClick={oauth} disabled={!!busy}>
           <Link2 className="w-4 h-4" aria-hidden="true" />
           {t('running.garmin.connectWithGarmin', 'Connect with Garmin')}
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -249,20 +247,20 @@ export default function GarminDevices() {
   return (
     <div className="space-y-6">
       {(providers === null || providers.length > 0 || error) && (
-        <section className="bg-surface rounded-3xl shadow-card p-6 space-y-5">
-          <h2 className="flex items-center gap-2 font-display text-xl font-bold text-ink-900">
-            <Watch className="w-5 h-5 text-brand-500" aria-hidden="true" />
+        <section className="bg-surface rounded-2xl border-2 border-ink-100 p-5 sm:p-6 space-y-5">
+          <h2 className="flex items-center gap-2 text-xl font-bold text-ink-900">
+            <Watch className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
             {t('running.garmin.devices', 'Devices')}
           </h2>
           {error && <Notice kind="error">{error}</Notice>}
-          {providers === null && <Loader2 className="w-5 h-5 animate-spin text-ink-400" aria-label={t('running.garmin.loading', 'Loading')} />}
+          {providers === null && <Loader2 className="w-5 h-5 animate-spin text-ink-500" aria-label={t('running.garmin.loading', 'Loading')} />}
           {providers?.map(p => <ProviderRow key={p.kind} p={p} onChange={load} onSynced={statsChanged} />)}
         </section>
       )}
 
-      <section className="bg-surface rounded-3xl shadow-card p-6 space-y-5">
-        <h2 className="flex items-center gap-2 font-display text-xl font-bold text-ink-900">
-          <Upload className="w-5 h-5 text-brand-500" aria-hidden="true" />
+      <section className="bg-surface rounded-2xl border-2 border-ink-100 p-5 sm:p-6 space-y-5">
+        <h2 className="flex items-center gap-2 text-xl font-bold text-ink-900">
+          <Upload className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
           {t('running.garmin.importTitle', 'Import activities')}
         </h2>
         <GarminImport unit={unit} onImported={statsChanged} />

@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { AlertCircle } from 'lucide-react';
 import authFetch from '../../utils/authFetch';
 import { inputClass } from '../../components/AuthShell';
+import { Button, Tag } from '../../components/ui';
+import { labelClass, outlineBtn } from '../../components/running/RunUi';
 import { M_PER_MI, browserTz, formatPace, localDateTimeInput, parseClock } from '../../utils/runFormat';
 
 const api = import.meta.env.VITE_API_URL;
@@ -81,21 +83,23 @@ export default function LogRun() {
     }
   };
 
-  const label = 'block text-xs font-semibold text-ink-500 uppercase tracking-wide mb-1.5';
+  const label = labelClass;
 
   return (
-    <form onSubmit={submit} className="bg-surface rounded-3xl shadow-card p-6 sm:p-8 max-w-2xl space-y-5">
-      <h2 className="font-display font-bold text-xl text-ink-900">{t('running.logTitle')}</h2>
+    <form onSubmit={submit} className="bg-surface rounded-2xl border-2 border-ink-100 p-6 sm:p-8 max-w-2xl space-y-5">
+      <h2 className="font-bold text-xl text-ink-900">{t('running.logTitle')}</h2>
       {route && (
-        <p className="inline-flex items-center gap-2 rounded-full bg-brand-50 text-brand-700 text-sm font-semibold px-3.5 py-1.5">
-          {t('running.onRoute', { name: route.name })}
-          <button type="button" onClick={() => setRoute(null)} className="text-brand-500 hover:text-brand-800" aria-label={t('running.routes.unlink')}>×</button>
+        <p>
+          <Tag tone="orange" className="text-sm">
+            <bdi>{t('running.onRoute', { name: route.name })}</bdi>
+            <button type="button" onClick={() => setRoute(null)} className="ms-1 -me-1 grid h-5 w-5 place-items-center rounded-full hover:bg-black/10" aria-label={t('running.routes.unlink')}>×</button>
+          </Tag>
         </p>
       )}
 
       {error && (
-        <div className="p-3 rounded-2xl bg-red-100 text-red-700 text-sm flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" /> {error}
+        <div role="alert" className="p-3 rounded-2xl bg-red-100 text-red-700 text-sm flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" /> {error}
         </div>
       )}
 
@@ -110,7 +114,7 @@ export default function LogRun() {
         </div>
         <div>
           <span className={label}>{t('running.pace')}</span>
-          <div className="px-4 py-3 rounded-2xl bg-ink-50 font-semibold text-ink-900 tabular-nums">{pace}</div>
+          <div className="px-4 py-2.5 rounded-full border-2 border-ink-100 bg-ink-50 font-bold text-ink-900 tabular-nums" dir="ltr" aria-live="polite">{pace}</div>
         </div>
       </div>
 
@@ -120,26 +124,26 @@ export default function LogRun() {
           <input id="run-start" type="datetime-local" required value={form.started_at} max={localDateTimeInput()} onChange={set('started_at')} className={inputClass} />
         </div>
         <div>
-          <label className={label} htmlFor="run-elev">{t('running.elevation')} (m) <span className="normal-case font-normal">· {t('running.optional')}</span></label>
+          <label className={label} htmlFor="run-elev">{t('running.elevation')} (m) <span className="font-normal text-ink-500">· {t('running.optional')}</span></label>
           <input id="run-elev" type="number" min="0" step="1" value={form.elevation} onChange={set('elevation')} className={inputClass} />
         </div>
       </div>
 
       <div>
-        <label className={label} htmlFor="run-title">{t('running.runTitle')} <span className="normal-case font-normal">· {t('running.optional')}</span></label>
+        <label className={label} htmlFor="run-title">{t('running.runTitle')} <span className="font-normal text-ink-500">· {t('running.optional')}</span></label>
         <input id="run-title" type="text" maxLength={120} value={form.title} onChange={set('title')} className={inputClass} placeholder={t('running.titlePlaceholder')} />
       </div>
 
       <div>
-        <label className={label} htmlFor="run-notes">{t('running.notes')} <span className="normal-case font-normal">· {t('running.optional')}</span></label>
+        <label className={label} htmlFor="run-notes">{t('running.notes')} <span className="font-normal text-ink-500">· {t('running.optional')}</span></label>
         <textarea id="run-notes" rows={3} maxLength={2000} value={form.notes} onChange={set('notes')} className={inputClass} />
       </div>
 
-      <div className="flex gap-3">
-        <button type="submit" disabled={saving} className="px-6 py-3 rounded-full bg-brand-500 text-white font-semibold shadow-pill hover:bg-brand-600 disabled:opacity-60">
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" disabled={saving}>
           {saving ? t('running.saving') : t('running.saveRun')}
-        </button>
-        <button type="button" onClick={() => navigate('/running')} className="px-6 py-3 rounded-full text-ink-600 font-semibold hover:bg-ink-50">
+        </Button>
+        <button type="button" onClick={() => navigate('/running')} className={`${outlineBtn} px-6 py-3`}>
           {t('common.cancel', 'Cancel')}
         </button>
       </div>
