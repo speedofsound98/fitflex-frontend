@@ -1,36 +1,37 @@
-// src/pages/EventDetail.jsx
+// src/pages/EventDetail.jsx — one group event and who's coming. The event's title is the page's
+// poster title on the "Pack Animal" band; dates and replies are Tags.
 import authFetch from '../utils/authFetch';
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import {
-  Check, HelpCircle, X, CalendarDays, Clock, MapPin, ArrowLeft,
-  AlertCircle, CheckCircle2,
-} from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Check, HelpCircle, X, CalendarDays, Clock, MapPin, ArrowLeft } from 'lucide-react';
 import Navbar from '../components/NavBar';
 import { inputClass } from '../components/AuthShell';
+import { EmptyState, Button, Tag, SiteFooter } from '../components/ui';
+import { PackBand, Notice, Initial } from '../components/CommunityBits';
+import { quiet, dateLocale } from '../utils/community';
+import { PackArt } from './home/Illustrations';
 import usePageTitle from '../hooks/usePageTitle';
 
 const api = import.meta.env.VITE_API_URL;
 
+// A reply's look: its icon and the Tag tone. The word comes from groups.event.<status>.
 const STATUS = {
-  going:     { label: 'Going',     Icon: Check,      solid: 'bg-emerald-600 text-white', soft: 'bg-emerald-100 text-emerald-700' },
-  maybe:     { label: 'Maybe',     Icon: HelpCircle, solid: 'bg-amber-500 text-white',   soft: 'bg-amber-100 text-amber-700' },
-  not_going: { label: 'Not going', Icon: X,          solid: 'bg-ink-300 text-ink-800',   soft: 'bg-ink-100 text-ink-500' },
+  going:     { Icon: Check,      tone: 'sage' },
+  maybe:     { Icon: HelpCircle, tone: 'orange' },
+  not_going: { Icon: X,          tone: 'cream' },
 };
 
-function StatusPill({ status, solid = false }) {
+function StatusTag({ status }) {
+  const { t } = useTranslation();
   const s = STATUS[status];
   if (!s) return null;
-  const { Icon, label } = s;
-  return (
-    <span className={`inline-flex items-center gap-1 ${solid ? s.solid : s.soft} text-xs font-semibold px-2.5 py-1 rounded-full`}>
-      <Icon className="w-3.5 h-3.5" /> {label}
-    </span>
-  );
+  return <Tag tone={s.tone} icon={s.Icon}>{t(`groups.event.${status}`)}</Tag>;
 }
 
 export default function EventDetail() {
   const { eventId } = useParams();
+  const { t, i18n } = useTranslation();
   const [event, setEvent] = useState(null);
   const [rsvps, setRsvps] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -40,7 +41,7 @@ export default function EventDetail() {
   const [msg, setMsg] = useState('');
   const [msgType, setMsgType] = useState('success');
 
-  usePageTitle(event ? event.title : 'Event');
+  usePageTitle(event ? event.title : t('groups.event.pageTitle'));
 
   const userId = Number(localStorage.getItem('userId'));
   const userRole = localStorage.getItem('userRole');
@@ -78,7 +79,7 @@ export default function EventDetail() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status }),
       });
-      if (!res.ok) throw new Error('Failed to RSVP');
+      if (!res.ok) throw new Error(t('groups.event.rsvpFailed'));
       setMyStatus(status);
       // Update rsvps list
       const userName = localStorage.getItem('userName');
@@ -86,7 +87,7 @@ export default function EventDetail() {
         const filtered = prev.filter(r => r.user_id !== userId);
         return [...filtered, { user_id: userId, name: userName, status }];
       });
-      flash(`You're marked as "${STATUS[status].label}"`);
+      flash(t('groups.event.marked', { status: t(`groups.event.${status}`) }));
     } catch (e) { flash(e.message, 'error'); }
   }
 
@@ -95,7 +96,7 @@ export default function EventDetail() {
       await authFetch(`${api}/events/${eventId}/rsvp`, { method: 'DELETE' });
       setMyStatus(null);
       setRsvps(prev => prev.filter(r => r.user_id !== userId));
-      flash('RSVP removed');
+      flash(t('groups.event.removed'));
     } catch (e) { flash(e.message, 'error'); }
   }
 
@@ -111,98 +112,95 @@ export default function EventDetail() {
       if (!res.ok) throw new Error(data.error);
       setEvent(prev => ({ ...prev, ...data.event }));
       setEditing(false);
-      flash('Event updated!');
+      flash(t('groups.event.updated'));
     } catch (e) { flash(e.message, 'error'); }
   }
 
+  const back = (to, label) => (
+    <Link to={to} className="inline-flex items-center gap-1.5 text-sm font-bold text-ink-900 hover:underline">
+      <ArrowLeft className="w-4 h-4 rtl:rotate-180" aria-hidden="true" /> {label}
+    </Link>
+  );
+
   if (loading) return (
-    <div className="min-h-screen bg-paper"><Navbar />
-      <div className="pt-32 text-center text-ink-400">Loading…</div>
+    <div className="min-h-screen bg-cream"><Navbar />
+      <p className="pt-32 text-center text-ink-500">{t('common.loading')}</p>
     </div>
   );
 
   if (!event) return (
-    <div className="min-h-screen bg-paper"><Navbar />
-      <div className="pt-32 text-center">
-        <p className="text-xl font-display font-bold text-ink-800">Event not found.</p>
-        <Link to="/groups" className="inline-flex items-center gap-1.5 text-brand-600 font-semibold hover:underline mt-2">
-          <ArrowLeft className="w-4 h-4" /> Back to groups
-        </Link>
-      </div>
+    <div className="min-h-screen bg-cream flex flex-col"><Navbar />
+      <main className="flex-1 pt-28 pb-16 px-4">
+        <EmptyState Art={PackArt} title={t('groups.event.notFound')} body={t('groups.event.notFoundBody')} action={back('/groups', t('groups.profile.back'))} />
+      </main>
+      <SiteFooter />
     </div>
   );
 
-  const friendlyDate = new Date(event.datetime).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-  const friendlyTime = new Date(event.datetime).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+  const locale = dateLocale(i18n.language);
+  const friendlyDate = new Date(event.datetime).toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const friendlyTime = new Date(event.datetime).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
   const isPast = new Date(event.datetime) < new Date();
   const goingCount = rsvps.filter(r => r.status === 'going').length;
   const maybeCount = rsvps.filter(r => r.status === 'maybe').length;
 
   return (
-    <div className="min-h-screen bg-paper">
+    <div className="min-h-screen bg-cream flex flex-col">
       <Navbar />
-      <div className="pt-24 pb-16 px-4 max-w-3xl mx-auto">
+      <main className="flex-1 w-full pt-28 pb-16 px-4 max-w-3xl mx-auto">
 
-        {msg && (
-          <div className={`mb-6 flex items-center gap-2 p-3 rounded-2xl text-sm font-medium ${msgType === 'success' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
-            {msgType === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
-            {msg}
-          </div>
-        )}
+        {msg && <Notice type={msgType}>{msg}</Notice>}
 
         {/* Breadcrumb */}
-        <Link to={`/groups/${event.group_id}`} className="inline-flex items-center gap-1.5 text-sm text-brand-600 font-semibold hover:underline mb-6">
-          <ArrowLeft className="w-4 h-4" /> {event.cover_emoji} {event.group_name}
-        </Link>
+        <div className="mb-6">
+          {back(`/groups/${event.group_id}`, <>{event.cover_emoji && <span aria-hidden="true">{event.cover_emoji}</span>} <bdi>{event.group_name}</bdi></>)}
+        </div>
 
-        {/* Event header */}
-        <div className="bg-surface rounded-3xl shadow-card p-6 mb-6">
-          <div className="flex items-start justify-between flex-wrap gap-4">
-            <div className="flex-1">
-              <div className="flex items-center gap-2 mb-1 flex-wrap">
-                {isPast && <span className="text-xs bg-ink-100 text-ink-500 font-semibold px-2.5 py-0.5 rounded-full">Past</span>}
-                <h1 className="font-display font-bold text-2xl text-ink-900">{event.title}</h1>
-              </div>
-              <p className="text-sm text-ink-500 mt-1">Created by {event.creator_name}</p>
-            </div>
+        {/* Event header: the pack band */}
+        <PackBand title={event.title}>
+          <div className="mt-4 flex flex-wrap items-center gap-1.5">
+            {isPast && <Tag tone="ink">{t('groups.profile.past')}</Tag>}
+            <Tag tone="cream" icon={CalendarDays}>{friendlyDate}</Tag>
+            <Tag tone="cream" icon={Clock}><span className="tabular-nums">{friendlyTime}</span></Tag>
+            {event.location && <Tag tone="cream" icon={MapPin}><bdi>{event.location}</bdi></Tag>}
           </div>
+          {event.creator_name && <p className="mt-3 text-sm">{t('groups.event.createdBy', { name: event.creator_name })}</p>}
+        </PackBand>
 
-          <div className="mt-4 space-y-2 text-sm text-ink-700">
-            <p className="flex items-center gap-2"><CalendarDays className="w-4 h-4 text-ink-300" />{friendlyDate}</p>
-            <p className="flex items-center gap-2"><Clock className="w-4 h-4 text-ink-300" />{friendlyTime}</p>
-            {event.location && <p className="flex items-center gap-2"><MapPin className="w-4 h-4 text-ink-300" />{event.location}</p>}
-            {event.description && <p className="mt-3 text-ink-600 whitespace-pre-wrap">{event.description}</p>}
-          </div>
+        <div className={`${quiet} p-6 mb-6`}>
+          {event.description && <p dir="auto" className="mb-5 text-ink-700 whitespace-pre-wrap">{event.description}</p>}
 
           {/* RSVP counts */}
-          <div className="flex gap-3 mt-5 pt-5 border-t border-ink-100 text-sm">
-            <span className="inline-flex items-center gap-1 text-emerald-600 font-semibold"><Check className="w-4 h-4" />{goingCount} going</span>
-            <span className="inline-flex items-center gap-1 text-amber-600 font-semibold"><HelpCircle className="w-4 h-4" />{maybeCount} maybe</span>
+          <div className="flex flex-wrap gap-1.5">
+            <Tag tone="sage" icon={Check}>{t('groups.profile.going', { count: goingCount })}</Tag>
+            <Tag tone="orange" icon={HelpCircle}>{t('groups.profile.maybe', { count: maybeCount })}</Tag>
           </div>
 
           {/* RSVP buttons */}
           {isUser && !isPast && (
-            <div className="mt-4">
+            <div className="mt-5 pt-5 border-t-2 border-ink-100">
               {myStatus ? (
                 <div className="flex items-center gap-3 flex-wrap">
-                  <StatusPill status={myStatus} solid />
-                  <span className="text-xs text-ink-400">Change:</span>
+                  <span className="text-sm font-semibold text-ink-700">{t('groups.event.yourReply')}</span>
+                  <StatusTag status={myStatus} />
+                  <span className="text-sm text-ink-600">{t('groups.event.change')}</span>
                   {['going', 'maybe', 'not_going'].filter(s => s !== myStatus).map(s => (
-                    <button key={s} onClick={() => rsvp(s)}
-                      className="text-xs text-ink-500 hover:text-ink-800 underline">
-                      {STATUS[s].label}
+                    <button key={s} type="button" onClick={() => rsvp(s)}
+                      className="text-sm font-bold text-ink-900 underline hover:no-underline">
+                      {t(`groups.event.${s}`)}
                     </button>
                   ))}
-                  <button onClick={removeRsvp} className="text-xs text-rose-400 hover:text-rose-600 underline">Remove</button>
+                  <button type="button" onClick={removeRsvp} className="text-sm font-bold text-rose-700 dark:text-rose-400 underline hover:no-underline">{t('groups.event.remove')}</button>
                 </div>
               ) : (
-                <div className="flex gap-2 flex-wrap">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-sm font-semibold text-ink-700 me-1">{t('groups.event.reply')}</span>
                   {['going', 'maybe', 'not_going'].map(s => {
-                    const { Icon, label, solid } = STATUS[s];
+                    const { Icon } = STATUS[s];
                     return (
-                      <button key={s} onClick={() => rsvp(s)}
-                        className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-sm font-semibold transition ${solid} hover:opacity-90`}>
-                        <Icon className="w-4 h-4" /> {label}
+                      <button key={s} type="button" onClick={() => rsvp(s)}
+                        className="inline-flex items-center gap-1.5 rounded-full border-2 border-ink-900 bg-surface px-4 py-2 text-sm font-bold text-ink-900 hover:bg-cream transition-colors">
+                        <Icon className="w-4 h-4" aria-hidden="true" /> {t(`groups.event.${s}`)}
                       </button>
                     );
                   })}
@@ -214,33 +212,33 @@ export default function EventDetail() {
 
         {/* Edit form */}
         {editing && (
-          <div className="bg-surface rounded-3xl shadow-card p-6 mb-6">
-            <h2 className="font-display font-bold text-ink-900 mb-4">Edit Event</h2>
+          <div className={`${quiet} p-6 mb-6`}>
+            <h2 className="font-bold text-lg text-ink-900 mb-4">{t('groups.event.editTitle')}</h2>
             <form onSubmit={saveEdit} className="space-y-4">
               <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium text-ink-700">Title</span>
+                <span className="text-sm font-medium text-ink-700">{t('groups.event.title')}</span>
                 <input className={inputClass}
                   value={editForm.title} onChange={e => setEditForm(f => ({ ...f, title: e.target.value }))} required />
               </label>
               <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium text-ink-700">Date & Time</span>
+                <span className="text-sm font-medium text-ink-700">{t('groups.profile.datetime')}</span>
                 <input type="datetime-local" className={inputClass}
                   value={editForm.datetime} onChange={e => setEditForm(f => ({ ...f, datetime: e.target.value }))} />
               </label>
               <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium text-ink-700">Location</span>
+                <span className="text-sm font-medium text-ink-700">{t('groups.profile.location')}</span>
                 <input className={inputClass}
-                  placeholder="e.g. Hayarkon Park, Tel Aviv"
+                  placeholder={t('groups.event.locationPlaceholder')}
                   value={editForm.location} onChange={e => setEditForm(f => ({ ...f, location: e.target.value }))} />
               </label>
               <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium text-ink-700">Description</span>
+                <span className="text-sm font-medium text-ink-700">{t('groups.profile.eventDescription')}</span>
                 <textarea rows={3} className={inputClass}
                   value={editForm.description} onChange={e => setEditForm(f => ({ ...f, description: e.target.value }))} />
               </label>
-              <div className="flex gap-3">
-                <button type="submit" className="bg-brand-500 text-white px-5 py-2.5 rounded-full font-semibold hover:bg-brand-600 transition shadow-pill">Save</button>
-                <button type="button" onClick={() => setEditing(false)} className="text-ink-500 px-4 py-2.5 rounded-full hover:bg-ink-50 transition">Cancel</button>
+              <div className="flex items-center gap-4">
+                <Button type="submit" arrow={false}>{t('common.save')}</Button>
+                <button type="button" onClick={() => setEditing(false)} className="text-sm font-bold text-ink-700 hover:text-ink-900 hover:underline">{t('common.cancel')}</button>
               </div>
             </form>
           </div>
@@ -248,27 +246,26 @@ export default function EventDetail() {
 
         {/* Attendees */}
         {rsvps.length > 0 && (
-          <div className="bg-surface rounded-3xl shadow-card overflow-hidden mb-6">
-            <div className="px-6 py-4 border-b border-ink-100">
-              <h2 className="font-display font-bold text-ink-900">Attendees</h2>
+          <section className={`${quiet} overflow-hidden mb-6`} aria-labelledby="event-attendees">
+            <div className="px-6 py-4 border-b-2 border-ink-100">
+              <h2 id="event-attendees" className="font-bold text-lg text-ink-900">{t('groups.event.attendees')}</h2>
             </div>
-            <ul className="divide-y divide-ink-50">
+            <ul className="divide-y-2 divide-ink-100">
               {rsvps.map(r => (
-                <li key={r.user_id} className="flex items-center justify-between px-6 py-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-brand-100 flex items-center justify-center text-brand-700 font-bold text-sm">
-                      {r.name?.[0]?.toUpperCase()}
-                    </div>
-                    <span className="text-sm font-medium text-ink-800">{r.name}</span>
+                <li key={r.user_id} className="flex items-center justify-between gap-3 px-6 py-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Initial name={r.name} />
+                    <span dir="auto" className="text-sm font-semibold text-ink-900 truncate">{r.name}</span>
                   </div>
-                  <StatusPill status={r.status} />
+                  <StatusTag status={r.status} />
                 </li>
               ))}
             </ul>
-          </div>
+          </section>
         )}
 
-      </div>
+      </main>
+      <SiteFooter />
     </div>
   );
 }
