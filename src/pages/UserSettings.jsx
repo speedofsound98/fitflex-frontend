@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User, Ticket, Bell, Lock, Utensils, AlertCircle, CheckCircle2 } from 'lucide-react';
 import NutritionProfileForm from '../components/NutritionProfileForm';
+import KindsSettings from '../components/KindsSettings';
 import Navbar from '../components/NavBar';
 import Toggle from '../components/Toggle';
 import { inputClass } from '../components/AuthShell';
@@ -252,6 +253,7 @@ export default function UserSettings() {
           </div>
         )}
 
+        {activeTab === 'profile' && <KindsSettings />}
         {/* ── Credits tab ── */}
         {activeTab === 'credits' && (
           <div className="space-y-6">

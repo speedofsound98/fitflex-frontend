@@ -162,6 +162,7 @@ export default function Navbar() {
     localStorage.removeItem('userRole');
     localStorage.removeItem('userId');
     localStorage.removeItem('authToken');
+    localStorage.removeItem('userKinds');
     setAuthed(false);
     setRole('');
     setDrawerOpen(false);

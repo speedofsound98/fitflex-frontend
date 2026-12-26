@@ -77,7 +77,19 @@
     "pwNoMatch": "Passwords do not match",
     "pwWeak": "Password must be 8+ chars with letters & numbers",
     "resetSuccess": "Password reset successful. Redirecting to log in…",
-    "sessionExpired": "Your login expired. Please log in again."
+    "sessionExpired": "Your login expired. Please log in again.",
+    "kinds": {
+      "question": "What kind of mover are you?",
+      "signupHint": "Optional. Pick any that fit and the studio list opens on them. Only you see this.",
+      "title": "Your kinds of mover",
+      "settingsHint": "The studio list opens on your first pick. Only you see these.",
+      "save": "Save",
+      "clear": "Clear",
+      "saving": "Saving…",
+      "saved": "Saved.",
+      "cleared": "Cleared.",
+      "failed": "Couldn't save. Try again."
+    }
   },
   "studios": {
     "directory": "Directory",
