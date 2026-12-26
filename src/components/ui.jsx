@@ -19,6 +19,23 @@ export function Button({ to, tone = 'primary', size = 'md', arrow = !!to, classN
   return <button type="button" className={cls} {...rest}>{inner}</button>;
 }
 
+// A small label (verified, appointments, a status): a sticker with an ink outline on a flat
+// colour. Colours are fixed (not theme tokens), so it reads the same in dark mode.
+const TAG_TONES = {
+  cream: '#f6efe2', orange: '#fbe0c8', sage: '#d9e8df', blush: '#f6dcd9', sky: '#dbe7f3', ink: '#15202b',
+};
+export function Tag({ tone = 'cream', icon: Icon, className = '', children }) {
+  const bg = TAG_TONES[tone] || TAG_TONES.cream;
+  const fg = tone === 'ink' ? '#ffffff' : '#15202b';
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full border-[1.5px] px-2.5 py-0.5 text-xs font-bold ${className}`}
+      style={{ background: bg, color: fg, borderColor: '#15202b' }}>
+      {Icon && <Icon className="h-3 w-3" strokeWidth={2.4} aria-hidden="true" />}
+      {children}
+    </span>
+  );
+}
+
 // The top of a page: an optional script line, the poster title, one line under it.
 export function PageHeader({ kicker, title, sub, children }) {
   return (
