@@ -134,7 +134,6 @@
     "soonCta": "Find a class"
   },
   "blog": {
-    "theJournal": "The Journal",
     "title": "FitFlex Blog",
     "subtitle": "Training tips, running routes, and fitness inspiration.",
     "all": "All",
@@ -157,7 +156,11 @@
     "fromTheBlog": "From the blog",
     "toStudioPage": "Back to {{name}}",
     "studioNotFound": "Studio not found",
-    "allPostsBy": "All posts"
+    "allPostsBy": "All posts",
+    "filterByTag": "Filter posts by topic",
+    "findStudio": "Find a studio",
+    "postNotFoundBody": "It may have moved, or the link has a typo.",
+    "readAllPosts": "Read the FitFlex blog"
   },
   "studioProfile": {
     "notFound": "Studio not found.",
