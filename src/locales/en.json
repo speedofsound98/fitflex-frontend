@@ -105,10 +105,9 @@
     "seeAll": "See all studios"
   },
   "pricing": {
-    "eyebrow": "Pricing",
     "title": "Buy Credits",
     "subtitle": "Use credits to book fitness classes. Credits are valid for 1 year from purchase.",
-    "paySuccess": "Payment successful! Your credits have been added to your account. 🎉",
+    "paySuccess": "Payment successful! Your credits have been added to your account.",
     "payCancelled": "Payment was cancelled. No charge was made.",
     "paymentFailed": "Payment failed",
     "mostPopular": "Most Popular",
@@ -120,11 +119,19 @@
     "loginToBuy": "Log in to buy",
     "howCreditsWork": "How credits work",
     "info1Title": "Use to book classes",
-    "info1Desc": "Each class costs a set number of credits. Credits are deducted when you book and refunded if you cancel.",
+    "info1Desc": "Each class costs a set number of credits. They come off your balance when you book.",
     "info2Title": "1-year validity",
     "info2Desc": "Credits expire 1 year from the date of purchase. New purchases get their own 1-year window.",
     "info3Title": "Secure checkout",
-    "info3Desc": "Payments are processed securely via Stripe. We never store your card details."
+    "info3Desc": "Payments are processed securely via Stripe. We never store your card details.",
+    "cancelTitle": "Cancel in time",
+    "cancelDesc": "Cancel before the class starts and the credits come back.",
+    "oneBalanceTitle": "One balance, every studio",
+    "oneBalanceDesc": "One credit balance works at every studio.",
+    "soonTag": "Under construction",
+    "soonTitle": "Credits are coming",
+    "soonBody": "Buying credits isn't open yet. We're still building it.",
+    "soonCta": "Find a class"
   },
   "blog": {
     "theJournal": "The Journal",
