@@ -1,19 +1,38 @@
 // src/pages/AdminDashboard.jsx
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Search, CheckCircle2, Users, Building2, CalendarDays, Ticket, ArrowLeft } from 'lucide-react';
 import { studioPath } from '../utils/studioPage';
+import { inputClass } from '../components/AuthShell';
+import { Button, Tag, PageHeader, EmptyState } from '../components/ui';
+import { TabBar, Notice, Stat, outlineBtn, dangerTextBtn, textBtn, linkCls, thCls, tdCls, tableWrap } from '../components/WorkTools';
+import { PackArt, StudioArt, CreditsArt } from './home/Illustrations';
 
 const api = import.meta.env.VITE_API_URL;
 
-function StatCard({ label, value, icon }) {
+// A search box like the studios list's.
+function SearchBox({ value, onChange, placeholder }) {
   return (
-    <div className="bg-surface rounded-2xl shadow p-6 flex items-center gap-4">
-      <span className="text-4xl">{icon}</span>
-      <div>
-        <p className="text-3xl font-bold text-gray-900">{value ?? '—'}</p>
-        <p className="text-sm text-gray-500 mt-0.5">{label}</p>
-      </div>
-    </div>
+    <label className="relative w-full sm:w-72">
+      <span className="sr-only">{placeholder}</span>
+      <Search className="absolute start-4 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-500" strokeWidth={2} aria-hidden="true" />
+      <input type="search" className={`${inputClass} ps-11`} placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)} />
+    </label>
+  );
+}
+
+// An empty table: one row holding a small scene and a line.
+function EmptyRow({ Art, title }) {
+  return (
+    <tr><td colSpan={6} className="px-4"><EmptyState Art={Art} title={title} /></td></tr>
+  );
+}
+
+function TableHead({ cols }) {
+  return (
+    <thead className="border-b-2 border-ink-100">
+      <tr>{cols.map((c, i) => <th key={i} scope="col" className={thCls}>{c || <span className="sr-only">Actions</span>}</th>)}</tr>
+    </thead>
   );
 }
 
@@ -92,27 +111,32 @@ export default function AdminDashboard() {
 
   if (!authed) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <form onSubmit={login} className="bg-surface rounded-2xl shadow p-8 w-full max-w-sm flex flex-col gap-4">
-          <div className="text-center">
-            <span className="text-3xl">🛡️</span>
-            <h1 className="text-2xl font-bold text-gray-900 mt-2">Admin Login</h1>
-            <p className="text-sm text-gray-500 mt-1">FitFlex Admin Dashboard</p>
-          </div>
-          {authError && <p className="bg-red-50 text-red-600 text-sm p-3 rounded-xl">{authError}</p>}
-          <input
-            type="password"
-            placeholder="Admin secret"
-            value={secret}
-            onChange={e => setSecret(e.target.value)}
-            className="border border-gray-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300"
-            required
-          />
-          <button type="submit" className="bg-blue-600 text-white py-2.5 rounded-xl font-semibold hover:bg-blue-700 transition">
-            Enter Dashboard
-          </button>
-          <Link to="/" className="text-center text-sm text-gray-400 hover:text-gray-600">← Back to site</Link>
-        </form>
+      <div className="min-h-screen bg-paper px-4 pt-16 pb-16" dir="ltr" lang="en">
+        <div className="w-full max-w-sm mx-auto">
+          <PageHeader title="Admin" />
+          <form onSubmit={login} className="rounded-2xl border-2 border-ink-100 bg-surface p-6 sm:p-8 flex flex-col gap-4">
+            <div>
+              <h2 className="text-lg font-bold text-ink-900">Admin Login</h2>
+              <p className="text-sm text-ink-600 mt-1">FitFlex Admin Dashboard</p>
+            </div>
+            {authError && <Notice type="error" role="alert">{authError}</Notice>}
+            <label className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold text-ink-700">Admin secret</span>
+              <input
+                type="password"
+                placeholder="Admin secret"
+                value={secret}
+                onChange={e => setSecret(e.target.value)}
+                className={inputClass}
+                required
+              />
+            </label>
+            <Button type="submit" className="w-full">Enter Dashboard</Button>
+            <Link to="/" className="inline-flex items-center justify-center gap-1.5 text-sm font-semibold text-ink-600 hover:text-ink-900">
+              <ArrowLeft className="w-4 h-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" /> Back to site
+            </Link>
+          </form>
+        </div>
       </div>
     );
   }
@@ -126,28 +150,25 @@ export default function AdminDashboard() {
   );
 
   const tabs = [
-    { key: 'overview', label: '📊 Overview' },
-    { key: 'users', label: '👤 Users' },
-    { key: 'studios', label: '🏢 Studios' },
-    { key: 'bookings', label: '📅 Bookings' },
+    { key: 'overview', label: 'Overview' },
+    { key: 'users', label: 'Users', Icon: Users },
+    { key: 'studios', label: 'Studios', Icon: Building2 },
+    { key: 'bookings', label: 'Bookings', Icon: CalendarDays },
   ];
 
+  const count = (n) => <span className="ms-1.5 font-normal text-ink-500 tabular-nums">({n})</span>;
+
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-surface border-b shadow-sm px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <span className="text-2xl">🛡️</span>
-          <div>
-            <h1 className="font-bold text-gray-900 text-lg">FitFlex Admin</h1>
-            <p className="text-xs text-gray-400">Management Dashboard</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          <Link to="/blog" className="text-sm text-blue-600 hover:underline">Blog</Link>
-          <Link to="/admin/blog" className="text-sm text-blue-600 hover:underline">Manage Blog</Link>
-          <Link to="/" className="text-sm text-blue-600 hover:underline">← Back to site</Link>
+    <div className="min-h-screen bg-paper" dir="ltr" lang="en">
+      {/* Top bar */}
+      <div className="bg-surface border-b-2 border-ink-100 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <span className="landing-script text-3xl leading-none text-brand-700 dark:text-brand-400">FitFlex</span>
+        <nav aria-label="Admin" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+          <Link to="/blog" className={linkCls}>Blog</Link>
+          <Link to="/admin/blog" className={linkCls}>Manage Blog</Link>
+          <Link to="/" className={linkCls}>Back to site</Link>
           <button
+            type="button"
             onClick={() => {
               setAuthed(false);
               setSecret('');
@@ -156,197 +177,135 @@ export default function AdminDashboard() {
               localStorage.removeItem('userRole');
               localStorage.removeItem('authToken');
             }}
-            className="px-4 py-2 bg-red-500 text-white text-sm rounded-lg hover:bg-red-600 transition"
+            className={outlineBtn}
           >
             Logout
           </button>
-        </div>
+        </nav>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        {msg && (
-          <div className="mb-6 p-3 bg-green-100 text-green-700 rounded-xl text-sm font-medium">{msg}</div>
-        )}
+      <div className="max-w-6xl mx-auto px-4 pt-10 pb-16">
+        <PageHeader title="Admin" />
 
-        {/* Tabs */}
-        <div className="flex gap-2 mb-8 flex-wrap">
-          {tabs.map(t => (
-            <button
-              key={t.key}
-              onClick={() => setTab(t.key)}
-              className={`px-4 py-2 rounded-xl text-sm font-semibold transition ${tab === t.key ? 'bg-blue-600 text-white' : 'bg-surface text-gray-600 hover:bg-gray-100 shadow-sm'}`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        {msg && <Notice role="status">{msg}</Notice>}
+
+        <TabBar label="Admin sections" tabs={tabs} active={tab} onChange={setTab} />
 
         {/* Overview */}
         {tab === 'overview' && stats && (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard label="Total Users" value={stats.users} icon="👤" />
-            <StatCard label="Total Studios" value={stats.studios} icon="🏢" />
-            <StatCard label="Total Classes" value={stats.classes} icon="🏋️" />
-            <StatCard label="Total Bookings" value={stats.bookings} icon="📅" />
+            <Stat label="Total Users" value={stats.users ?? '—'} Icon={Users} />
+            <Stat label="Total Studios" value={stats.studios ?? '—'} Icon={Building2} />
+            <Stat label="Total Classes" value={stats.classes ?? '—'} Icon={CalendarDays} />
+            <Stat label="Total Bookings" value={stats.bookings ?? '—'} Icon={Ticket} />
           </div>
         )}
 
         {/* Users */}
         {tab === 'users' && (
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-bold text-gray-800">Users <span className="text-gray-400 font-normal text-base">({filteredUsers.length})</span></h2>
-              <input
-                className="border border-gray-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 bg-surface"
-                placeholder="Search by name or email…"
-                value={userSearch}
-                onChange={e => setUserSearch(e.target.value)}
-              />
+          <section aria-labelledby="admin-users">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <h2 id="admin-users" className="text-xl font-bold text-ink-900">Users{count(filteredUsers.length)}</h2>
+              <SearchBox placeholder="Search by name or email…" value={userSearch} onChange={setUserSearch} />
             </div>
-            <div className="bg-surface rounded-2xl shadow overflow-hidden overflow-x-auto">
+            <div className={tableWrap}>
               <table className="w-full text-sm min-w-[600px]">
-                <thead className="bg-gray-50 border-b">
-                  <tr>
-                    <th className="text-left px-5 py-3 text-gray-500 font-semibold">ID</th>
-                    <th className="text-left px-5 py-3 text-gray-500 font-semibold">Name</th>
-                    <th className="text-left px-5 py-3 text-gray-500 font-semibold">Email</th>
-                    <th className="text-left px-5 py-3 text-gray-500 font-semibold">Credits</th>
-                    <th className="text-left px-5 py-3 text-gray-500 font-semibold">Bookings</th>
-                    <th className="px-5 py-3"></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
+                <TableHead cols={['ID', 'Name', 'Email', 'Credits', 'Bookings', '']} />
+                <tbody className="divide-y divide-ink-100">
                   {filteredUsers.map(u => (
-                    <tr key={u.id} className="hover:bg-gray-50">
-                      <td className="px-5 py-3 text-gray-400">{u.id}</td>
-                      <td className="px-5 py-3 font-medium text-gray-800">{u.name}</td>
-                      <td className="px-5 py-3 text-gray-600">{u.email}</td>
-                      <td className="px-5 py-3 text-gray-600">{u.credits}</td>
-                      <td className="px-5 py-3 text-gray-600">{u.booking_count}</td>
-                      <td className="px-5 py-3 text-right">
-                        <button
-                          onClick={() => deleteUser(u.id)}
-                          className="text-xs text-red-500 hover:text-red-700 font-semibold"
-                        >
+                    <tr key={u.id} className="hover:bg-paper">
+                      <td className={`${tdCls} text-ink-500`}>{u.id}</td>
+                      <td className={`${tdCls} font-semibold text-ink-900`}><bdi>{u.name}</bdi></td>
+                      <td className={tdCls}><span dir="ltr">{u.email}</span></td>
+                      <td className={tdCls}>{u.credits}</td>
+                      <td className={tdCls}>{u.booking_count}</td>
+                      <td className={`${tdCls} text-end`}>
+                        <button type="button" onClick={() => deleteUser(u.id)} className={dangerTextBtn}>
                           Delete
                         </button>
                       </td>
                     </tr>
                   ))}
-                  {filteredUsers.length === 0 && (
-                    <tr><td colSpan={6} className="px-5 py-8 text-center text-gray-400">No users found</td></tr>
-                  )}
+                  {filteredUsers.length === 0 && <EmptyRow Art={PackArt} title="No users found" />}
                 </tbody>
               </table>
             </div>
-          </div>
+          </section>
         )}
 
         {/* Studios */}
         {tab === 'studios' && (
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-bold text-gray-800">Studios <span className="text-gray-400 font-normal text-base">({filteredStudios.length})</span></h2>
-              <input
-                className="border border-gray-200 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 bg-surface"
-                placeholder="Search by name or city…"
-                value={studioSearch}
-                onChange={e => setStudioSearch(e.target.value)}
-              />
+          <section aria-labelledby="admin-studios">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <h2 id="admin-studios" className="text-xl font-bold text-ink-900">Studios{count(filteredStudios.length)}</h2>
+              <SearchBox placeholder="Search by name or city…" value={studioSearch} onChange={setStudioSearch} />
             </div>
-            <div className="bg-surface rounded-2xl shadow overflow-hidden overflow-x-auto">
+            <div className={tableWrap}>
               <table className="w-full text-sm min-w-[640px]">
-                <thead className="bg-gray-50 border-b">
-                  <tr>
-                    <th className="text-left px-5 py-3 text-gray-500 font-semibold">ID</th>
-                    <th className="text-left px-5 py-3 text-gray-500 font-semibold">Name</th>
-                    <th className="text-left px-5 py-3 text-gray-500 font-semibold">Email</th>
-                    <th className="text-left px-5 py-3 text-gray-500 font-semibold">City</th>
-                    <th className="text-left px-5 py-3 text-gray-500 font-semibold">Verified</th>
-                    <th className="px-5 py-3"></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
+                <TableHead cols={['ID', 'Name', 'Email', 'City', 'Verified', '']} />
+                <tbody className="divide-y divide-ink-100">
                   {filteredStudios.map(s => (
-                    <tr key={s.id} className="hover:bg-gray-50">
-                      <td className="px-5 py-3 text-gray-400">{s.id}</td>
-                      <td className="px-5 py-3 font-medium text-gray-800">
-                        <Link to={studioPath(s)} className="hover:underline text-blue-600">{s.name}</Link>
+                    <tr key={s.id} className="hover:bg-paper">
+                      <td className={`${tdCls} text-ink-500`}>{s.id}</td>
+                      <td className={tdCls}>
+                        <Link to={studioPath(s)} className={linkCls}><bdi>{s.name}</bdi></Link>
                       </td>
-                      <td className="px-5 py-3 text-gray-600">{s.email}</td>
-                      <td className="px-5 py-3 text-gray-600">{s.city || '—'}</td>
-                      <td className="px-5 py-3">
-                        <span className={`text-xs font-semibold px-2 py-1 rounded-full ${s.verified ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
-                          {s.verified ? '✓ Verified' : 'Unverified'}
-                        </span>
+                      <td className={tdCls}><span dir="ltr">{s.email}</span></td>
+                      <td className={tdCls}><bdi>{s.city || '—'}</bdi></td>
+                      <td className={tdCls}>
+                        {s.verified ? <Tag tone="sage" icon={CheckCircle2}>Verified</Tag> : <Tag>Unverified</Tag>}
                       </td>
-                      <td className="px-5 py-3 text-right flex gap-3 justify-end">
-                        <button
-                          onClick={() => toggleVerify(s)}
-                          className="text-xs text-blue-500 hover:text-blue-700 font-semibold"
-                        >
-                          {s.verified ? 'Unverify' : 'Verify'}
-                        </button>
-                        <button
-                          onClick={() => deleteStudio(s.id)}
-                          className="text-xs text-red-500 hover:text-red-700 font-semibold"
-                        >
-                          Delete
-                        </button>
+                      <td className={tdCls}>
+                        <div className="flex gap-3 justify-end">
+                          <button type="button" onClick={() => toggleVerify(s)} className={textBtn}>
+                            {s.verified ? 'Unverify' : 'Verify'}
+                          </button>
+                          <button type="button" onClick={() => deleteStudio(s.id)} className={dangerTextBtn}>
+                            Delete
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
-                  {filteredStudios.length === 0 && (
-                    <tr><td colSpan={6} className="px-5 py-8 text-center text-gray-400">No studios found</td></tr>
-                  )}
+                  {filteredStudios.length === 0 && <EmptyRow Art={StudioArt} title="No studios found" />}
                 </tbody>
               </table>
             </div>
-          </div>
+          </section>
         )}
 
         {/* Bookings */}
         {tab === 'bookings' && (
-          <div>
-            <h2 className="text-xl font-bold text-gray-800 mb-4">All Bookings <span className="text-gray-400 font-normal text-base">({bookings.length})</span></h2>
-            <div className="bg-surface rounded-2xl shadow overflow-hidden overflow-x-auto">
+          <section aria-labelledby="admin-bookings">
+            <h2 id="admin-bookings" className="text-xl font-bold text-ink-900 mb-4">All Bookings{count(bookings.length)}</h2>
+            <div className={tableWrap}>
               <table className="w-full text-sm min-w-[640px]">
-                <thead className="bg-gray-50 border-b">
-                  <tr>
-                    <th className="text-left px-5 py-3 text-gray-500 font-semibold">ID</th>
-                    <th className="text-left px-5 py-3 text-gray-500 font-semibold">User</th>
-                    <th className="text-left px-5 py-3 text-gray-500 font-semibold">Class</th>
-                    <th className="text-left px-5 py-3 text-gray-500 font-semibold">Studio</th>
-                    <th className="text-left px-5 py-3 text-gray-500 font-semibold">Date</th>
-                    <th className="text-left px-5 py-3 text-gray-500 font-semibold">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {bookings.map(b => (
-                    <tr key={b.id} className="hover:bg-gray-50">
-                      <td className="px-5 py-3 text-gray-400">{b.id}</td>
-                      <td className="px-5 py-3 text-gray-800">{b.user_name}</td>
-                      <td className="px-5 py-3 text-gray-800">{b.class_name}</td>
-                      <td className="px-5 py-3 text-gray-600">{b.studio_name}</td>
-                      <td className="px-5 py-3 text-gray-600">
-                        {new Date(b.datetime).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                        {' '}
-                        {new Date(b.datetime).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
-                      </td>
-                      <td className="px-5 py-3">
-                        <span className={`text-xs font-semibold px-2 py-1 rounded-full ${new Date(b.datetime) < new Date() ? 'bg-gray-100 text-gray-500' : 'bg-green-100 text-green-700'}`}>
-                          {new Date(b.datetime) < new Date() ? 'Completed' : 'Upcoming'}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                  {bookings.length === 0 && (
-                    <tr><td colSpan={6} className="px-5 py-8 text-center text-gray-400">No bookings found</td></tr>
-                  )}
+                <TableHead cols={['ID', 'User', 'Class', 'Studio', 'Date', 'Status']} />
+                <tbody className="divide-y divide-ink-100">
+                  {bookings.map(b => {
+                    const past = new Date(b.datetime) < new Date();
+                    return (
+                      <tr key={b.id} className="hover:bg-paper">
+                        <td className={`${tdCls} text-ink-500`}>{b.id}</td>
+                        <td className={`${tdCls} text-ink-900`}><bdi>{b.user_name}</bdi></td>
+                        <td className={`${tdCls} text-ink-900`}><bdi>{b.class_name}</bdi></td>
+                        <td className={tdCls}><bdi>{b.studio_name}</bdi></td>
+                        <td className={`${tdCls} whitespace-nowrap`}>
+                          {new Date(b.datetime).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                          {' '}
+                          {new Date(b.datetime).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                        </td>
+                        <td className={tdCls}>
+                          <Tag tone={past ? 'cream' : 'sky'}>{past ? 'Completed' : 'Upcoming'}</Tag>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {bookings.length === 0 && <EmptyRow Art={CreditsArt} title="No bookings found" />}
                 </tbody>
               </table>
             </div>
-          </div>
+          </section>
         )}
       </div>
     </div>

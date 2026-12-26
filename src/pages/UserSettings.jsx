@@ -1,30 +1,44 @@
 import authFetch from '../utils/authFetch';
 // src/pages/UserSettings.jsx
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { User, Ticket, Bell, Lock, Utensils, AlertCircle, CheckCircle2 } from 'lucide-react';
 import NutritionProfileForm from '../components/NutritionProfileForm';
+import KindsSettings from '../components/KindsSettings';
 import Navbar from '../components/NavBar';
 import Toggle from '../components/Toggle';
 import { inputClass } from '../components/AuthShell';
+import { Button, EmptyState, PageHeader } from '../components/ui';
+import { CreditsArt } from './home/Illustrations';
 import usePageTitle from '../hooks/usePageTitle';
 
+// Labels are locale keys under dashboard.settings.
 const ALL_FIELDS = [
-  { key: 'name', label: 'Display name' },
-  { key: 'bio', label: 'Bio' },
-  { key: 'credits', label: 'Credit balance' },
-  { key: 'bookings', label: 'Booked classes' },
+  { key: 'name', label: 'displayName' },
+  { key: 'bio', label: 'bio' },
+  { key: 'credits', label: 'creditBalance' },
+  { key: 'bookings', label: 'fieldBookings' },
 ];
 
 const TABS = [
-  { key: 'profile', label: 'Profile', icon: User },
-  { key: 'credits', label: 'Credits', icon: Ticket },
-  { key: 'notifications', label: 'Notifications', icon: Bell },
-  { key: 'nutrition', label: 'Nutrition', icon: Utensils },
-  { key: 'password', label: 'Password', icon: Lock },
+  { key: 'profile', label: 'tabProfile', icon: User },
+  { key: 'credits', label: 'tabCredits', icon: Ticket },
+  { key: 'notifications', label: 'tabNotifications', icon: Bell },
+  { key: 'nutrition', label: 'tabNutrition', icon: Utensils },
+  { key: 'password', label: 'tabPassword', icon: Lock },
+];
+
+const NOTIF_ITEMS = [
+  { key: 'bookings', label: 'notifBookings', desc: 'notifBookingsDesc' },
+  { key: 'reminders', label: 'notifReminders', desc: 'notifRemindersDesc' },
+  { key: 'messages', label: 'notifMessages', desc: 'notifMessagesDesc' },
 ];
 
 export default function UserSettings() {
+  const { t: tr, i18n } = useTranslation();
+  const t = (k, o) => tr(`dashboard.settings.${k}`, o);
+  const dateLocale = i18n.language === 'he' ? 'he-IL' : 'en-US';
   const navigate = useNavigate();
   const userId = localStorage.getItem('userId');
   const userRole = localStorage.getItem('userRole');
@@ -98,17 +112,17 @@ export default function UserSettings() {
         body: JSON.stringify({ name: form.name, bio: form.bio, public_fields: form.public_fields, phone: form.phone }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to save');
+      if (!res.ok) throw new Error(data.error || t('saveFailed'));
       setUser(data.user);
       localStorage.setItem('userName', data.user.name);
-      flash('Profile saved!');
+      flash(t('profileSaved'));
     } catch (e) { flash(e.message, 'error'); }
   }
 
   async function changePassword(e) {
     e.preventDefault();
-    if (pwForm.newPassword !== pwForm.confirm) { flash('New passwords do not match', 'error'); return; }
-    if (pwForm.newPassword.length < 8) { flash('New password must be at least 8 characters', 'error'); return; }
+    if (pwForm.newPassword !== pwForm.confirm) { flash(t('pwMismatch'), 'error'); return; }
+    if (pwForm.newPassword.length < 8) { flash(t('pwShort'), 'error'); return; }
     try {
       const res = await authFetch(`${api}/users/${userId}/password`, {
         method: 'PATCH',
@@ -116,9 +130,9 @@ export default function UserSettings() {
         body: JSON.stringify({ currentPassword: pwForm.currentPassword, newPassword: pwForm.newPassword }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to update password');
+      if (!res.ok) throw new Error(data.error || t('pwFailed'));
       setPwForm({ currentPassword: '', newPassword: '', confirm: '' });
-      flash('Password updated!');
+      flash(t('pwUpdated'));
     } catch (e) { flash(e.message, 'error'); }
   }
 
@@ -134,8 +148,8 @@ export default function UserSettings() {
         body: JSON.stringify({ email_prefs: next }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to save');
-      flash('Notification settings saved!');
+      if (!res.ok) throw new Error(data.error || t('saveFailed'));
+      flash(t('notifSaved'));
     } catch (e) {
       setNotifPrefs(prev);
       flash(e.message, 'error');
@@ -150,71 +164,101 @@ export default function UserSettings() {
 
   const publicFields = form.public_fields.split(',').filter(Boolean);
 
+  // Arrow keys move between tabs (the tabs pattern); Tab goes on into the panel.
+  function onTabKey(e) {
+    const dir = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!dir && e.key !== 'Home' && e.key !== 'End') return;
+    e.preventDefault();
+    const rtl = document.documentElement.dir === 'rtl';
+    const i = TABS.findIndex(x => x.key === activeTab);
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? TABS.length - 1
+      : (i + (rtl ? -dir : dir) + TABS.length) % TABS.length;
+    setActiveTab(TABS[next].key);
+    document.getElementById(`settings-tab-${TABS[next].key}`)?.focus();
+  }
+
+  const box = 'bg-surface rounded-2xl border-2 border-ink-100 p-6';
+  const sectionTitle = 'text-lg font-bold text-ink-900';
+  const labelText = 'text-sm font-semibold text-ink-800';
+  const credits = (
+    <span className="tabular-nums" dir="ltr">{user?.credits ?? '—'}</span>
+  );
+
   return (
     <div className="min-h-screen bg-paper">
       <Navbar />
-      <div className="pt-24 pb-16 px-4 max-w-2xl mx-auto">
-
-        <div className="mb-6">
-          <h1 className="font-display font-bold text-3xl text-ink-900">Account Settings</h1>
-          <p className="text-ink-500 mt-1">Manage your profile and account preferences.</p>
-        </div>
+      <div className="pt-28 pb-16 px-4 max-w-2xl mx-auto">
+        <PageHeader title={t('title')} sub={t('subtitle')} />
 
         {err && (
-          <div className="mb-4 flex items-center gap-2 p-3 bg-rose-50 text-rose-700 rounded-2xl text-sm">
-            <AlertCircle className="w-4 h-4 shrink-0" /> {err}
+          <div role="alert" className="mb-4 flex items-center gap-2 p-3 rounded-2xl border-2 text-sm font-semibold"
+            style={{ background: '#f6dcd9', color: '#15202b', borderColor: '#15202b' }}>
+            <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" /> {err}
           </div>
         )}
         {success && (
-          <div className="mb-4 flex items-center gap-2 p-3 bg-emerald-50 text-emerald-700 rounded-2xl text-sm">
-            <CheckCircle2 className="w-4 h-4 shrink-0" /> {success}
+          <div role="status" className="mb-4 flex items-center gap-2 p-3 rounded-2xl border-2 text-sm font-semibold"
+            style={{ background: '#d9e8df', color: '#15202b', borderColor: '#15202b' }}>
+            <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" /> {success}
           </div>
         )}
 
         {/* Tabs */}
-        <div className="flex gap-1 mb-8 bg-surface rounded-full shadow-card p-1 w-fit">
-          {TABS.map(({ key, label, icon: Icon }) => (
-            <button
-              key={key}
-              onClick={() => setActiveTab(key)}
-              className={`inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-semibold rounded-full transition
-                ${activeTab === key ? 'bg-brand-500 text-white shadow-pill' : 'text-ink-500 hover:text-ink-800'}`}
-            >
-              <Icon className="w-4 h-4" /> {label}
-            </button>
-          ))}
+        <div role="tablist" aria-label={t('tabsLabel')} className="flex flex-wrap gap-2 mb-8" onKeyDown={onTabKey}>
+          {TABS.map(({ key, label, icon: Icon }) => {
+            const active = activeTab === key;
+            return (
+              <button
+                key={key}
+                id={`settings-tab-${key}`}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                aria-controls={`settings-panel-${key}`}
+                tabIndex={active ? 0 : -1}
+                onClick={() => setActiveTab(key)}
+                className={`inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-full border-2 transition-colors
+                  ${active ? 'bg-ink-900 text-cream border-ink-900' : 'bg-surface text-ink-800 border-ink-200 hover:border-ink-900'}`}
+              >
+                <Icon className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> {t(label)}
+              </button>
+            );
+          })}
         </div>
+
+        <div role="tabpanel" id={`settings-panel-${activeTab}`} aria-labelledby={`settings-tab-${activeTab}`}>
 
         {/* ── Profile tab ── */}
         {activeTab === 'profile' && (
-          <div className="bg-surface rounded-3xl shadow-card p-6 space-y-6">
-            <form onSubmit={saveProfile} className="space-y-5">
+          <div className="space-y-6">
+            <form onSubmit={saveProfile} className={`${box} space-y-6`}>
 
               <div>
-                <p className="text-xs font-semibold text-ink-400 uppercase tracking-[0.15em] mb-3">Account info</p>
-                <div className="space-y-1 mb-4">
-                  <p className="text-sm text-ink-500">Email</p>
-                  <p className="text-sm font-medium text-ink-800">{user?.email}</p>
-                  <p className="text-xs text-ink-400">Email cannot be changed.</p>
+                <h2 className={`${sectionTitle} mb-3`}>{t('accountInfo')}</h2>
+                <div className="space-y-0.5 mb-4">
+                  <p className="text-sm text-ink-600">{t('email')}</p>
+                  <p className="text-sm font-semibold text-ink-900" dir="ltr"><bdi>{user?.email}</bdi></p>
+                  <p className="text-xs text-ink-600">{t('emailFixed')}</p>
                 </div>
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-sm font-medium text-ink-700">Display name</span>
-                  <input className={inputClass}
+                  <span className={labelText}>{t('displayName')}</span>
+                  <input className={inputClass} dir="auto"
                     value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
                 </label>
               </div>
 
               <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium text-ink-700">Bio <span className="text-ink-400 text-xs">(optional)</span></span>
-                <textarea rows={3} className={inputClass}
-                  placeholder="Tell others a little about yourself..."
+                <span className={labelText}>{t('bio')} <span className="text-ink-600 text-xs font-normal">{t('optional')}</span></span>
+                <textarea rows={3} className={inputClass} dir="auto"
+                  placeholder={t('bioPlaceholder')}
                   value={form.bio} onChange={e => setForm(f => ({ ...f, bio: e.target.value }))} />
               </label>
 
               <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium text-ink-700">Phone number <span className="text-ink-400 text-xs">(optional — for WhatsApp class messages)</span></span>
+                <span className={labelText}>{t('phone')} <span className="text-ink-600 text-xs font-normal">{t('phoneHint')}</span></span>
                 <input
                   type="tel"
+                  dir="ltr"
                   className={inputClass}
                   placeholder="+1 234 567 8900"
                   value={form.phone}
@@ -223,68 +267,71 @@ export default function UserSettings() {
               </label>
 
               {/* Credit balance (read only) */}
-              <div>
-                <p className="text-sm font-medium text-ink-700 mb-1">Credit balance</p>
-                <p className="text-2xl font-display font-bold text-brand-600">{user?.credits ?? '—'} <span className="text-sm font-normal text-ink-500">credits</span></p>
+              <div className="rounded-2xl bg-cream border-2 border-ink-100 p-4">
+                <p className="text-sm text-ink-600">{t('creditBalance')}</p>
+                <p className="mt-0.5 text-3xl font-bold text-ink-900">{credits} <span className="text-sm font-semibold text-ink-600">{t('creditsUnit')}</span></p>
               </div>
 
               {/* Visibility toggles */}
               <div>
-                <p className="text-xs font-semibold text-ink-400 uppercase tracking-[0.15em] mb-3">Profile visibility</p>
-                <p className="text-sm text-ink-500 mb-3">Choose what others can see on your public profile.</p>
-                <div className="space-y-2">
-                  {ALL_FIELDS.map(f => (
-                    <div key={f.key} className="flex items-center justify-between p-3 bg-paper rounded-2xl">
-                      <div>
-                        <p className="text-sm font-medium text-ink-800">{f.label}</p>
-                        <p className="text-xs text-ink-400">{publicFields.includes(f.key) ? 'Public' : 'Private'}</p>
-                      </div>
-                      <Toggle checked={publicFields.includes(f.key)} onChange={() => togglePublic(f.key)} />
-                    </div>
-                  ))}
-                </div>
+                <h2 className={sectionTitle}>{t('visibility')}</h2>
+                <p className="text-sm text-ink-600 mt-1 mb-3">{t('visibilityHint')}</p>
+                <ul className="divide-y divide-ink-100 rounded-2xl border-2 border-ink-100">
+                  {ALL_FIELDS.map(f => {
+                    const on = publicFields.includes(f.key);
+                    return (
+                      <li key={f.key} className="flex items-center justify-between gap-4 px-4 py-3">
+                        <div>
+                          <p className="text-sm font-semibold text-ink-900">{t(f.label)}</p>
+                          <p className="text-xs text-ink-600">{on ? t('public') : t('private')}</p>
+                        </div>
+                        <Toggle checked={on} onChange={() => togglePublic(f.key)} label={t(f.label)} />
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
 
-              <button type="submit" className="w-full bg-brand-500 text-white py-3 rounded-full font-semibold hover:bg-brand-600 transition shadow-pill">
-                Save Profile
-              </button>
+              <Button type="submit" arrow={false} className="w-full">{t('saveProfile')}</Button>
             </form>
+            {/* Further profile sections go here, each in its own quiet box. */}
           </div>
         )}
 
+        {activeTab === 'profile' && <KindsSettings />}
         {/* ── Credits tab ── */}
         {activeTab === 'credits' && (
           <div className="space-y-6">
             {/* Balance + buy link */}
-            <div className="bg-surface rounded-3xl shadow-card p-6 flex items-center justify-between">
+            <div className={`${box} flex flex-wrap items-center justify-between gap-4`}>
               <div>
-                <p className="text-sm text-ink-500 mb-1">Current balance</p>
-                <p className="text-4xl font-display font-bold text-brand-600">{user?.credits ?? '—'} <span className="text-lg font-normal text-ink-500">credits</span></p>
+                <p className="text-sm text-ink-600 mb-1">{t('currentBalance')}</p>
+                <p className="text-5xl font-bold text-ink-900">{credits} <span className="text-lg font-semibold text-ink-600">{t('creditsUnit')}</span></p>
               </div>
-              <a href="/pricing" className="bg-brand-500 text-white px-5 py-2.5 rounded-full font-semibold hover:bg-brand-600 transition text-sm shadow-pill">
-                Buy Credits
-              </a>
+              <Button to="/pricing">{t('buyCredits')}</Button>
             </div>
 
             {/* Purchase history */}
-            <div className="bg-surface rounded-3xl shadow-card overflow-hidden">
-              <div className="px-6 py-4 border-b border-ink-100">
-                <h2 className="font-display font-bold text-ink-900">Purchase history</h2>
+            <div className="bg-surface rounded-2xl border-2 border-ink-100 overflow-hidden">
+              <div className="px-6 py-4 border-b-2 border-ink-100">
+                <h2 className={sectionTitle}>{t('purchaseHistory')}</h2>
               </div>
               {purchases.length === 0 ? (
-                <p className="px-6 py-8 text-ink-400 text-sm">No purchases yet.</p>
+                <div className="px-6">
+                  <EmptyState Art={CreditsArt} title={t('noPurchases')} body={t('noPurchasesBody')} />
+                </div>
               ) : (
-                <ul className="divide-y divide-ink-50">
+                <ul className="divide-y divide-ink-100">
                   {purchases.map(p => (
-                    <li key={p.id} className="flex items-center justify-between px-6 py-4">
+                    <li key={p.id} className="flex items-center justify-between gap-4 px-6 py-4">
                       <div>
-                        <p className="font-semibold text-ink-800">{p.credits} credits</p>
-                        <p className="text-sm text-ink-400">
-                          Purchased {new Date(p.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                          {' · '}Expires {new Date(p.expires_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                        <p className="font-semibold text-ink-900">{t('purchaseCredits', { count: p.credits })}</p>
+                        <p className="text-sm text-ink-600">
+                          {t('purchasedOn', { date: new Date(p.created_at).toLocaleDateString(dateLocale, { month: 'short', day: 'numeric', year: 'numeric' }) })}
+                          {' · '}{t('expiresOn', { date: new Date(p.expires_at).toLocaleDateString(dateLocale, { month: 'short', day: 'numeric', year: 'numeric' }) })}
                         </p>
                       </div>
-                      <span className="text-sm font-medium text-ink-700">${(p.amount_cents / 100).toFixed(2)}</span>
+                      <span className="text-sm font-semibold text-ink-800 tabular-nums" dir="ltr">${(p.amount_cents / 100).toFixed(2)}</span>
                     </li>
                   ))}
                 </ul>
@@ -295,36 +342,31 @@ export default function UserSettings() {
 
         {/* ── Notifications tab ── */}
         {activeTab === 'notifications' && (
-          <div className="bg-surface rounded-3xl shadow-card p-6">
-            <h2 className="font-display font-bold text-lg text-ink-900 mb-1">Email Notifications</h2>
-            <p className="text-sm text-ink-400 mb-6">
-              Choose which emails you'd like to receive. Password reset and security emails are always sent.
-            </p>
-            <div className="divide-y divide-ink-50">
-              {[
-                { key: 'bookings', label: 'Booking confirmations', desc: 'When you book or cancel a class' },
-                { key: 'reminders', label: 'Class & event reminders', desc: '24 hours before a class or group event' },
-                { key: 'messages', label: 'Studio messages', desc: 'When a studio sends a message about your class' },
-              ].map(item => (
-                <div key={item.key} className="flex items-center justify-between py-4">
-                  <div className="pr-4">
-                    <p className="font-semibold text-ink-800">{item.label}</p>
-                    <p className="text-sm text-ink-400">{item.desc}</p>
+          <div className={box}>
+            <h2 className={`${sectionTitle} mb-1`}>{t('emailNotifications')}</h2>
+            <p className="text-sm text-ink-600 mb-4">{t('emailHint')}</p>
+            <ul className="divide-y divide-ink-100">
+              {NOTIF_ITEMS.map(item => (
+                <li key={item.key} className="flex items-center justify-between gap-4 py-4">
+                  <div>
+                    <p className="font-semibold text-ink-900">{t(item.label)}</p>
+                    <p className="text-sm text-ink-600">{t(item.desc)}</p>
                   </div>
-                  <Toggle checked={notifPrefs[item.key]} onChange={() => toggleNotif(item.key)} disabled={savingNotif} />
-                </div>
+                  <Toggle checked={notifPrefs[item.key]} onChange={() => toggleNotif(item.key)} disabled={savingNotif} label={t(item.label)} />
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         )}
 
         {/* ── Nutrition tab ── */}
         {activeTab === 'nutrition' && (
-          <div className="bg-surface rounded-3xl shadow-card p-6">
-            <h2 className="font-display font-bold text-lg text-ink-900 mb-1">Nutrition targets</h2>
-            <p className="text-sm text-ink-400 mb-5">
-              Auto-calculate your daily macros from your body &amp; weekly training. Manage your log on the{' '}
-              <a href="/nutrition" className="text-brand-600 font-semibold hover:underline">Nutrition</a> page.
+          <div className={box}>
+            <h2 className={`${sectionTitle} mb-1`}>{t('nutritionTitle')}</h2>
+            <p className="text-sm text-ink-600 mb-5">
+              {t('nutritionHintBefore')}
+              <Link to="/nutrition" className="text-brand-700 font-semibold hover:underline">{t('nutritionLink')}</Link>
+              {t('nutritionHintAfter')}
             </p>
             <NutritionProfileForm />
           </div>
@@ -332,31 +374,30 @@ export default function UserSettings() {
 
         {/* ── Password tab ── */}
         {activeTab === 'password' && (
-          <div className="bg-surface rounded-3xl shadow-card p-6">
-            <h2 className="font-display font-bold text-lg text-ink-900 mb-5">Change Password</h2>
+          <div className={box}>
+            <h2 className={`${sectionTitle} mb-5`}>{t('changePassword')}</h2>
             <form onSubmit={changePassword} className="space-y-4">
               <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium text-ink-700">Current password</span>
-                <input type="password" className={inputClass}
+                <span className={labelText}>{t('currentPassword')}</span>
+                <input type="password" className={inputClass} autoComplete="current-password"
                   value={pwForm.currentPassword} onChange={e => setPwForm(f => ({ ...f, currentPassword: e.target.value }))} />
               </label>
               <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium text-ink-700">New password</span>
-                <input type="password" className={inputClass}
+                <span className={labelText}>{t('newPassword')}</span>
+                <input type="password" className={inputClass} autoComplete="new-password"
                   value={pwForm.newPassword} onChange={e => setPwForm(f => ({ ...f, newPassword: e.target.value }))} />
               </label>
               <label className="flex flex-col gap-1.5">
-                <span className="text-sm font-medium text-ink-700">Confirm new password</span>
-                <input type="password" className={inputClass}
+                <span className={labelText}>{t('confirmPassword')}</span>
+                <input type="password" className={inputClass} autoComplete="new-password"
                   value={pwForm.confirm} onChange={e => setPwForm(f => ({ ...f, confirm: e.target.value }))} />
               </label>
-              <button type="submit" className="w-full bg-brand-500 text-white py-3 rounded-full font-semibold hover:bg-brand-600 transition shadow-pill">
-                Update Password
-              </button>
+              <Button type="submit" arrow={false} className="w-full">{t('updatePassword')}</Button>
             </form>
           </div>
         )}
 
+        </div>
       </div>
     </div>
   );

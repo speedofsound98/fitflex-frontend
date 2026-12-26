@@ -4,9 +4,9 @@ import React from 'react';
 import { Footprints } from 'lucide-react';
 
 export default function RouteThumb({ geometry, className = '' }) {
-  const box = `rounded-2xl bg-ink-50 grid place-items-center overflow-hidden ${className}`;
+  const box = `rounded-xl border-2 border-ink-100 bg-ink-50 grid place-items-center overflow-hidden ${className}`;
   if (!Array.isArray(geometry) || geometry.length < 2) {
-    return <div className={box}><Footprints className="w-5 h-5 text-ink-300" /></div>;
+    return <div className={box}><Footprints className="w-5 h-5 text-ink-400" strokeWidth={1.75} aria-hidden="true" /></div>;
   }
   const k = Math.cos((geometry[0][0] * Math.PI) / 180);
   const pts = geometry.map(([lat, lng]) => [lng * k, -lat]);

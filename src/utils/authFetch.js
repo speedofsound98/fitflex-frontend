@@ -9,7 +9,7 @@
 // code session_expired / not_authenticated; other 401s, like a wrong current password, don't),
 // clear the remembered session and send the member to log in, coming back here afterwards.
 
-const SESSION_KEYS = ['userName', 'userRole', 'userId', 'authToken'];
+const SESSION_KEYS = ['userName', 'userRole', 'userId', 'authToken', 'userKinds'];
 const LOGIN_GONE = new Set(['session_expired', 'not_authenticated']);
 
 export function clearSession() {

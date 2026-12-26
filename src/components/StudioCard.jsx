@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { MapPin, CheckCircle2, CalendarDays } from 'lucide-react';
 import { studioPath, localized } from '../utils/studioPage';
 import { kindsOf, NO_KIND } from '../utils/kinds';
+import { Tag } from './ui';
 
 export default function StudioCard({ studio }) {
   const { t, i18n } = useTranslation();
@@ -33,16 +34,8 @@ export default function StudioCard({ studio }) {
         )}
         {(studio.verified || studio.offers_appointments) && (
           <div className="flex flex-wrap gap-1.5">
-            {studio.verified && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800">
-                <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> {t('studios.verified', { context: studio.gender_he === 'f' ? 'female' : undefined })}
-              </span>
-            )}
-            {studio.offers_appointments && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
-                <CalendarDays className="h-3 w-3" aria-hidden="true" /> {t('studios.appointments')}
-              </span>
-            )}
+            {studio.verified && <Tag tone="orange" icon={CheckCircle2}>{t('studios.verified', { context: studio.gender_he === 'f' ? 'female' : undefined })}</Tag>}
+            {studio.offers_appointments && <Tag tone="sage" icon={CalendarDays}>{t('studios.appointments')}</Tag>}
           </div>
         )}
         {services.length > 0 && <p className="text-sm text-ink-700">{services.map(s => t(`services.${s}`)).join(' · ')}</p>}

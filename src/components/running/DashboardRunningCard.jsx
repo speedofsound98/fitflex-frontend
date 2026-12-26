@@ -3,9 +3,11 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Footprints, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import authFetch from '../../utils/authFetch';
 import { browserTz, formatDistance, formatPace, toUnit } from '../../utils/runFormat';
+import { RunArt } from '../../pages/home/Illustrations';
+import { RUN } from './RunUi';
 
 const api = import.meta.env.VITE_API_URL;
 
@@ -32,7 +34,7 @@ export default function DashboardRunningCard() {
   }, []);
 
   if (failed) return null; // the dashboard stays useful without it
-  const shell = 'rounded-3xl bg-surface shadow-card p-5 sm:p-6';
+  const shell = 'rounded-2xl bg-surface border-2 border-ink-100 p-5 sm:p-6';
   if (!data) return <div className={`${shell} h-[132px] animate-pulse`} aria-hidden="true" />;
 
   const { stats, last } = data;
@@ -45,38 +47,38 @@ export default function DashboardRunningCard() {
 
   if (!stats.totals?.all?.runs) {
     return (
-      <Link to="/running" className={`${shell} flex items-center gap-4 hover:shadow-pill transition`}>
-        <span className="w-12 h-12 rounded-2xl bg-brand-100 text-brand-600 grid place-items-center shrink-0"><Footprints className="w-6 h-6" /></span>
+      <Link to="/running" className="pop-card rounded-2xl bg-surface p-4 sm:p-5 flex items-center gap-4">
+        <span className="h-16 w-24 shrink-0 overflow-hidden rounded-xl border-[1.5px]" style={{ background: RUN.bg, borderColor: '#15202b' }} aria-hidden="true">
+          <RunArt className="block h-full w-full rtl:-scale-x-100" />
+        </span>
         <div className="min-w-0">
-          <p className="font-semibold text-ink-900">{t('running.dash.emptyTitle')}</p>
-          <p className="text-sm text-ink-500">{t('running.dash.emptyBody')}</p>
+          <p className="font-bold text-ink-900">{t('running.dash.emptyTitle')}</p>
+          <p className="text-sm text-ink-600">{t('running.dash.emptyBody')}</p>
         </div>
-        <ArrowRight className="w-5 h-5 text-brand-600 ms-auto shrink-0 rtl:rotate-180" aria-hidden="true" />
+        <ArrowRight className="w-5 h-5 text-ink-900 ms-auto shrink-0 rtl:rotate-180" aria-hidden="true" />
       </Link>
     );
   }
 
   return (
-    <section className={shell}>
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="font-display font-bold text-xl text-ink-900 flex items-center gap-2">
-          <Footprints className="w-5 h-5 text-brand-500" aria-hidden="true" /> {t('running.dash.title')}
-        </h2>
-        <Link to="/running" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:underline">
+    <section className={`${shell} overflow-hidden !p-0`}>
+      <div className="flex items-center justify-between gap-3 border-b-2 px-5 py-3 sm:px-6" style={{ background: RUN.bg, color: RUN.fg, borderColor: '#15202b' }}>
+        <h2 className="font-bold text-xl">{t('running.dash.title')}</h2>
+        <Link to="/running" className="inline-flex items-center gap-1 text-sm font-bold underline-offset-2 hover:underline" style={{ color: RUN.fg }}>
           {t('running.dash.open')} <ArrowRight className="w-4 h-4 rtl:rotate-180" aria-hidden="true" />
         </Link>
       </div>
-      <div className="grid gap-6 sm:grid-cols-3 items-end">
+      <div className="grid gap-6 sm:grid-cols-3 items-end p-5 sm:p-6">
         {/* this week */}
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">{t('running.thisWeek')}</p>
-          <p className="mt-1 font-display font-black text-3xl text-ink-900 tabular-nums">
-            {toUnit(week, unit).toFixed(1)} <span className="text-base font-bold text-ink-400">{unit}</span>
+          <p className="text-sm font-semibold text-ink-600">{t('running.thisWeek')}</p>
+          <p className="mt-1 font-sans font-bold text-3xl text-ink-900 tabular-nums">
+            <span dir="ltr">{toUnit(week, unit).toFixed(1)} <span className="text-base font-bold text-ink-500">{unit}</span></span>
           </p>
           {pct !== null ? (
             <>
-              <div className="mt-2 h-2 rounded-full bg-ink-100 overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-                <div className="h-full bg-brand-500 rounded-full" style={{ width: `${pct}%` }} />
+              <div className="mt-2 h-3 rounded-full border-2 border-ink-900 bg-surface overflow-hidden" role="progressbar" aria-label={t('running.weeklyGoal')} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+                <div className="h-full" style={{ width: `${pct}%`, background: RUN.bg }} />
               </div>
               <p className="text-xs text-ink-500 mt-1">{t('running.dash.ofGoal', { pct, goal: formatDistance(goalKm * 1000, unit, { digits: 0 }) })}</p>
             </>
@@ -104,10 +106,10 @@ export default function DashboardRunningCard() {
 
         {/* latest run */}
         {last && (
-          <Link to={`/running/runs/${last.id}`} className="block rounded-2xl bg-ink-50 hover:bg-ink-100 transition p-3.5 min-w-0">
+          <Link to={`/running/runs/${last.id}`} className="block rounded-xl border-2 border-ink-100 bg-ink-50 hover:border-ink-900 transition-colors p-3.5 min-w-0">
             <p className="text-xs text-ink-500">{t('running.dash.lastRun')} · {new Date(last.started_at).toLocaleDateString(locale, { weekday: 'short', month: 'short', day: 'numeric' })}</p>
-            <p className="font-semibold text-ink-900 truncate">{last.title}</p>
-            <p className="text-sm text-ink-600 tabular-nums">
+            <p dir="auto" className="font-bold text-ink-900 truncate">{last.title}</p>
+            <p className="text-sm font-semibold text-ink-700 tabular-nums">
               {formatDistance(last.distance_m, unit)} · {formatPace(last.duration_s, last.distance_m, unit)}
               {last.summary?.avg_hr ? ` · ${last.summary.avg_hr} bpm` : ''}
             </p>

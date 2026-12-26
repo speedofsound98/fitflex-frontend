@@ -158,3 +158,53 @@ describe('StudioProfile language', () => {
     expect(i18n.language).toBe('en')
   })
 })
+
+describe('StudioProfile look', () => {
+  const CALM = { ...LAURENCE, page_theme: 'calm', verified: true, gender_he: 'f', offers_appointments: true }
+
+  it('a classic page: poster title, kind-coloured band, Tag stickers for verified and appointments', async () => {
+    mockApi({ 'test-studio': { ...LAURENCE, slug: 'test-studio', name: 'Test Studio', verified: true, offers_appointments: true } })
+    visit('/studios/test-studio')
+    const h1 = await screen.findByRole('heading', { level: 1, name: 'Test Studio' })
+    expect(h1).toHaveClass('page-title')
+    expect(h1).toHaveAttribute('data-title-style', 'poster')
+    expect(screen.getByText('Verified')).toBeInTheDocument()
+    expect(screen.getByText('Appointments')).toBeInTheDocument()
+    // no cover colour chosen ('blue' is the default): the band takes the shiatsu kind's colour
+    const band = screen.getByTestId('studio-band')
+    expect(band.style.background).toBe('rgb(239, 225, 198)')
+    expect(band.textContent).toContain('Shiatsu & bodywork')
+    // the main action is the pill Button
+    expect(screen.getByRole('link', { name: 'Log in to book' })).toHaveClass('btn-pop')
+  })
+
+  it('a chosen cover colour beats the kind colour', async () => {
+    mockApi({ 'test-studio': { ...LAURENCE, slug: 'test-studio', name: 'Test Studio', cover_color: 'teal' } })
+    visit('/studios/test-studio')
+    await screen.findByRole('heading', { level: 1 })
+    expect(screen.getByTestId('studio-band').style.background).toBe('rgb(205, 230, 228)')
+  })
+
+  it('the calm theme keeps its own serif title (not the poster font) and its ornaments', async () => {
+    mockApi({ 'laurence-berman': CALM })
+    const { container } = visit('/studios/laurence-berman')
+    const h1 = await screen.findByRole('heading', { level: 1, name: 'Laurence Berman' })
+    expect(h1).not.toHaveClass('page-title')
+    expect(h1).toHaveClass('studio-title-calm', 'font-display')
+    expect(container.querySelector('.theme-calm')).not.toBeNull()
+    expect(screen.queryByTestId('studio-band')).toBeNull()
+    expect(screen.getByText('Verified')).toBeInTheDocument()
+    expect(screen.getByText('Shiatsu · Jerusalem')).toHaveClass('eyebrow')
+    // no prices are shown: there are no classes, and the slots need a login
+    expect(screen.queryByText(/\bcr\b/)).toBeNull()
+    expect(screen.getByText('Log in to view and book appointment slots')).toBeInTheDocument()
+  })
+
+  it('Hebrew calm page: Hebrew verified label (feminine) and the theme title', async () => {
+    mockApi({ 'laurence-berman': CALM })
+    visit('/he/studios/laurence-berman')
+    const h1 = await screen.findByRole('heading', { level: 1, name: 'לורנס ברמן' })
+    expect(h1).toHaveClass('studio-title-calm')
+    expect(screen.getByText(i18n.t('studios.verified', { context: 'female' }))).toBeInTheDocument()
+  })
+})

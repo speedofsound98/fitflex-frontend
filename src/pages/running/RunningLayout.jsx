@@ -1,4 +1,6 @@
-// src/pages/running/RunningLayout.jsx — shell for /running (pill tabs + shared stats/prefs)
+// src/pages/running/RunningLayout.jsx — shell for /running: the section's poster title on a band in the
+// Road Runner colours (the one page title for every running page), the km/mi switch, sticker tabs, and
+// the shared stats/prefs every tab reads from the outlet context.
 import React, { useCallback, useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -6,6 +8,8 @@ import { TrendingUp, Plus, Watch, Users, Map as MapIcon, Medal } from 'lucide-re
 import Navbar from '../../components/NavBar';
 import authFetch from '../../utils/authFetch';
 import usePageTitle from '../../hooks/usePageTitle';
+import { RunArt } from '../home/Illustrations';
+import { RUN } from '../../components/running/RunUi';
 import { browserTz } from '../../utils/runFormat';
 
 const api = import.meta.env.VITE_API_URL;
@@ -56,43 +60,51 @@ export default function RunningLayout() {
     { to: '/running/people', label: t('running.share.tab'), Icon: Users },
   ];
   const tabCls = ({ isActive }) =>
-    `inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 text-sm font-semibold rounded-full transition whitespace-nowrap ${
-      isActive ? 'bg-brand-500 text-white shadow-pill' : 'text-ink-500 hover:bg-ink-50'
+    `inline-flex items-center gap-1.5 px-4 py-2 text-sm font-bold rounded-full border-2 transition-colors whitespace-nowrap ${
+      isActive ? 'border-ink-900' : 'border-transparent text-ink-600 hover:border-ink-200 hover:text-ink-900'
     }`;
+  const tabStyle = ({ isActive }) => (isActive ? { background: RUN.bg, color: RUN.fg, borderColor: '#15202b' } : undefined);
 
   return (
     <div className="min-h-screen bg-paper">
       <Navbar />
       <div className="pt-28 pb-16 px-4 max-w-6xl mx-auto">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="font-display font-black text-3xl sm:text-4xl text-ink-900 tracking-tight">{t('running.title')}</h1>
-            <p className="text-ink-500 mt-1.5">{t('running.subtitle')}</p>
+        {/* the section's band: fixed colours (allowed to stay light in dark mode) */}
+        <header className="mb-5 flex items-stretch overflow-hidden rounded-2xl border-2"
+          style={{ background: RUN.bg, color: RUN.fg, borderColor: '#15202b' }}>
+          <div className="min-w-0 flex-1 px-5 py-6 sm:px-8 sm:py-8">
+            <h1 className="page-title" style={{ color: RUN.fg, '--title-shadow': RUN.shadow }}>{t('running.title')}</h1>
+            <p className="mt-2 max-w-md font-semibold">{t('running.subtitle')}</p>
+            <div className="mt-4 inline-flex gap-1 rounded-full border-2 p-1" style={{ borderColor: RUN.fg, background: RUN.shadow }} role="group" aria-label={t('running.units')}>
+              {['km', 'mi'].map(u => (
+                <button
+                  key={u}
+                  type="button"
+                  onClick={() => savePrefs({ unit: u }).catch(() => {})}
+                  aria-pressed={prefs.unit === u}
+                  className="min-w-11 px-3.5 py-1.5 text-sm font-bold rounded-full transition-colors"
+                  style={prefs.unit === u ? { background: RUN.fg, color: RUN.shadow } : { color: RUN.fg }}
+                >
+                  {u}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="flex gap-1 bg-surface rounded-full shadow-card p-1" role="group" aria-label={t('running.units')}>
-            {['km', 'mi'].map(u => (
-              <button
-                key={u}
-                type="button"
-                onClick={() => savePrefs({ unit: u }).catch(() => {})}
-                aria-pressed={prefs.unit === u}
-                className={`px-3.5 py-1.5 text-xs font-bold rounded-full transition ${prefs.unit === u ? 'bg-ink-900 text-surface' : 'text-ink-500 hover:bg-ink-50'}`}
-              >
-                {u}
-              </button>
-            ))}
+          {/* the Road Runner's dawn city, decorative; mirrored in Hebrew so the runner runs forward */}
+          <div className="hidden w-72 shrink-0 self-end overflow-hidden md:block lg:w-96" aria-hidden="true">
+            <RunArt className="block h-auto w-full rtl:-scale-x-100" />
           </div>
-        </div>
+        </header>
 
-        <div className="flex gap-1 mb-6 bg-surface rounded-full shadow-card p-1.5 w-fit max-w-full overflow-x-auto">
+        <nav className="flex gap-1.5 mb-6 max-w-full overflow-x-auto py-1" aria-label={t('running.title')}>
           {TABS.map(({ to, label, Icon, end }) => (
-            <NavLink key={to} to={to} end={end} className={tabCls}>
-              <Icon className="w-4 h-4" /> {label}
+            <NavLink key={to} to={to} end={end} className={tabCls} style={tabStyle}>
+              <Icon className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> {label}
             </NavLink>
           ))}
-        </div>
+        </nav>
 
-        {error && <div className="mb-6 p-3.5 rounded-2xl text-sm font-medium bg-red-100 text-red-700">{error}</div>}
+        {error && <div role="alert" className="mb-6 p-3.5 rounded-2xl text-sm font-medium bg-red-100 text-red-700 border-2 border-red-200">{error}</div>}
 
         <Outlet context={{ stats, prefs, refresh, savePrefs, version }} />
       </div>

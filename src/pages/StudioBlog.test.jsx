@@ -43,6 +43,14 @@ beforeEach(async () => {
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); localStorage.clear() })
 
 describe('StudioBlog', () => {
+  it('no posts yet: an illustrated empty state and the New post button', async () => {
+    mockApi({ posts: [] })
+    page()
+    expect(await screen.findByRole('heading', { name: 'No posts yet' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Blog')
+    expect(screen.getByRole('button', { name: /New post/ })).toBeInTheDocument()
+  })
+
   it('verified: says posts go live; edit and delete only on her own posts; links to her blog pages', async () => {
     mockApi()
     page()

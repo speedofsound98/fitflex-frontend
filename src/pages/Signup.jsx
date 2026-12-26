@@ -2,9 +2,16 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, User, Building2 } from 'lucide-react';
-import AuthShell, { inputClass } from '../components/AuthShell';
+import { User, Building2 } from 'lucide-react';
+import AuthShell, { AuthNotice, inputClass } from '../components/AuthShell';
+import KindChips from '../components/KindChips';
+import { Button } from '../components/ui';
+import { RunArt, YogaArt, ShiatsuArt, PilatesArt, LiftArt, PackArt, StudioArt } from './home/Illustrations';
 import usePageTitle from '../hooks/usePageTitle';
+import { saveUserKinds } from '../utils/userKinds';
+
+// The scene beside the form: a studio front for studios, the member's first kind once they pick one.
+const KIND_ART = { run: RunArt, yoga: YogaArt, shiatsu: ShiatsuArt, pilates: PilatesArt, lift: LiftArt };
 
 export default function Signup() {
   const { t } = useTranslation();
@@ -12,6 +19,8 @@ export default function Signup() {
   const [searchParams] = useSearchParams();
   const [role, setRole] = useState(searchParams.get('role') === 'studio' ? 'studio' : 'user');
   const [formData, setFormData] = useState({ name: '', email: '', password: '', location: '' });
+  // "What kind of mover are you?" (members, optional)
+  const [kinds, setKinds] = useState([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
@@ -29,7 +38,7 @@ export default function Signup() {
     try {
       const endpoint = role === 'user' ? '/signup/user' : '/signup/studio';
       const payload = role === 'user'
-        ? { name: formData.name, email: formData.email, password: formData.password }
+        ? { name: formData.name, email: formData.email, password: formData.password, ...(kinds.length ? { kinds } : {}) }
         : { name: formData.name, location: formData.location, email: formData.email, password: formData.password };
       const res = await fetch(`${import.meta.env.VITE_API_URL}${endpoint}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify(payload),
@@ -40,6 +49,8 @@ export default function Signup() {
       localStorage.setItem('userRole', data.user?.role || role);
       localStorage.setItem('userId', data.user?.id);
       if (data.token) localStorage.setItem('authToken', data.token);
+      // The server's copy if it has one; an older server ignores kinds, so keep the picks locally.
+      saveUserKinds(role === 'user' ? (Array.isArray(data.user?.kinds) ? data.user.kinds : kinds) : []);
       navigate(role === 'studio' ? '/studio' : '/dashboard');
     } catch (err) {
       setError(err.message);
@@ -48,63 +59,70 @@ export default function Signup() {
     }
   };
 
-  const roleTab = (value, label, Icon) => (
-    <button
-      type="button"
-      onClick={() => setRole(value)}
-      className={`flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-full text-sm font-semibold transition
-        ${role === value ? 'bg-surface text-ink-900 shadow-card' : 'text-ink-500 hover:text-ink-700'}`}
-    >
-      <Icon className="w-4 h-4" /> {label}
-    </button>
-  );
+  const roleTab = (value, label, Icon) => {
+    const active = role === value;
+    return (
+      <button
+        type="button"
+        onClick={() => setRole(value)}
+        aria-pressed={active}
+        className={`flex-1 inline-flex items-center justify-center gap-2 rounded-full border-2 px-4 py-2.5 text-sm font-bold transition-colors
+          ${active ? 'bg-ink-900 text-cream border-ink-900' : 'bg-surface text-ink-700 border-ink-200 hover:border-ink-900'}`}
+      >
+        <Icon className="w-4 h-4" strokeWidth={2} aria-hidden="true" /> {label}
+      </button>
+    );
+  };
+
+  const Art = role === 'studio' ? StudioArt : (KIND_ART[kinds[0]] || PackArt);
+  const label = 'block text-sm font-semibold text-ink-700 mb-1.5';
 
   return (
     <AuthShell
-      eyebrow={t('auth.getStartedEyebrow')}
+      kicker={t('auth.getStartedEyebrow')}
       title={t('auth.signupTitle')}
       subtitle={t('auth.signupSubtitle')}
-      footer={<>{t('auth.haveAccount')} <Link to="/login" className="text-brand-600 font-semibold hover:underline">{t('auth.login')}</Link></>}
+      Art={Art}
+      footer={<>{t('auth.haveAccount')} <Link to="/login" className="text-brand-700 dark:text-brand-400 font-bold hover:underline">{t('auth.login')}</Link></>}
     >
       {/* Role toggle */}
-      <div className="flex gap-1 bg-paper rounded-full p-1 mb-5">
+      <div className="flex gap-2 mb-6">
         {roleTab('user', t('auth.imMember'), User)}
         {roleTab('studio', t('auth.imStudio'), Building2)}
       </div>
 
-      {error && (
-        <div className="flex items-center gap-2 bg-rose-50 text-rose-700 text-sm rounded-2xl px-4 py-3 mb-4">
-          <AlertCircle className="w-4 h-4 shrink-0" /> {error}
-        </div>
-      )}
+      {error && <AuthNotice>{error}</AuthNotice>}
 
       <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
         <div>
-          <label className="block text-sm font-medium text-ink-700 mb-1.5">{role === 'user' ? t('auth.name') : t('auth.studioName')}</label>
-          <input type="text" placeholder={role === 'user' ? t('auth.namePlaceholderUser') : t('auth.namePlaceholderStudio')} className={inputClass} value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required />
+          <label htmlFor="signup-name" className={label}>{role === 'user' ? t('auth.name') : t('auth.studioName')}</label>
+          <input id="signup-name" type="text" autoComplete={role === 'user' ? 'name' : 'organization'} placeholder={role === 'user' ? t('auth.namePlaceholderUser') : t('auth.namePlaceholderStudio')} className={inputClass} value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required />
         </div>
         {role === 'studio' && (
           <div>
-            <label className="block text-sm font-medium text-ink-700 mb-1.5">{t('auth.location')}</label>
-            <input type="text" placeholder={t('auth.locationPlaceholder')} className={inputClass} value={formData.location} onChange={(e) => setFormData({ ...formData, location: e.target.value })} />
+            <label htmlFor="signup-location" className={label}>{t('auth.location')}</label>
+            <input id="signup-location" type="text" placeholder={t('auth.locationPlaceholder')} className={inputClass} value={formData.location} onChange={(e) => setFormData({ ...formData, location: e.target.value })} />
           </div>
         )}
         <div>
-          <label className="block text-sm font-medium text-ink-700 mb-1.5">{t('auth.email')}</label>
-          <input type="email" placeholder={t('auth.emailPlaceholder')} className={inputClass} value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} required />
+          <label htmlFor="signup-email" className={label}>{t('auth.email')}</label>
+          <input id="signup-email" type="email" autoComplete="email" placeholder={t('auth.emailPlaceholder')} className={inputClass} value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} required />
         </div>
         <div>
-          <label className="block text-sm font-medium text-ink-700 mb-1.5">{t('auth.password')}</label>
-          <input type="password" placeholder="••••••••" className={inputClass} value={formData.password} onChange={(e) => setFormData({ ...formData, password: e.target.value })} required />
-          <p className="text-xs text-ink-400 mt-1.5">{t('auth.passwordHint')}</p>
+          <label htmlFor="signup-password" className={label}>{t('auth.password')}</label>
+          <input id="signup-password" type="password" autoComplete="new-password" aria-describedby="signup-password-hint" placeholder="••••••••" className={inputClass} value={formData.password} onChange={(e) => setFormData({ ...formData, password: e.target.value })} required />
+          <p id="signup-password-hint" className="text-xs text-ink-500 mt-1.5">{t('auth.passwordHint')}</p>
         </div>
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-brand-500 text-white py-3 rounded-full text-sm font-semibold hover:bg-brand-600 transition shadow-pill disabled:opacity-60"
-        >
+        {role === 'user' && (
+          <section aria-labelledby="signup-kinds" className="border-t-2 border-ink-100 pt-5 mt-1">
+            <h2 id="signup-kinds" className="text-base font-bold text-ink-900">{t('auth.kinds.question')}</h2>
+            <p className="text-sm text-ink-600 mt-1 mb-3">{t('auth.kinds.signupHint')}</p>
+            <KindChips value={kinds} onChange={setKinds} labelledBy="signup-kinds" />
+          </section>
+        )}
+        <Button type="submit" disabled={loading} className="w-full mt-2">
           {loading ? t('auth.creatingAccount') : (role === 'user' ? t('auth.signupAsMember') : t('auth.signupAsStudio'))}
-        </button>
+        </Button>
       </form>
     </AuthShell>
   );

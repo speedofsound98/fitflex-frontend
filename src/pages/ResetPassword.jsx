@@ -2,8 +2,9 @@
 import React, { useState } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, CheckCircle2 } from 'lucide-react';
-import AuthShell, { inputClass } from '../components/AuthShell';
+import AuthShell, { AuthNotice, inputClass } from '../components/AuthShell';
+import { Button } from '../components/ui';
+import { YogaArt } from './home/Illustrations';
 import usePageTitle from '../hooks/usePageTitle';
 
 export default function ResetPassword() {
@@ -44,37 +45,26 @@ export default function ResetPassword() {
 
   return (
     <AuthShell
-      eyebrow={t('auth.passwordHelp')}
+      kicker={t('auth.passwordHelp')}
       title={t('auth.setNewTitle')}
       subtitle={t('auth.setNewSubtitle')}
-      footer={<><Link to="/login" className="text-brand-600 font-semibold hover:underline">{t('auth.backToLogin')}</Link></>}
+      Art={YogaArt}
+      footer={<><Link to="/login" className="text-brand-700 dark:text-brand-400 font-bold hover:underline">{t('auth.backToLogin')}</Link></>}
     >
-      {message && (
-        <div className="flex items-center gap-2 bg-emerald-50 text-emerald-700 text-sm rounded-2xl px-4 py-3 mb-4">
-          <CheckCircle2 className="w-4 h-4 shrink-0" /> {message}
-        </div>
-      )}
-      {error && (
-        <div className="flex items-center gap-2 bg-rose-50 text-rose-700 text-sm rounded-2xl px-4 py-3 mb-4">
-          <AlertCircle className="w-4 h-4 shrink-0" /> {error}
-        </div>
-      )}
+      {message && <AuthNotice tone="success">{message}</AuthNotice>}
+      {error && <AuthNotice>{error}</AuthNotice>}
       <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
         <div>
-          <label className="block text-sm font-medium text-ink-700 mb-1.5">{t('auth.newPassword')}</label>
-          <input type="password" placeholder="••••••••" className={inputClass} value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <label htmlFor="reset-password" className="block text-sm font-semibold text-ink-700 mb-1.5">{t('auth.newPassword')}</label>
+          <input id="reset-password" type="password" autoComplete="new-password" placeholder="••••••••" className={inputClass} value={password} onChange={(e) => setPassword(e.target.value)} required />
         </div>
         <div>
-          <label className="block text-sm font-medium text-ink-700 mb-1.5">{t('auth.confirmPassword')}</label>
-          <input type="password" placeholder="••••••••" className={inputClass} value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
+          <label htmlFor="reset-confirm" className="block text-sm font-semibold text-ink-700 mb-1.5">{t('auth.confirmPassword')}</label>
+          <input id="reset-confirm" type="password" autoComplete="new-password" placeholder="••••••••" className={inputClass} value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
         </div>
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-brand-500 text-white py-3 rounded-full text-sm font-semibold hover:bg-brand-600 transition shadow-pill disabled:opacity-60"
-        >
+        <Button type="submit" disabled={loading} className="w-full mt-2">
           {loading ? t('auth.resetting') : t('auth.resetPassword')}
-        </button>
+        </Button>
       </form>
     </AuthShell>
   );

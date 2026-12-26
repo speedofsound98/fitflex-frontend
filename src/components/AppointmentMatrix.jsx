@@ -171,7 +171,7 @@ export default function AppointmentMatrix({ studioId, mode = 'view', userId, ope
   return (
     <div className="space-y-4">
       {msg && (
-        <div className={`flex items-center gap-2 p-3 rounded-2xl text-sm font-medium ${msgType === 'success' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
+        <div className={`flex items-center gap-2 p-3 rounded-xl text-sm font-medium ${msgType === 'success' ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'}`}>
           {msgType === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
           {msg}
         </div>
@@ -180,43 +180,43 @@ export default function AppointmentMatrix({ studioId, mode = 'view', userId, ope
       {/* Week navigation */}
       <div className="flex items-center justify-between">
         <button onClick={() => setWeekStart(d => addDays(d, -7))}
-          className="inline-flex items-center gap-1 px-3 py-2 rounded-full bg-surface shadow-card text-sm font-medium text-ink-600 hover:text-ink-900 transition">
-          <ChevronLeft className="w-4 h-4" /> Prev week
+          className="inline-flex items-center gap-1 px-3 py-2 rounded-full border-2 border-ink-900 bg-surface text-sm font-bold text-ink-900 hover:bg-ink-50 transition-colors">
+          <ChevronLeft className="w-4 h-4 rtl:rotate-180" aria-hidden="true" /> Prev week
         </button>
-        <span className="text-sm font-semibold text-ink-700">
+        <span className="text-sm font-bold text-ink-900 tabular-nums" dir="ltr">
           {formatDate(weekStart)} – {formatDate(weekEnd)}
         </span>
         <button onClick={() => setWeekStart(d => addDays(d, 7))}
-          className="inline-flex items-center gap-1 px-3 py-2 rounded-full bg-surface shadow-card text-sm font-medium text-ink-600 hover:text-ink-900 transition">
-          Next week <ChevronRight className="w-4 h-4" />
+          className="inline-flex items-center gap-1 px-3 py-2 rounded-full border-2 border-ink-900 bg-surface text-sm font-bold text-ink-900 hover:bg-ink-50 transition-colors">
+          Next week <ChevronRight className="w-4 h-4 rtl:rotate-180" aria-hidden="true" />
         </button>
       </div>
 
       {/* Slot settings (manage mode) */}
       {mode === 'manage' && (
-        <div className="bg-brand-50 rounded-2xl p-4">
-          <p className="text-xs font-semibold text-brand-700 mb-3">New slot settings — click a cell to add</p>
+        <div className="bg-surface rounded-2xl border-2 border-ink-100 p-4">
+          <p className="text-sm font-bold text-ink-900 mb-3">New slot settings — click a cell to add</p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <label className="flex flex-col gap-1">
               <span className="text-xs text-ink-600">Duration (min)</span>
-              <select className="bg-surface rounded-xl p-2 text-sm border border-transparent focus:outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-200 transition"
+              <select className="bg-surface rounded-xl p-2 text-sm border-2 border-ink-200 focus:outline-none focus:border-ink-900 transition-colors"
                 value={newSlot.duration_minutes} onChange={e => setNewSlot(f => ({...f, duration_minutes: Number(e.target.value)}))}>
                 {durations.map(m => <option key={m} value={m}>{m} min</option>)}
               </select>
             </label>
             <label className="flex flex-col gap-1">
               <span className="text-xs text-ink-600">Capacity</span>
-              <input type="number" min="1" max="20" className="bg-surface rounded-xl p-2 text-sm border border-transparent focus:outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-200 transition"
+              <input type="number" min="1" max="20" className="bg-surface rounded-xl p-2 text-sm border-2 border-ink-200 focus:outline-none focus:border-ink-900 transition-colors"
                 value={newSlot.capacity} onChange={e => setNewSlot(f => ({...f, capacity: Number(e.target.value)}))} />
             </label>
             <label className="flex flex-col gap-1">
               <span className="text-xs text-ink-600">Credits</span>
-              <input type="number" min="0" className="bg-surface rounded-xl p-2 text-sm border border-transparent focus:outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-200 transition"
+              <input type="number" min="0" className="bg-surface rounded-xl p-2 text-sm border-2 border-ink-200 focus:outline-none focus:border-ink-900 transition-colors"
                 value={newSlot.credit_cost} onChange={e => setNewSlot(f => ({...f, credit_cost: Number(e.target.value)}))} />
             </label>
             <label className="flex flex-col gap-1">
               <span className="text-xs text-ink-600">Note (optional)</span>
-              <input className="bg-surface rounded-xl p-2 text-sm border border-transparent focus:outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-200 transition"
+              <input className="bg-surface rounded-xl p-2 text-sm border-2 border-ink-200 focus:outline-none focus:border-ink-900 transition-colors"
                 placeholder="e.g. 1-on-1 session"
                 value={newSlot.notes} onChange={e => setNewSlot(f => ({...f, notes: e.target.value}))} />
             </label>
@@ -225,15 +225,15 @@ export default function AppointmentMatrix({ studioId, mode = 'view', userId, ope
       )}
 
       {/* Matrix */}
-      <div className="bg-surface rounded-2xl shadow-card overflow-x-auto">
+      <div className="bg-surface rounded-2xl border-2 border-ink-100 overflow-x-auto">
         <table className="w-full min-w-[600px] text-sm border-collapse">
           <thead>
             <tr className="border-b border-ink-100">
-              <th className="px-3 py-3 text-left text-xs text-ink-400 font-medium w-14">Time</th>
+              <th className="px-3 py-3 text-start text-xs text-ink-500 font-medium w-14">Time</th>
               {DAYS.map((day, i) => (
-                <th key={day} className="px-2 py-3 text-center text-xs font-semibold text-ink-600">
+                <th key={day} className="px-2 py-3 text-center text-xs font-bold text-ink-800">
                   <div>{day}</div>
-                  <div className="text-ink-400 font-normal">{formatDate(addDays(weekStart, i))}</div>
+                  <div className="text-ink-500 font-normal">{formatDate(addDays(weekStart, i))}</div>
                 </th>
               ))}
             </tr>
@@ -241,7 +241,7 @@ export default function AppointmentMatrix({ studioId, mode = 'view', userId, ope
           <tbody>
             {timeRows.map(hour => (
               <tr key={hour} className="border-b border-ink-50">
-                <td className="px-3 py-2 text-xs text-ink-400 font-medium whitespace-nowrap">
+                <td className="px-3 py-2 text-xs text-ink-500 font-medium whitespace-nowrap" dir="ltr">
                   {hour % 12 || 12}:00 {hour < 12 ? 'AM' : 'PM'}
                 </td>
                 {DAYS.map((_, dayIdx) => {
@@ -258,14 +258,15 @@ export default function AppointmentMatrix({ studioId, mode = 'view', userId, ope
                             const isFull = slot.is_full;
                             const bookedByUser = slot.booked_by_user;
 
-                            let bg = 'bg-brand-500 hover:bg-brand-600 cursor-pointer text-white';
-                            if (isFull && !bookedByUser) bg = 'bg-ink-100 cursor-not-allowed text-ink-400';
-                            if (bookedByUser) bg = 'bg-emerald-600 text-white cursor-pointer';
+                            // brand-700 for white text (4.5:1); the calm theme's dark mode makes 700 light, so 500 there.
+                            let bg = 'bg-brand-700 hover:bg-brand-800 dark:in-[.theme-calm]:bg-brand-500 cursor-pointer text-white';
+                            if (isFull && !bookedByUser) bg = 'bg-ink-100 cursor-not-allowed text-ink-500';
+                            if (bookedByUser) bg = 'bg-emerald-700 text-white cursor-pointer';
 
                             if (slot.kind === 'class') {
                               const past = new Date(slot.datetime) <= new Date();
                               const cbg = mode === 'manage' ? 'bg-brand-100 text-brand-800 cursor-default'
-                                : past ? 'bg-ink-100 text-ink-400 cursor-default' : bg;
+                                : past ? 'bg-ink-100 text-ink-500 cursor-default' : bg;
                               return (
                                 <div key={`class-${slot.id}`} data-testid={`class-${slot.id}`}
                                   className={`rounded-xl px-2 py-1.5 text-xs transition select-none ${cbg}`}
@@ -325,17 +326,17 @@ export default function AppointmentMatrix({ studioId, mode = 'view', userId, ope
           </tbody>
         </table>
         {mode === 'manage' && slots.length === 0 && (
-          <div className="px-6 py-4 text-center text-ink-400 text-xs">
+          <div className="px-6 py-4 text-center text-ink-500 text-xs">
             Click any cell to add a slot for that time.
           </div>
         )}
       </div>
 
       {mode === 'view' && (
-        <div className="flex gap-4 text-xs text-ink-500">
-          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-brand-500 inline-block" /> Available</span>
-          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-emerald-600 inline-block" /> Your booking</span>
-          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-ink-100 inline-block" /> Full</span>
+        <div className="flex flex-wrap gap-4 text-xs text-ink-600">
+          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded border border-ink-900/40 bg-brand-700 dark:in-[.theme-calm]:bg-brand-500 inline-block" /> Available</span>
+          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded border border-ink-900/40 bg-emerald-700 inline-block" /> Your booking</span>
+          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded border border-ink-900/40 bg-ink-100 inline-block" /> Full</span>
         </div>
       )}
     </div>

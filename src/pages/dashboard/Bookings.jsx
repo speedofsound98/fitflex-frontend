@@ -1,8 +1,11 @@
-// src/pages/dashboard/Bookings.jsx
+// src/pages/dashboard/Bookings.jsx — every booking, newest first. Upcoming ones can be
+// cancelled (credits come back until the class starts).
 import React, { useMemo } from 'react';
-import { Link, useOutletContext } from 'react-router-dom';
+import { useOutletContext } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CalendarDays, ArrowRight } from 'lucide-react';
+import { classKind } from '../../utils/classKind';
+import { Button, EmptyState, Tag } from '../../components/ui';
+import { CreditsArt } from '../home/Illustrations';
 
 export default function Bookings() {
   const { t, i18n } = useTranslation();
@@ -16,56 +19,50 @@ export default function Bookings() {
 
   return (
     <section>
-      <h2 className="font-display font-bold text-xl text-ink-900 mb-1">{t('dashboard.myBookings')}</h2>
-      <p className="text-sm text-ink-400 mb-4">{t('dashboard.reserved')}</p>
+      <h2 className="text-xl font-bold text-ink-900 mb-1">{t('dashboard.myBookings')}</h2>
+      <p className="text-sm text-ink-600 mb-4">{t('dashboard.reserved')}</p>
 
       {sorted.length === 0 ? (
-        <div className="rounded-3xl bg-surface shadow-card p-10 text-center">
-          <span className="inline-grid place-items-center w-14 h-14 rounded-2xl bg-brand-100 text-brand-600 mb-3">
-            <CalendarDays className="w-7 h-7" strokeWidth={1.8} />
-          </span>
-          <p className="font-semibold text-ink-800">{t('dashboard.noBookings')}</p>
-          <p className="text-sm text-ink-400 mt-1 mb-4">{t('dashboard.reserveShows')}</p>
-          <Link to="/dashboard/classes" className="inline-flex items-center gap-1.5 bg-brand-500 text-white text-sm font-semibold px-5 py-2.5 rounded-full hover:bg-brand-600 shadow-pill transition">
-            {t('dashboard.browseClasses')} <ArrowRight className="w-4 h-4" />
-          </Link>
+        <div className="rounded-2xl bg-surface border-2 border-ink-100 px-6">
+          <EmptyState Art={CreditsArt}
+            title={t('dashboard.noBookings')}
+            body={t('dashboard.reserveShows')}
+            action={<Button to="/dashboard/classes" size="sm">{t('dashboard.browseClasses')}</Button>} />
         </div>
       ) : (
-        <div className="bg-surface rounded-3xl shadow-card overflow-hidden">
-          <ul className="divide-y divide-ink-50">
-            {sorted.map(b => {
-              const isPast = new Date(b.datetime) < new Date();
-              return (
-                <li key={b.id} className="flex items-center justify-between px-6 py-4 hover:bg-paper/60 transition">
-                  <div className="flex items-center gap-4 min-w-0">
-                    <span className={`hidden sm:grid place-items-center w-10 h-10 rounded-2xl shrink-0 ${isPast ? 'bg-ink-50 text-ink-300' : 'bg-brand-100 text-brand-600'}`}>
-                      <CalendarDays className="w-5 h-5" strokeWidth={1.9} />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="font-semibold text-ink-800 truncate">{b.class_name}</p>
-                      <p className="text-sm text-ink-400 truncate">
-                        {b.studio_name}
-                        {b.studio_location ? ` · ${b.studio_location}` : ''}
-                        {' · '}{new Date(b.datetime).toLocaleDateString(dateLocale, { weekday: 'short', month: 'short', day: 'numeric' })}
-                        {' '}{new Date(b.datetime).toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' })}
-                      </p>
-                    </div>
+        <ul className="rounded-2xl bg-surface border-2 border-ink-100 divide-y divide-ink-100 overflow-hidden">
+          {sorted.map(b => {
+            const isPast = new Date(b.datetime) < new Date();
+            const look = classKind(b);
+            const when = new Date(b.datetime);
+            return (
+              <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                <div className="flex items-center gap-4 min-w-0">
+                  <span aria-hidden="true" className={`w-2 self-stretch rounded-full border border-ink-900/30 shrink-0 ${isPast ? 'opacity-40' : ''}`} style={{ background: look.bg }} />
+                  <div className="min-w-0">
+                    <p dir="auto" className="font-semibold text-ink-900 truncate">{b.class_name}</p>
+                    <p className="text-sm text-ink-600 truncate">
+                      <bdi>{b.studio_name}</bdi>
+                      {b.studio_location && <> · <bdi>{b.studio_location}</bdi></>}
+                      {' · '}{when.toLocaleDateString(dateLocale, { weekday: 'short', month: 'short', day: 'numeric' })}
+                      {' '}<span dir="ltr" className="tabular-nums">{when.toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' })}</span>
+                    </p>
                   </div>
-                  <div className="flex items-center gap-3 shrink-0">
-                    <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${isPast ? 'bg-ink-50 text-ink-400' : 'bg-emerald-100 text-emerald-700'}`}>
-                      {isPast ? t('dashboard.completed') : t('dashboard.upcoming')}
-                    </span>
-                    {!isPast && (
-                      <button onClick={() => cancelBooking(b.id)} className="text-xs text-red-500 hover:text-red-700 font-semibold">
-                        {t('common.cancel')}
-                      </button>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <Tag tone={isPast ? 'cream' : 'sage'}>{isPast ? t('dashboard.completed') : t('dashboard.upcoming')}</Tag>
+                  {!isPast && (
+                    <button type="button" onClick={() => cancelBooking(b.id)}
+                      aria-label={t('dashboard.cancelBookingFor', { name: b.class_name })}
+                      className="rounded-full border-2 border-ink-900 bg-surface px-4 py-1.5 text-sm font-bold text-ink-900 transition-colors hover:bg-ink-900 hover:text-cream">
+                      {t('common.cancel')}
+                    </button>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       )}
     </section>
   );

@@ -3,9 +3,12 @@ import React, { useState, useEffect } from 'react';
 import { Link, useParams, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet-async';
-import { ArrowLeft, FileText, Languages, MapPin } from 'lucide-react';
+import { ArrowLeft, CalendarDays, Languages } from 'lucide-react';
 import Navbar from '../components/NavBar';
-import { chipStyle } from '../utils/sport';
+import { Button, PageHeader, EmptyState, SiteFooter, Tag } from '../components/ui';
+import { kindsOf, NO_KIND } from '../utils/kinds';
+import { PostTags, JournalArt } from './blog/BlogParts';
+import { postKind, titleShadow } from './blog/blogKinds';
 import { SITE_URL, normLang, studioPath } from '../utils/studioPage';
 import { postPath, blogListPath, studioDisplayName, postDescription } from '../utils/blogPage';
 import { useBlogPostLanguage } from '../hooks/useBlogLanguage';
@@ -40,30 +43,27 @@ export default function BlogPost() {
   useBlogPostLanguage(post, slug, urlLang);
 
   if (loading) return (
-    <div className="min-h-screen bg-cream">
+    <div className="min-h-screen bg-cream flex flex-col">
       <Navbar />
-      <div className="pt-24 px-4 max-w-3xl mx-auto space-y-4">
-        <div className="h-8 bg-surface rounded-full animate-pulse w-2/3 shadow-card" />
-        <div className="h-64 bg-surface rounded-3xl animate-pulse shadow-card" />
-        <div className="h-4 bg-surface rounded-full animate-pulse shadow-card" />
-        <div className="h-4 bg-surface rounded-full animate-pulse w-4/5 shadow-card" />
-      </div>
+      <main className="flex-1 w-full pt-28 pb-16 px-4 max-w-3xl mx-auto space-y-4" aria-busy="true">
+        <div className="h-12 bg-surface rounded-2xl border-2 border-ink-100 animate-pulse w-2/3" />
+        <div className="h-64 bg-surface rounded-2xl border-2 border-ink-100 animate-pulse" />
+        <div className="h-4 bg-surface rounded-full border-2 border-ink-100 animate-pulse" />
+        <div className="h-4 bg-surface rounded-full border-2 border-ink-100 animate-pulse w-4/5" />
+      </main>
+      <SiteFooter />
     </div>
   );
 
   if (notFound || !post) return (
-    <div className="min-h-screen bg-cream">
+    <div className="min-h-screen bg-cream flex flex-col">
       <Helmet><title>{`${t('blog.postNotFound')} | FitFlex`}</title><meta name="robots" content="noindex" /></Helmet>
       <Navbar />
-      <div className="pt-24 px-4 max-w-3xl mx-auto text-center py-20">
-        <span className="inline-grid place-items-center w-14 h-14 rounded-2xl bg-brand-50 text-brand-500 mx-auto mb-4">
-          <FileText className="w-6 h-6" />
-        </span>
-        <h2 className="font-display font-bold text-2xl text-ink-900 mb-2">{t('blog.postNotFound')}</h2>
-        <Link to={blogListPath(urlLang)} className="inline-flex items-center gap-1.5 text-brand-600 font-semibold hover:underline text-sm">
-          <ArrowLeft className="w-4 h-4 rtl:rotate-180" /> {t('blog.backToBlog')}
-        </Link>
-      </div>
+      <main className="flex-1 w-full pt-28 pb-16 px-4 max-w-3xl mx-auto">
+        <EmptyState Art={JournalArt} title={t('blog.postNotFound')} body={t('blog.postNotFoundBody')}
+          action={<Button to={blogListPath(urlLang)} tone="dark" arrow={false}>{t('blog.backToBlog')}</Button>} />
+      </main>
+      <SiteFooter />
     </div>
   );
 
@@ -78,11 +78,13 @@ export default function BlogPost() {
   const trLang = tr ? normLang(tr.lang) : null;
   const studio = post.studio?.slug ? post.studio : null;
   const studioName = studio ? studioDisplayName(studio, lang) : '';
+  const shadow = titleShadow(postKind(post));
+  const studioLook = studio ? (kindsOf(studio)[0] || NO_KIND) : null;
   const enUrl = tr ? `${SITE_URL}${lang === 'en' ? postPath(post) : postPath(tr)}` : null;
   const heUrl = tr ? `${SITE_URL}${lang === 'he' ? postPath(post) : postPath(tr)}` : null;
 
   return (
-    <div className="min-h-screen bg-cream">
+    <div className="min-h-screen bg-cream flex flex-col">
       <Helmet>
         <html lang={lang} dir={dir} />
         <title>{`${post.title} | FitFlex`}</title>
@@ -111,79 +113,84 @@ export default function BlogPost() {
       </Helmet>
 
       <Navbar />
-      <div className="pt-24 pb-16 px-4 max-w-3xl mx-auto">
+      <main className="flex-1 w-full pt-28 pb-16 px-4 max-w-3xl mx-auto">
 
         {/* Back */}
-        <Link to={blogListPath(lang)} className="inline-flex items-center gap-1.5 text-sm text-ink-500 hover:text-brand-600 transition mb-8">
-          <ArrowLeft className="w-4 h-4 rtl:rotate-180" /> {t('blog.backToBlog')}
+        <Link to={blogListPath(lang)} className="inline-flex items-center gap-1.5 text-sm font-bold text-ink-700 hover:text-ink-900 hover:underline mb-6">
+          <ArrowLeft className="w-4 h-4 rtl:rotate-180" aria-hidden="true" /> {t('blog.backToBlog')}
         </Link>
         <article lang={lang} dir={dir}>
 
+        {/* Date and tags, the poster title, who wrote it */}
+        <div className="blog-post-title" style={shadow ? { '--title-shadow': shadow } : undefined}>
+          {(dateStr || (post.tags || []).length > 0) && (
+            <div className="flex flex-wrap gap-1.5 mb-4">
+              {dateStr && <Tag tone="cream" icon={CalendarDays}><time dateTime={post.published_at}>{dateStr}</time></Tag>}
+              <PostTags tags={post.tags} className="contents" />
+            </div>
+          )}
+          <PageHeader title={post.title}>
+            <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-ink-600">
+              <bdi className="font-bold text-ink-900">{studioName || post.author_name}</bdi>
+              {tr && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <Link to={postPath(tr)} onClick={() => i18n.changeLanguage(trLang)} hrefLang={trLang} lang={trLang}
+                    className="inline-flex items-center gap-1 font-bold text-brand-700 dark:text-brand-400 hover:underline">
+                    <Languages className="w-4 h-4" aria-hidden="true" /> {trLang === 'he' ? t('blog.readInHebrew') : t('blog.readInEnglish')}
+                  </Link>
+                </>
+              )}
+            </p>
+          </PageHeader>
+        </div>
+
         {/* Cover */}
         {post.cover_image && (
-          <div className="w-full h-72 rounded-3xl overflow-hidden mb-8 shadow-card">
+          <div className="w-full h-72 sm:h-96 rounded-2xl overflow-hidden mb-10 border-2 border-ink-900">
             <img src={post.cover_image} alt={post.title} className="w-full h-full object-cover" />
           </div>
         )}
 
-        {/* Tags */}
-        {(post.tags || []).length > 0 && (
-          <div className="flex flex-wrap gap-2 mb-4">
-            {post.tags.map(tag => (
-              <span key={tag} className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${chipStyle(tag)}`}>{tag}</span>
-            ))}
-          </div>
-        )}
-
-        {/* Title */}
-        <h1 className="font-display font-bold text-4xl text-ink-900 leading-tight mb-4">{post.title}</h1>
-
-        {/* Meta */}
-        <div className="flex flex-wrap items-center gap-2 text-sm text-ink-400 mb-10 pb-8 border-b border-ink-100">
-          <span className="font-semibold text-ink-600">{studioName || post.author_name}</span>
-          {dateStr && <><span>·</span><span>{dateStr}</span></>}
-          {tr && (
-            <>
-              <span>·</span>
-              <Link to={postPath(tr)} onClick={() => i18n.changeLanguage(trLang)} hrefLang={trLang} lang={trLang}
-                className="inline-flex items-center gap-1 font-semibold text-brand-600 hover:underline">
-                <Languages className="w-4 h-4" /> {trLang === 'he' ? t('blog.readInHebrew') : t('blog.readInEnglish')}
-              </Link>
-            </>
-          )}
-        </div>
-
-        {/* Content */}
+        {/* Content: Inter/Heebo at reading width; the prose colours follow the theme tokens. */}
         <div
-          className="prose prose-lg max-w-none
-            prose-headings:font-display prose-headings:font-bold prose-headings:text-ink-900
-            prose-p:text-ink-700 prose-p:leading-relaxed
-            prose-a:text-brand-600 prose-a:no-underline hover:prose-a:underline
-            prose-img:rounded-3xl prose-img:shadow-card
-            prose-strong:text-ink-900
-            prose-ul:text-ink-700 prose-ol:text-ink-700
-            prose-blockquote:border-brand-400 prose-blockquote:text-ink-500"
+          className="prose prose-lg max-w-prose
+            [--tw-prose-body:var(--color-ink-700)] [--tw-prose-headings:var(--color-ink-900)]
+            [--tw-prose-lead:var(--color-ink-700)] [--tw-prose-bold:var(--color-ink-900)]
+            [--tw-prose-links:var(--color-brand-700)] dark:[--tw-prose-links:var(--color-brand-400)]
+            [--tw-prose-counters:var(--color-ink-500)] [--tw-prose-bullets:var(--color-ink-500)]
+            [--tw-prose-hr:var(--color-ink-200)] [--tw-prose-quotes:var(--color-ink-900)]
+            [--tw-prose-quote-borders:var(--color-ink-900)] [--tw-prose-captions:var(--color-ink-600)]
+            [--tw-prose-code:var(--color-ink-900)] [--tw-prose-th-borders:var(--color-ink-300)]
+            [--tw-prose-td-borders:var(--color-ink-100)]
+            prose-headings:font-sans prose-headings:font-bold
+            prose-p:leading-relaxed
+            prose-a:font-semibold prose-a:underline-offset-2 prose-a:hover:decoration-2
+            prose-blockquote:font-medium prose-blockquote:not-italic
+            prose-img:rounded-xl prose-img:border-2 prose-img:border-ink-900"
           // Safe: blog HTML is sanitized server-side on write (sanitize-html in the backend).
           // eslint-disable-next-line react/no-danger
           dangerouslySetInnerHTML={{ __html: post.content }}
         />
 
         {studio && (
-          <aside className="mt-12 bg-surface rounded-3xl shadow-card p-6 flex items-center gap-4">
-            <span className="inline-grid place-items-center w-12 h-12 rounded-2xl bg-brand-50 text-brand-500 shrink-0">
-              <MapPin className="w-5 h-5" />
+          <aside className="mt-12 bg-surface rounded-2xl border-2 border-ink-100 p-6 flex items-center gap-4">
+            <span aria-hidden="true" className="page-initial grid place-items-center w-16 h-16 shrink-0 rounded-xl border-2 border-ink-900 text-3xl!"
+              style={{ background: studioLook.bg, color: studioLook.fg }}>
+              {(studioName || '?').charAt(0)}
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">{t('blog.aboutStudio')}</p>
-              <Link to={studioPath(studio, lang)} className="font-display font-bold text-lg text-ink-900 hover:text-brand-600 transition">
+              <p className="text-sm font-bold text-ink-600">{t('blog.aboutStudio')}</p>
+              <Link to={studioPath(studio, lang)} dir="auto" className="text-lg font-bold text-ink-900 hover:underline">
                 {studioName}
               </Link>
-              <p className="text-sm text-ink-500">{t('blog.viewStudioPage')}</p>
+              <p className="text-sm text-ink-600">{t('blog.viewStudioPage')}</p>
             </div>
           </aside>
         )}
         </article>
-      </div>
+      </main>
+      <SiteFooter />
     </div>
   );
 }
