@@ -17,7 +17,7 @@ const PACKS = [
 ]
 
 function renderAt(url = '/pricing') {
-  render(<MemoryRouter initialEntries={[url]}><Pricing /></MemoryRouter>)
+  render(<MemoryRouter initialEntries={[url]}><Pricing open /></MemoryRouter>)
 }
 const packCards = () => screen.getAllByRole('listitem')
 
@@ -93,3 +93,17 @@ describe('Pricing', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('pricing.payCancelled')
   })
 })
+
+describe('while buying credits is closed', () => {
+  it('says it is under construction, points to classes, and loads no packs', async () => {
+    const { default: Closed } = await import('./Pricing')
+    authFetch.mockClear?.()
+    render(<MemoryRouter><Closed /></MemoryRouter>)
+    expect(screen.getByRole('heading', { level: 1, name: 'pricing.soonTitle' })).toBeInTheDocument()
+    expect(screen.getByText('pricing.soonTag')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /pricing.soonCta/ })).toHaveAttribute('href', '/studios')
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(authFetch).not.toHaveBeenCalledWith(expect.stringContaining('/credit-packs'))
+  })
+})
+

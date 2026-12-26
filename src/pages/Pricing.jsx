@@ -11,7 +11,41 @@ import { CreditsArt } from './home/Illustrations';
 
 const api = import.meta.env.VITE_API_URL;
 
-export default function Pricing() {
+// Buying credits isn't open yet: the page says it's under construction and doesn't load packs.
+// The full page below is kept for when it opens: set VITE_PRICING_OPEN=true (Vercel env) to show it.
+const PRICING_OPEN = import.meta.env.VITE_PRICING_OPEN === 'true';
+
+export default function Pricing({ open = PRICING_OPEN }) {
+  return open ? <CreditPacks /> : <ComingSoon />;
+}
+
+function ComingSoon() {
+  const { t } = useTranslation();
+  return (
+    <div className="min-h-screen bg-cream flex flex-col">
+      <Navbar />
+      <main className="flex-1 w-full">
+        <section className="bg-[#fbf3e4] dark:bg-surface border-b-2 border-ink-900 pt-28 pb-10 px-4" style={{ '--title-shadow': '#f6d4b6' }}>
+          <div className="max-w-5xl mx-auto flex flex-col md:flex-row md:items-end gap-6">
+            <div className="flex-1 [&>header]:mb-0">
+              <Tag tone="orange">{t('pricing.soonTag')}</Tag>
+              <div className="mt-3"><PageHeader title={t('pricing.soonTitle')} sub={t('pricing.soonBody')} /></div>
+            </div>
+            <div className="hidden sm:block h-40 w-64 shrink-0 overflow-hidden rounded-2xl border-2 border-ink-900 bg-[#fbf3e4]" aria-hidden="true">
+              <CreditsArt className="h-full w-full" />
+            </div>
+          </div>
+        </section>
+        <div className="px-4 py-12 max-w-5xl mx-auto">
+          <Button to="/studios">{t('pricing.soonCta')}</Button>
+        </div>
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}
+
+function CreditPacks() {
   const { t } = useTranslation();
   const [packs, setPacks] = useState([]);
   const [loading, setLoading] = useState(false);
