@@ -177,3 +177,28 @@ body {
 .theme-calm h1, .theme-calm h2 { font-weight: 400; letter-spacing: 0.01em; }
 .theme-calm .eyebrow { letter-spacing: 0.18em; text-transform: uppercase; }
 .theme-calm .eyebrow:lang(he) { letter-spacing: 0.04em; } /* wide tracking breaks up Hebrew words */
+
+/* ─────────────────────────────────────────────
+   Home page, scroll version (src/pages/home/HomeScroll.jsx)
+   Each scene's parts rise in when it scrolls into view; --d staggers them.
+   The pictograms move a little. All of it stops for reduced motion.
+   ───────────────────────────────────────────── */
+.landing-scene .reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: calc(var(--d, 0) * 110ms);
+}
+.landing-scene[data-in="true"] .reveal { opacity: 1; transform: none; }
+
+@keyframes art-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes art-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.025); } }
+@keyframes art-press { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+.landing-scene[data-in="true"] .art-bob { animation: art-bob 0.9s ease-in-out infinite; }
+.landing-scene[data-in="true"] .art-breathe { animation: art-breathe 4s ease-in-out infinite; transform-origin: 120px 210px; }
+.landing-scene[data-in="true"] .art-press { animation: art-press 2.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-scene .reveal { opacity: 1; transform: none; transition: none; }
+  .landing-scene .art-bob, .landing-scene .art-breathe, .landing-scene .art-press { animation: none !important; }
+}

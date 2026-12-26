@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@react-three/fiber": "^9.8.2",
     "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.3.0",
     "@tiptap/extension-image": "^3.35.0",
@@ -31,7 +32,8 @@
     "react-i18next": "^17.0.12",
     "react-leaflet": "^5.0.0",
     "react-router-dom": "^7.9.1",
-    "tailwindcss": "^4.3.0"
+    "tailwindcss": "^4.3.0",
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",

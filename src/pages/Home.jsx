@@ -1,209 +1,41 @@
-// src/pages/Home.jsx
-import React, { useEffect } from 'react';
-import { Link } from 'react-router-dom';
+// src/pages/Home.jsx — the home page. Capable desktops get a small 3D world to walk around
+// (home/world/HomeWorld, loaded separately so phones never download it); everyone else gets the
+// scrolling page (home/HomeScroll). Both say the same things and lead to the same places.
+import React, { Component, Suspense, lazy } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Dumbbell, CalendarCheck, CreditCard, ArrowRight, Star } from 'lucide-react';
-import Navbar from '../components/NavBar';
 import usePageTitle from '../hooks/usePageTitle';
-import heroBand from '../assets/hero-band.svg';
+import useHomeMode from './home/useHomeMode';
+import HomeScroll from './home/HomeScroll';
 
-const AVATAR_GRADIENTS = [
-  'linear-gradient(135deg,#e8702a,#f1a878)',
-  'linear-gradient(135deg,#1e2c3a,#5b6b7b)',
-  'linear-gradient(135deg,#d55f1f,#8e3c13)',
-  'linear-gradient(135deg,#8494a4,#ccd4dc)',
-];
+const HomeWorld = lazy(() => import('./home/world/HomeWorld'));
+
+// If the world fails to load or draw, fall back to the scroll page instead of a blank screen.
+class WorldBoundary extends Component {
+  constructor(props) { super(props); this.state = { failed: false }; }
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(e) { console.error('home world failed, showing the scroll page:', e?.message); }
+  render() { return this.state.failed ? this.props.fallback : this.props.children; }
+}
+
+function Loading() {
+  const { t } = useTranslation();
+  return (
+    <div className="fixed inset-0 grid place-items-center bg-[#cfe0e6]" role="status">
+      <p className="font-display text-lg font-semibold text-ink-700">{t('landing.world.loading')}</p>
+    </div>
+  );
+}
 
 export default function Home() {
-  const { t } = useTranslation();
-  const FEATURES = [
-    { Icon: Dumbbell, title: t('home.feature1Title'), desc: t('home.feature1Desc') },
-    { Icon: CalendarCheck, title: t('home.feature2Title'), desc: t('home.feature2Desc') },
-    { Icon: CreditCard, title: t('home.feature3Title'), desc: t('home.feature3Desc') },
-  ];
-  const HOW_IT_WORKS = [
-    { step: '01', title: t('home.step1Title'), desc: t('home.step1Desc') },
-    { step: '02', title: t('home.step2Title'), desc: t('home.step2Desc') },
-    { step: '03', title: t('home.step3Title'), desc: t('home.step3Desc') },
-  ];
-  usePageTitle(null); // use default full title
-  useEffect(() => {
-    const base = import.meta.env.VITE_API_URL;
-    if (!base) return;
-    fetch(`${base}/ping`)
-      .then(r => r.json())
-      .then(d => console.log('✅ backend ping:', d))
-      .catch(e => console.error('❌ backend ping failed:', e));
-  }, []);
-
-  const userName = localStorage.getItem('userName');
-  const userRole = localStorage.getItem('userRole');
-  const dashboardPath = userRole === 'studio' ? '/studio' : '/dashboard';
-
+  usePageTitle(null); // the default full title
+  const { mode, setMode, capable } = useHomeMode();
+  const scroll = <HomeScroll canWorld={capable} onWorld={() => setMode('world')} />;
+  if (mode !== 'world') return scroll;
   return (
-    <div className="min-h-screen bg-cream">
-      <Navbar />
-
-      {/* ── Hero ── */}
-      <section className="pt-32 sm:pt-40 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid lg:grid-cols-[3fr_2fr] gap-10 lg:gap-16 items-end">
-            {/* Editorial headline */}
-            <h1 className="font-display font-black uppercase leading-[0.88] tracking-tight">
-              <span className="block text-ink-900 text-[clamp(3.2rem,10vw,8.5rem)]">{t('home.heroLine1')}</span>
-              <span className="block text-brand-500 text-[clamp(2.4rem,7.5vw,6.2rem)] lg:text-right">
-                {t('home.heroLine2')}
-              </span>
-            </h1>
-
-            {/* Right panel — social proof + copy + CTAs */}
-            <aside className="pb-2">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="flex -space-x-2.5">
-                  {AVATAR_GRADIENTS.map((g, i) => (
-                    <span
-                      key={i}
-                      className="w-9 h-9 rounded-full ring-2 ring-cream"
-                      style={{ background: g }}
-                    />
-                  ))}
-                </div>
-                <div className="flex items-center gap-1 text-ink-900 font-display font-bold text-lg">
-                  <Star className="w-4 h-4 text-brand-500 fill-brand-500" />
-                  {t('home.lovedBy')}
-                </div>
-              </div>
-              <p className="text-ink-500 leading-relaxed mb-6">
-                {t('home.heroCopy')}
-              </p>
-              {userName ? (
-                <div className="flex flex-wrap gap-3">
-                  <Link
-                    to={dashboardPath}
-                    className="inline-flex items-center gap-2 bg-brand-500 text-white font-semibold px-7 py-3 rounded-full hover:bg-brand-600 shadow-pill transition"
-                  >
-                    {t('home.goToDashboard')} <ArrowRight className="w-4 h-4" />
-                  </Link>
-                  <Link
-                    to="/studios"
-                    className="inline-flex items-center gap-2 border border-ink-300 text-ink-800 font-semibold px-7 py-3 rounded-full hover:border-ink-900 transition"
-                  >
-                    {t('home.browseStudios')}
-                  </Link>
-                </div>
-              ) : (
-                <div className="flex flex-wrap gap-3">
-                  <Link
-                    to="/signup"
-                    className="inline-flex items-center gap-2 bg-brand-500 text-white font-semibold px-7 py-3 rounded-full hover:bg-brand-600 shadow-pill transition"
-                  >
-                    {t('home.getStartedFree')} <ArrowRight className="w-4 h-4" />
-                  </Link>
-                  <Link
-                    to="/studios"
-                    className="inline-flex items-center gap-2 border border-ink-300 text-ink-800 font-semibold px-7 py-3 rounded-full hover:border-ink-900 transition"
-                  >
-                    {t('home.browseStudios')}
-                  </Link>
-                </div>
-              )}
-            </aside>
-          </div>
-
-          {/* Full-width photo band */}
-          <div className="mt-12 sm:mt-16 rounded-t-[2.5rem] overflow-hidden h-[300px] sm:h-[420px]">
-            <img
-              src={heroBand}
-              alt="FitFlex — training in motion"
-              className="w-full h-full object-cover"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* ── Features ── */}
-      <section className="py-20 sm:py-24 px-4 sm:px-6 bg-surface">
-        <div className="max-w-7xl mx-auto">
-          <p className="text-sm font-semibold text-brand-600 uppercase tracking-widest mb-3">{t('home.whyEyebrow')}</p>
-          <h2 className="font-display font-bold text-3xl sm:text-4xl text-ink-900 mb-12 max-w-xl">
-            {t('home.whyTitle')}
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {FEATURES.map(({ Icon, title, desc }) => (
-              <div
-                key={title}
-                className="bg-cream rounded-3xl p-8 hover:-translate-y-1 hover:shadow-card transition duration-300"
-              >
-                <span className="inline-grid place-items-center w-12 h-12 rounded-2xl bg-brand-100 text-brand-600 mb-5">
-                  <Icon className="w-6 h-6" strokeWidth={1.9} />
-                </span>
-                <h3 className="text-xl font-display font-bold text-ink-900 mb-2">{title}</h3>
-                <p className="text-ink-500 leading-relaxed">{desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── How it works ── */}
-      <section className="py-20 sm:py-24 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto">
-          <p className="text-sm font-semibold text-brand-600 uppercase tracking-widest mb-3">{t('home.gettingStarted')}</p>
-          <h2 className="font-display font-bold text-3xl sm:text-4xl text-ink-900 mb-12 max-w-xl">
-            {t('home.howItWorks')}
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
-            {HOW_IT_WORKS.map(item => (
-              <div key={item.step}>
-                <div className="font-display font-black text-5xl text-brand-500/90 mb-4">{item.step}</div>
-                <h3 className="text-lg font-display font-bold text-ink-900 mb-1.5">{item.title}</h3>
-                <p className="text-ink-500 leading-relaxed">{item.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── Studio CTA ── */}
-      <section className="px-4 sm:px-6 pb-20 sm:pb-24">
-        <div className="max-w-7xl mx-auto bg-ink-900 dark:bg-ink-100 rounded-[2.5rem] px-6 sm:px-16 py-14 sm:py-20 text-center sm:text-left sm:flex items-center justify-between gap-10">
-          <div>
-            <h2 className="font-display font-bold text-3xl sm:text-4xl text-white mb-3">
-              {t('home.studioCtaTitle')}
-            </h2>
-            <p className="text-ink-300 max-w-lg leading-relaxed">
-              {t('home.studioCtaCopy')}
-            </p>
-          </div>
-          <Link
-            to="/signup?role=studio"
-            className="inline-flex items-center gap-2 mt-8 sm:mt-0 shrink-0 bg-brand-500 text-white font-semibold px-8 py-3.5 rounded-full hover:bg-brand-600 transition"
-          >
-            {t('home.joinAsStudio')} <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
-      </section>
-
-      {/* ── Footer ── */}
-      <footer className="py-10 px-6 border-t border-ink-100">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <span className="flex items-center gap-2 font-display font-bold text-ink-900">
-            <span className="w-7 h-7 rounded-full bg-brand-500 text-white grid place-items-center">
-              <Dumbbell className="w-3.5 h-3.5" strokeWidth={2.2} />
-            </span>
-            FitFlex
-          </span>
-          <div className="flex items-center gap-6 text-sm text-ink-500">
-            <Link to="/pricing" className="hover:text-ink-900 transition">{t('nav.pricing')}</Link>
-            <Link to="/blog" className="hover:text-ink-900 transition">{t('nav.blog')}</Link>
-            <Link to="/groups" className="hover:text-ink-900 transition">{t('nav.communities')}</Link>
-            <Link to="/studios" className="hover:text-ink-900 transition">{t('footer.studios')}</Link>
-          </div>
-          <span className="text-sm text-ink-400">
-            {t('footer.rights', { year: new Date().getFullYear() })}
-          </span>
-        </div>
-      </footer>
-    </div>
+    <WorldBoundary fallback={scroll}>
+      <Suspense fallback={<Loading />}>
+        <HomeWorld onSimple={() => setMode('simple')} />
+      </Suspense>
+    </WorldBoundary>
   );
 }
