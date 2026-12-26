@@ -231,10 +231,10 @@ describe('A studio\'s blog page', () => {
     await waitFor(() => expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex'))
   })
 
-  it('the general Hebrew list is "הבלוג שלנו"', async () => {
+  it('the general Hebrew list is "הבלוג של FitFlex"', async () => {
     visit('/he/blog')
-    expect(await screen.findByRole('heading', { level: 1, name: 'הבלוג שלנו' })).toBeInTheDocument()
-    await waitFor(() => expect(document.title).toBe('הבלוג שלנו | FitFlex'))
+    expect(await screen.findByRole('heading', { level: 1, name: 'הבלוג של FitFlex' })).toBeInTheDocument()
+    await waitFor(() => expect(document.title).toBe('הבלוג של FitFlex | FitFlex'))
   })
 
   it('"From the blog" on the studio page links to all her posts', async () => {

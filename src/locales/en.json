@@ -23,7 +23,14 @@
     "noNotifications": "No notifications yet",
     "markAllRead": "Mark all read",
     "running": "Running",
-    "myBlog": "My blog"
+    "myBlog": "My blog",
+    "a11y": {
+      "changeLanguage": "Change language",
+      "notifications": "Notifications",
+      "openMenu": "Open menu",
+      "navMenu": "Navigation menu",
+      "closeMenu": "Close menu"
+    }
   },
   "footer": {
     "studios": "Studios",
@@ -1179,7 +1186,6 @@
       "justNow": "just now",
       "minutesAgo": "{{n}}m ago",
       "hoursAgo": "{{n}}h ago",
-      "daysAgo": "{{n}}d ago",
       "lockedTitle": "This feed is members only",
       "lockedBody": "Join the group to see and post in the feed.",
       "broadcastTitle": "Broadcast to all members",
@@ -1202,7 +1208,42 @@
       "comments_other": "{{count}} comments",
       "comment": "Comment",
       "commentPlaceholder": "Write a comment…",
-      "send": "Send"
+      "send": "Send",
+      "daysAgo_one": "{{count}}d ago",
+      "daysAgo_other": "{{count}}d ago"
     }
+  },
+  "appointments": {
+    "prevWeek": "Prev week",
+    "nextWeek": "Next week",
+    "time": "Time",
+    "available": "Available",
+    "yours": "Your booking",
+    "full": "Full",
+    "free": "Free",
+    "cost_one": "{{count}} cr",
+    "cost_other": "{{count}} cr",
+    "minutes_one": "{{count}} min",
+    "minutes_other": "{{count}} min",
+    "bookedCancel": "booked · cancel",
+    "booked": "Appointment booked!",
+    "classBooked": "Booked!",
+    "confirmCancel": "Cancel this appointment? Credits will be refunded.",
+    "cancelled": "Appointment cancelled. Credits refunded.",
+    "confirmCancelClass": "Cancel this booking? Credits will be refunded.",
+    "classCancelled": "Booking cancelled. Credits refunded.",
+    "cancelFailed": "Could not cancel",
+    "newSlot": "New slot settings — click a cell to add",
+    "duration": "Duration (min)",
+    "capacity": "Capacity",
+    "credits": "Credits",
+    "note": "Note (optional)",
+    "notePlaceholder": "e.g. 1-on-1 session",
+    "slotAdded": "Slot added!",
+    "confirmDelete": "Delete this slot?",
+    "slotDeleted": "Slot deleted.",
+    "classInManage": "Class · edit in Classes",
+    "delete": "delete",
+    "emptyManage": "Click any cell to add a slot for that time."
   }
 }

@@ -17,7 +17,7 @@ function timeAgo(date, t) {
   if (mins < 60) return t('groups.feed.minutesAgo', { n: mins });
   const hrs = Math.floor(mins / 60);
   if (hrs < 24) return t('groups.feed.hoursAgo', { n: hrs });
-  return t('groups.feed.daysAgo', { n: Math.floor(hrs / 24) });
+  return t('groups.feed.daysAgo', { count: Math.floor(hrs / 24) });
 }
 
 function CommentThread({ postId, isMember, currentUserId, isAdmin }) {
