@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { FileText } from 'lucide-react';
 import { postPath, studioBlogPath } from '../utils/blogPage';
 
 export default function StudioBlogPosts({ studioSlug, lang }) {
@@ -24,25 +23,24 @@ export default function StudioBlogPosts({ studioSlug, lang }) {
 
   if (!posts.length) return null;
   return (
-    <section className="mt-10 bg-surface rounded-3xl shadow-card p-6" aria-labelledby="studio-blog-heading">
-      <h2 id="studio-blog-heading" className="font-display font-bold text-lg text-ink-900 mb-4">{t('blog.fromTheBlog')}</h2>
-      <ul className="space-y-3">
+    <section className="mt-10 bg-surface rounded-2xl border-2 border-ink-100 p-6" aria-labelledby="studio-blog-heading">
+      {/* Inside the calm page theme the heading keeps the theme's serif. */}
+      <h2 id="studio-blog-heading"
+        className="text-lg font-bold text-ink-900 mb-3 in-[.theme-calm]:font-display in-[.theme-calm]:font-normal in-[.theme-calm]:text-2xl">
+        {t('blog.fromTheBlog')}
+      </h2>
+      <ul className="divide-y divide-ink-100">
         {posts.map(p => (
           <li key={p.id ?? p.slug}>
-            <Link to={postPath(p)} className="group flex items-start gap-3">
-              <span className="inline-grid place-items-center w-9 h-9 rounded-xl bg-brand-50 text-brand-500 shrink-0">
-                <FileText className="w-4 h-4" />
-              </span>
-              <span className="min-w-0">
-                <span className="block font-semibold text-ink-900 group-hover:text-brand-600 transition">{p.title}</span>
-                {p.excerpt && <span className="block text-sm text-ink-500 line-clamp-2">{p.excerpt}</span>}
-              </span>
+            <Link to={postPath(p)} className="group block py-3">
+              <span dir="auto" className="block font-bold text-ink-900 group-hover:text-brand-700 group-hover:underline">{p.title}</span>
+              {p.excerpt && <span dir="auto" className="block text-sm text-ink-600 line-clamp-2">{p.excerpt}</span>}
             </Link>
           </li>
         ))}
       </ul>
-      <Link to={studioBlogPath(studioSlug, lang)} className="inline-block mt-4 text-sm font-semibold text-brand-600 hover:underline">
-        {t('blog.allPostsBy')}
+      <Link to={studioBlogPath(studioSlug, lang)} className="inline-flex items-center gap-1 mt-3 text-sm font-bold text-brand-700 hover:underline">
+        {t('blog.allPostsBy')} <span aria-hidden="true" className="inline-block rtl:rotate-180">→</span>
       </Link>
     </section>
   );

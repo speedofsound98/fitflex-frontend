@@ -180,7 +180,8 @@
     "guestBook": "עליכם להתחבר כדי להזמין שיעור.",
     "contactLinks": "יצירת קשר וקישורים",
     "hours": "שעות פעילות:",
-    "services": "שירותים"
+    "services": "שירותים",
+    "close": "סגירה"
   },
   "dashboard": {
     "welcomeBack": "טוב לראותך שוב, {{name}} 👋",
