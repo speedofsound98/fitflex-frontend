@@ -208,71 +208,61 @@ export default function Navbar() {
 
   const drawerItem = ({ isActive }) =>
     `flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium transition ${
-      isActive ? 'bg-brand-50 text-brand-700' : 'text-ink-600 hover:bg-ink-50'
+      isActive ? 'bg-ink-900 text-cream' : 'text-ink-700 hover:bg-ink-50'
     }`;
+
+  const topLink = 'hidden md:inline-flex text-sm font-semibold text-ink-700 hover:text-ink-900 hover:underline underline-offset-4 px-3 py-2';
 
   return (
     <>
-      <div className="fixed top-3 sm:top-4 inset-x-3 sm:inset-x-6 z-30">
-        <div className="max-w-6xl mx-auto bg-surface/90 backdrop-blur-md rounded-full shadow-pill border border-ink-100/60">
-          <div className="flex justify-between items-center pl-5 pr-3 sm:pl-6 sm:pr-3 py-2.5">
-            {/* Logo */}
-            <Link to="/" className="flex items-center gap-2 group" onClick={closeDrawer}>
-              <span className="w-8 h-8 rounded-full bg-brand-500 text-white grid place-items-center group-hover:bg-brand-600 transition">
-                <Dumbbell className="w-4 h-4" strokeWidth={2.2} />
-              </span>
-              <span className="text-lg font-display font-bold tracking-tight text-ink-900">FitFlex</span>
-            </Link>
+      {/* The header: script wordmark, a few plain links, and the account on the end. */}
+      <header className="fixed inset-x-0 top-0 z-30 bg-cream/90 backdrop-blur-md border-b border-ink-100">
+        <div className="max-w-6xl mx-auto flex justify-between items-center gap-2 px-4 sm:px-6 h-16">
+          <Link to="/" className="landing-script text-3xl leading-none text-brand-700 dark:text-brand-400" onClick={closeDrawer}>
+            FitFlex
+          </Link>
 
-            {/* Right cluster — minimal */}
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              <LangToggle />
-              <ThemeToggle />
-              {authed ? (
-                <>
-                  <Link
-                    to={dashboardPath}
-                    className="hidden sm:inline-flex text-sm font-medium text-ink-600 hover:text-ink-900 px-3 py-2 transition"
-                  >
-                    {t('nav.dashboard')}
-                  </Link>
-                  <NotificationBell />
-                  <button
-                    onClick={() => setDrawerOpen(true)}
-                    className="flex items-center gap-2 pl-1 pr-1 sm:pr-2 py-1 rounded-full hover:bg-ink-50 transition"
-                    aria-label="Open menu"
-                  >
-                    <span
-                      className="w-8 h-8 rounded-full grid place-items-center text-white text-sm font-semibold shrink-0"
-                      style={{ background: 'linear-gradient(135deg,#e8702a,#1e2c3a)' }}
-                    >
-                      {(name || 'U').charAt(0).toUpperCase()}
-                    </span>
-                    <Menu className="hidden sm:block w-4 h-4 text-ink-500" strokeWidth={2} />
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link to="/login" className="hidden sm:inline-flex text-sm font-medium text-ink-600 hover:text-ink-900 px-3 py-2 transition">{t('common.login')}</Link>
-                  <Link
-                    to="/signup"
-                    className="hidden sm:inline-flex px-5 py-2.5 bg-brand-500 text-white text-sm font-semibold rounded-full hover:bg-brand-600 shadow-pill transition"
-                  >
-                    {t('common.getStarted')}
-                  </Link>
-                  <button
-                    onClick={() => setDrawerOpen(true)}
-                    className="p-2 rounded-full text-ink-600 hover:bg-ink-50 transition"
-                    aria-label="Open menu"
-                  >
-                    <Menu className="w-6 h-6" strokeWidth={2} />
-                  </button>
-                </>
-              )}
-            </div>
+          <div className="flex items-center gap-1 sm:gap-1.5">
+            <Link to="/studios" className={topLink}>{t('nav.browseStudios')}</Link>
+            <Link to="/pricing" className={topLink}>{t('nav.pricing')}</Link>
+            <Link to="/groups" className={topLink.replace('md:inline-flex', 'lg:inline-flex')}>{t('nav.communities')}</Link>
+            <LangToggle />
+            <ThemeToggle />
+            {authed ? (
+              <>
+                <Link to={dashboardPath} className="hidden sm:inline-flex btn-pop btn-pop-sm bg-ink-900 text-cream">
+                  {t('nav.dashboard')}
+                </Link>
+                <NotificationBell />
+                <button
+                  onClick={() => setDrawerOpen(true)}
+                  className="flex items-center gap-2 ps-1 pe-1 sm:pe-2 py-1 rounded-full hover:bg-ink-50 transition"
+                  aria-label="Open menu"
+                >
+                  <span className="w-8 h-8 rounded-full grid place-items-center bg-brand-700 text-white text-sm font-bold shrink-0">
+                    {(name || 'U').charAt(0).toUpperCase()}
+                  </span>
+                  <Menu className="hidden sm:block w-4 h-4 text-ink-600" strokeWidth={2} />
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to="/login" className="hidden sm:inline-flex rounded-full border-2 border-ink-900 px-4 py-1.5 text-sm font-semibold text-ink-900 hover:bg-ink-900 hover:text-cream transition-colors">{t('common.login')}</Link>
+                <Link to="/signup" className="hidden sm:inline-flex btn-pop btn-pop-sm bg-brand-700 text-white">
+                  {t('common.getStarted')}
+                </Link>
+                <button
+                  onClick={() => setDrawerOpen(true)}
+                  className="p-2 rounded-full text-ink-700 hover:bg-ink-50 transition"
+                  aria-label="Open menu"
+                >
+                  <Menu className="w-6 h-6" strokeWidth={2} />
+                </button>
+              </>
+            )}
           </div>
         </div>
-      </div>
+      </header>
 
       {/* ── Side drawer ── */}
       {/* Backdrop */}
@@ -285,20 +275,15 @@ export default function Navbar() {
       />
       {/* Panel */}
       <aside
-        className={`fixed top-0 right-0 z-50 h-full w-[300px] max-w-[85vw] bg-surface shadow-card-lg flex flex-col transition-transform duration-300 ease-out ${
-          drawerOpen ? 'translate-x-0' : 'translate-x-full'
+        className={`fixed top-0 end-0 z-50 h-full w-[300px] max-w-[85vw] bg-surface shadow-card-lg flex flex-col transition-transform duration-300 ease-out ${
+          drawerOpen ? 'translate-x-0' : 'translate-x-full rtl:-translate-x-full'
         }`}
         role="dialog"
         aria-modal="true"
         aria-label="Navigation menu"
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-ink-50">
-          <span className="flex items-center gap-2 font-display font-bold text-ink-900">
-            <span className="w-8 h-8 rounded-full bg-brand-500 text-white grid place-items-center">
-              <Dumbbell className="w-4 h-4" strokeWidth={2.2} />
-            </span>
-            FitFlex
-          </span>
+          <span className="landing-script text-3xl leading-none text-brand-700 dark:text-brand-400">FitFlex</span>
           <button onClick={closeDrawer} className="p-2 rounded-full text-ink-500 hover:bg-ink-50 transition" aria-label="Close menu">
             <X className="w-5 h-5" strokeWidth={2} />
           </button>
@@ -308,7 +293,7 @@ export default function Navbar() {
           <div className="px-5 py-4 border-b border-ink-50">
             <p className="text-xs text-ink-400">{t('nav.signedInAs')}</p>
             <p className="font-semibold text-ink-900">{name}</p>
-            <span className="inline-block mt-1 text-xs font-medium text-brand-600 bg-brand-50 px-2 py-0.5 rounded-full capitalize">{role}</span>
+            <span className="inline-block mt-1 text-xs font-medium text-brand-800 bg-brand-50 px-2 py-0.5 rounded-full capitalize">{role}</span>
           </div>
         )}
 
@@ -317,7 +302,7 @@ export default function Navbar() {
             <NavLink key={to} to={to} end onClick={closeDrawer} className={drawerItem}>
               <Icon className="w-5 h-5" strokeWidth={1.9} />
               <span className="flex-1">{label}</span>
-              <ChevronRight className="w-4 h-4 text-ink-300" />
+              <ChevronRight className="w-4 h-4 opacity-50 rtl:rotate-180" />
             </NavLink>
           ))}
         </nav>
@@ -332,8 +317,8 @@ export default function Navbar() {
             </button>
           ) : (
             <div className="flex flex-col gap-2">
-              <Link to="/signup" onClick={closeDrawer} className="w-full py-3 bg-brand-500 text-white text-sm font-semibold rounded-full text-center hover:bg-brand-600 transition">{t('common.getStarted')}</Link>
-              <Link to="/login" onClick={closeDrawer} className="w-full py-3 bg-ink-50 text-ink-800 text-sm font-semibold rounded-full text-center hover:bg-ink-100 transition">{t('common.login')}</Link>
+              <Link to="/signup" onClick={closeDrawer} className="btn-pop w-full bg-brand-700 text-white text-sm">{t('common.getStarted')}</Link>
+              <Link to="/login" onClick={closeDrawer} className="w-full py-3 border-2 border-ink-900 text-ink-900 text-sm font-semibold rounded-full text-center hover:bg-ink-50 transition">{t('common.login')}</Link>
             </div>
           )}
         </div>

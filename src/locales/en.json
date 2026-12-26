@@ -27,7 +27,8 @@
   },
   "footer": {
     "studios": "Studios",
-    "rights": "© {{year}} FitFlex. All rights reserved."
+    "rights": "© {{year}} FitFlex. All rights reserved.",
+    "nav": "Footer"
   },
   "auth": {
     "email": "Email",
@@ -75,7 +76,8 @@
     "resetPassword": "Reset password",
     "pwNoMatch": "Passwords do not match",
     "pwWeak": "Password must be 8+ chars with letters & numbers",
-    "resetSuccess": "Password reset successful. Redirecting to log in…"
+    "resetSuccess": "Password reset successful. Redirecting to log in…",
+    "sessionExpired": "Your login expired. Please log in again."
   },
   "studios": {
     "directory": "Directory",
@@ -89,7 +91,18 @@
     "countStudios_other": "{{count}} studios",
     "viewStudio": "View studio",
     "verified": "Verified",
-    "appointments": "Appointments"
+    "appointments": "Appointments",
+    "kinds": {
+      "all": "All",
+      "run": "Running",
+      "yoga": "Yoga & meditation",
+      "shiatsu": "Shiatsu & bodywork",
+      "pilates": "Pilates",
+      "lift": "Strength & HIIT"
+    },
+    "emptyTitle": "No studios here yet",
+    "emptyBody": "New studios join all the time. Try another kind of mover, or see them all.",
+    "seeAll": "See all studios"
   },
   "pricing": {
     "eyebrow": "Pricing",
