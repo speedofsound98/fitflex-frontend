@@ -5,12 +5,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import authFetch from '../utils/authFetch'
 import AppointmentMatrix from './AppointmentMatrix'
+import i18n from '../i18n'
 import { getTimeRows } from '../utils/timeRows'
 
 vi.mock('../utils/authFetch', () => ({ default: vi.fn() }))
 const respond = (body) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(body) })
 
-beforeEach(() => authFetch.mockReset())
+beforeEach(() => { authFetch.mockReset(); i18n.changeLanguage('en') })
 
 describe('AppointmentMatrix', () => {
   it('manage: the first session length is the default, and every length is offered', async () => {
@@ -30,7 +31,7 @@ describe('AppointmentMatrix', () => {
       ? respond({ ok: true })
       : respond({ slots: [{ id: 7, datetime: start.toISOString(), duration_minutes: 60, capacity: 1, credit_cost: 1, booked_count: 0 }] })))
     render(<AppointmentMatrix studioId={2} mode="view" userId="5" lang="he" openingHour={0} closingHour={24} />)
-    fireEvent.click(await screen.findByText('0/1 · 1cr')) // the slot cell
+    fireEvent.click(await screen.findByText('0/1 · 1 cr')) // the slot cell
     await waitFor(() => expect(authFetch.mock.calls.some(([, i]) => i?.method === 'POST')).toBe(true))
     const [url, init] = authFetch.mock.calls.find(([, i]) => i?.method === 'POST')
     expect(url).toMatch(/\/slots\/7\/book$/)
@@ -72,5 +73,18 @@ describe('AppointmentMatrix', () => {
     const late = new Date(); late.setHours(20, 30, 0, 0)
     expect(getTimeRows(9, 18)).toEqual([9, 10, 11, 12, 13, 14, 15, 16, 17])
     expect(getTimeRows(9, 18, [{ datetime: early }, { datetime: late }])).toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20])
+  })
+
+  it('view: speaks Hebrew on a Hebrew page; manage stays English', async () => {
+    authFetch.mockImplementation(() => respond({ slots: [], classes: [] }))
+    await i18n.changeLanguage('he')
+    const { unmount } = render(<AppointmentMatrix studioId={2} mode="view" userId={5} lang="he" />)
+    expect(screen.getByText('השבוע הבא')).toBeTruthy()
+    expect(screen.getByText('פנוי')).toBeTruthy()
+    expect(screen.queryByText('Next week')).toBeNull()
+    unmount()
+    render(<AppointmentMatrix studioId={2} mode="manage" />)
+    expect(screen.getByText('Next week')).toBeTruthy()
+    expect(screen.getByLabelText('Duration (min)')).toBeTruthy()
   })
 })

@@ -29,7 +29,7 @@ export const SERVICE_LABELS = {
   he: {
     shiatsu: 'שיאצו', massage: 'עיסוי', reflexology: 'רפלקסולוגיה', acupuncture: 'דיקור סיני',
     physiotherapy: 'פיזיותרפיה', yoga: 'יוגה', pilates: 'פילאטיס', meditation: 'מדיטציה',
-    'personal-training': 'אימון אישי', hiit: 'HIIT', crossfit: 'קרוספיט', cycling: 'רכיבה',
+    'personal-training': 'אימון אישי', hiit: 'HIIT', crossfit: 'קרוספיט', cycling: 'רכיבה על אופניים',
     boxing: 'אגרוף', 'martial-arts': 'אומנויות לחימה', dance: 'ריקוד', swimming: 'שחייה', running: 'ריצה',
   },
 };

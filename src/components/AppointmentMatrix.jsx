@@ -4,12 +4,13 @@
 // classes), bookable from here in view mode and read-only in manage mode.
 import authFetch from '../utils/authFetch';
 import React, { useEffect, useState, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { getTimeRows } from '../utils/timeRows';
 
 const api = import.meta.env.VITE_API_URL;
 
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const DAYS = [0, 1, 2, 3, 4, 5, 6]; // Monday first
 
 function startOfWeek(date) {
   const d = new Date(date);
@@ -26,9 +27,7 @@ function addDays(date, n) {
   return d;
 }
 
-function formatDate(date) {
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-}
+const localeOf = (lng) => (lng === 'he' ? 'he-IL' : 'en-US');
 
 
 const DURATIONS = [30, 45, 60, 90, 120];
@@ -37,6 +36,14 @@ const DURATIONS = [30, 45, 60, 90, 120];
 // lang: the page language, sent with a booking so the reminder email is in that language.
 export default function AppointmentMatrix({ studioId, mode = 'view', userId, openingHour = 9, closingHour = 18, sessionMinutes, lang }) {
   // mode: 'manage' (studio creates/deletes) or 'view' (user books)
+  // The manage view sits in the studio dashboard, which is English only for now, so it stays English.
+  const { t: tPage, i18n } = useTranslation();
+  const t = mode === 'manage' ? i18n.getFixedT('en') : tPage;
+  const loc = localeOf(mode === 'manage' ? 'en' : i18n.language);
+  const formatDate = (date) => date.toLocaleDateString(loc, { month: 'short', day: 'numeric' });
+  const formatHour = (hour) => new Date(2000, 0, 1, hour).toLocaleTimeString(loc, { hour: 'numeric', minute: '2-digit' });
+  const formatTime = (iso) => new Date(iso).toLocaleTimeString(loc === 'en-US' ? 'en-GB' : loc, { hour: '2-digit', minute: '2-digit' });
+  const cost = (n) => (n > 0 ? ` · ${t('appointments.cost', { count: n })}` : ` · ${t('appointments.free')}`);
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
   const [slots, setSlots] = useState([]);
   const [classes, setClasses] = useState([]);
@@ -110,15 +117,15 @@ export default function AppointmentMatrix({ studioId, mode = 'view', userId, ope
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      flash('Slot added!');
+      flash(t('appointments.slotAdded'));
       fetchSlots();
     } catch (e) { flash(e.message, 'error'); }
   }
 
   async function deleteSlot(slotId) {
-    if (!confirm('Delete this slot?')) return;
+    if (!confirm(t('appointments.confirmDelete'))) return;
     await authFetch(`${api}/slots/${slotId}`, { method: 'DELETE' });
-    flash('Slot deleted.');
+    flash(t('appointments.slotDeleted'));
     fetchSlots();
   }
 
@@ -131,7 +138,7 @@ export default function AppointmentMatrix({ studioId, mode = 'view', userId, ope
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      flash('Appointment booked!');
+      flash(t('appointments.booked'));
       fetchSlots();
     } catch (e) { flash(e.message, 'error'); }
   }
@@ -145,26 +152,26 @@ export default function AppointmentMatrix({ studioId, mode = 'view', userId, ope
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      flash('Booked!');
+      flash(t('appointments.classBooked'));
       fetchSlots();
     } catch (e) { flash(e.message, 'error'); }
   }
 
   async function cancelClass(bookingId) {
-    if (!confirm('Cancel this booking? Credits will be refunded.')) return;
+    if (!confirm(t('appointments.confirmCancelClass'))) return;
     try {
       const res = await authFetch(`${api}/bookings/${bookingId}`, { method: 'DELETE' });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Could not cancel');
-      flash('Booking cancelled. Credits refunded.');
+      if (!res.ok) throw new Error(data.error || t('appointments.cancelFailed'));
+      flash(t('appointments.classCancelled'));
       fetchSlots();
     } catch (e) { flash(e.message, 'error'); }
   }
 
   async function cancelSlot(slotId) {
-    if (!confirm('Cancel this appointment? Credits will be refunded.')) return;
+    if (!confirm(t('appointments.confirmCancel'))) return;
     await authFetch(`${api}/slots/${slotId}/book`, { method: 'DELETE' });
-    flash('Appointment cancelled. Credits refunded.');
+    flash(t('appointments.cancelled'));
     fetchSlots();
   }
 
@@ -181,43 +188,43 @@ export default function AppointmentMatrix({ studioId, mode = 'view', userId, ope
       <div className="flex items-center justify-between">
         <button onClick={() => setWeekStart(d => addDays(d, -7))}
           className="inline-flex items-center gap-1 px-3 py-2 rounded-full border-2 border-ink-900 bg-surface text-sm font-bold text-ink-900 hover:bg-ink-50 transition-colors">
-          <ChevronLeft className="w-4 h-4 rtl:rotate-180" aria-hidden="true" /> Prev week
+          <ChevronLeft className="w-4 h-4 rtl:rotate-180" aria-hidden="true" /> {t('appointments.prevWeek')}
         </button>
-        <span className="text-sm font-bold text-ink-900 tabular-nums" dir="ltr">
+        <span className="text-sm font-bold text-ink-900 tabular-nums" dir={loc === 'he-IL' ? 'rtl' : 'ltr'}>
           {formatDate(weekStart)} – {formatDate(weekEnd)}
         </span>
         <button onClick={() => setWeekStart(d => addDays(d, 7))}
           className="inline-flex items-center gap-1 px-3 py-2 rounded-full border-2 border-ink-900 bg-surface text-sm font-bold text-ink-900 hover:bg-ink-50 transition-colors">
-          Next week <ChevronRight className="w-4 h-4 rtl:rotate-180" aria-hidden="true" />
+          {t('appointments.nextWeek')} <ChevronRight className="w-4 h-4 rtl:rotate-180" aria-hidden="true" />
         </button>
       </div>
 
       {/* Slot settings (manage mode) */}
       {mode === 'manage' && (
         <div className="bg-surface rounded-2xl border-2 border-ink-100 p-4">
-          <p className="text-sm font-bold text-ink-900 mb-3">New slot settings — click a cell to add</p>
+          <p className="text-sm font-bold text-ink-900 mb-3">{t('appointments.newSlot')}</p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <label className="flex flex-col gap-1">
-              <span className="text-xs text-ink-600">Duration (min)</span>
+              <span className="text-xs text-ink-600">{t('appointments.duration')}</span>
               <select className="bg-surface rounded-xl p-2 text-sm border-2 border-ink-200 focus:outline-none focus:border-ink-900 transition-colors"
                 value={newSlot.duration_minutes} onChange={e => setNewSlot(f => ({...f, duration_minutes: Number(e.target.value)}))}>
-                {durations.map(m => <option key={m} value={m}>{m} min</option>)}
+                {durations.map(m => <option key={m} value={m}>{t('appointments.minutes', { count: m })}</option>)}
               </select>
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-xs text-ink-600">Capacity</span>
+              <span className="text-xs text-ink-600">{t('appointments.capacity')}</span>
               <input type="number" min="1" max="20" className="bg-surface rounded-xl p-2 text-sm border-2 border-ink-200 focus:outline-none focus:border-ink-900 transition-colors"
                 value={newSlot.capacity} onChange={e => setNewSlot(f => ({...f, capacity: Number(e.target.value)}))} />
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-xs text-ink-600">Credits</span>
+              <span className="text-xs text-ink-600">{t('appointments.credits')}</span>
               <input type="number" min="0" className="bg-surface rounded-xl p-2 text-sm border-2 border-ink-200 focus:outline-none focus:border-ink-900 transition-colors"
                 value={newSlot.credit_cost} onChange={e => setNewSlot(f => ({...f, credit_cost: Number(e.target.value)}))} />
             </label>
             <label className="flex flex-col gap-1">
-              <span className="text-xs text-ink-600">Note (optional)</span>
+              <span className="text-xs text-ink-600">{t('appointments.note')}</span>
               <input className="bg-surface rounded-xl p-2 text-sm border-2 border-ink-200 focus:outline-none focus:border-ink-900 transition-colors"
-                placeholder="e.g. 1-on-1 session"
+                placeholder={t('appointments.notePlaceholder')}
                 value={newSlot.notes} onChange={e => setNewSlot(f => ({...f, notes: e.target.value}))} />
             </label>
           </div>
@@ -229,10 +236,10 @@ export default function AppointmentMatrix({ studioId, mode = 'view', userId, ope
         <table className="w-full min-w-[600px] text-sm border-collapse">
           <thead>
             <tr className="border-b border-ink-100">
-              <th className="px-3 py-3 text-start text-xs text-ink-500 font-medium w-14">Time</th>
+              <th className="px-3 py-3 text-start text-xs text-ink-500 font-medium w-14">{t('appointments.time')}</th>
               {DAYS.map((day, i) => (
                 <th key={day} className="px-2 py-3 text-center text-xs font-bold text-ink-800">
-                  <div>{day}</div>
+                  <div>{addDays(weekStart, i).toLocaleDateString(loc, { weekday: 'short' })}</div>
                   <div className="text-ink-500 font-normal">{formatDate(addDays(weekStart, i))}</div>
                 </th>
               ))}
@@ -242,7 +249,7 @@ export default function AppointmentMatrix({ studioId, mode = 'view', userId, ope
             {timeRows.map(hour => (
               <tr key={hour} className="border-b border-ink-50">
                 <td className="px-3 py-2 text-xs text-ink-500 font-medium whitespace-nowrap" dir="ltr">
-                  {hour % 12 || 12}:00 {hour < 12 ? 'AM' : 'PM'}
+                  {formatHour(hour)}
                 </td>
                 {DAYS.map((_, dayIdx) => {
                   const daySlots = slotMap[dayIdx]?.[hour] || [];
@@ -279,13 +286,13 @@ export default function AppointmentMatrix({ studioId, mode = 'view', userId, ope
                                 >
                                   <div className="font-semibold truncate" dir="auto">{slot.name}</div>
                                   <div className="opacity-80">
-                                    {new Date(slot.datetime).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+                                    {formatTime(slot.datetime)}
                                     {slot.capacity ? ` · ${slot.booked_count}/${slot.capacity}` : ''}
-                                    {slot.credit_cost > 0 ? ` · ${slot.credit_cost}cr` : ' · Free'}
+                                    {cost(slot.credit_cost)}
                                   </div>
-                                  {mode === 'manage' && <div className="opacity-60 text-xs mt-0.5">Class · edit in Classes</div>}
-                                  {mode === 'view' && !past && bookedByUser && <div className="text-xs mt-0.5">✓ booked · cancel</div>}
-                                  {mode === 'view' && !past && isFull && !bookedByUser && <div className="text-xs mt-0.5">Full</div>}
+                                  {mode === 'manage' && <div className="opacity-60 text-xs mt-0.5">{t('appointments.classInManage')}</div>}
+                                  {mode === 'view' && !past && bookedByUser && <div className="text-xs mt-0.5">✓ {t('appointments.bookedCancel')}</div>}
+                                  {mode === 'view' && !past && isFull && !bookedByUser && <div className="text-xs mt-0.5">{t('appointments.full')}</div>}
                                 </div>
                               );
                             }
@@ -302,13 +309,13 @@ export default function AppointmentMatrix({ studioId, mode = 'view', userId, ope
                               >
                                 <div className="font-semibold">
                                   {slot.booked_count}/{slot.capacity}
-                                  {slot.credit_cost > 0 ? ` · ${slot.credit_cost}cr` : ' · Free'}
+                                  {cost(slot.credit_cost)}
                                 </div>
                                 {slot.notes && <div className="truncate opacity-80">{slot.notes}</div>}
-                                {slot.duration_minutes !== 60 && <div className="opacity-70">{slot.duration_minutes}min</div>}
-                                {mode === 'manage' && <div className="opacity-60 text-xs mt-0.5">✕ delete</div>}
-                                {mode === 'view' && bookedByUser && <div className="text-xs mt-0.5">✓ booked · cancel</div>}
-                                {mode === 'view' && isFull && !bookedByUser && <div className="text-xs mt-0.5">Full</div>}
+                                {slot.duration_minutes !== 60 && <div className="opacity-70">{t('appointments.minutes', { count: slot.duration_minutes })}</div>}
+                                {mode === 'manage' && <div className="opacity-60 text-xs mt-0.5">✕ {t('appointments.delete')}</div>}
+                                {mode === 'view' && bookedByUser && <div className="text-xs mt-0.5">✓ {t('appointments.bookedCancel')}</div>}
+                                {mode === 'view' && isFull && !bookedByUser && <div className="text-xs mt-0.5">{t('appointments.full')}</div>}
                               </div>
                             );
                           })}
@@ -327,16 +334,16 @@ export default function AppointmentMatrix({ studioId, mode = 'view', userId, ope
         </table>
         {mode === 'manage' && slots.length === 0 && (
           <div className="px-6 py-4 text-center text-ink-500 text-xs">
-            Click any cell to add a slot for that time.
+            {t('appointments.emptyManage')}
           </div>
         )}
       </div>
 
       {mode === 'view' && (
         <div className="flex flex-wrap gap-4 text-xs text-ink-600">
-          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded border border-ink-900/40 bg-brand-700 dark:in-[.theme-calm]:bg-brand-500 inline-block" /> Available</span>
-          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded border border-ink-900/40 bg-emerald-700 inline-block" /> Your booking</span>
-          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded border border-ink-900/40 bg-ink-100 inline-block" /> Full</span>
+          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded border border-ink-900/40 bg-brand-700 dark:in-[.theme-calm]:bg-brand-500 inline-block" /> {t('appointments.available')}</span>
+          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded border border-ink-900/40 bg-emerald-700 inline-block" /> {t('appointments.yours')}</span>
+          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded border border-ink-900/40 bg-ink-100 inline-block" /> {t('appointments.full')}</span>
         </div>
       )}
     </div>

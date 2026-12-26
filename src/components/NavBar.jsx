@@ -13,7 +13,7 @@ const api = import.meta.env.VITE_API_URL;
 
 // Language toggle — switches EN ⇄ Hebrew (RTL applied globally via i18n listener).
 function LangToggle() {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const current = (i18n.language || 'en').startsWith('he') ? 'he' : 'en';
   const next = current === 'he' ? 'en' : 'he';
   const nextLabel = next === 'he' ? 'עב' : 'EN';
@@ -21,7 +21,7 @@ function LangToggle() {
     <button
       onClick={() => i18n.changeLanguage(next)}
       className="inline-flex items-center gap-1 px-2.5 py-2 rounded-full text-ink-500 hover:bg-ink-50 hover:text-ink-800 transition text-sm font-semibold"
-      aria-label="Change language"
+      aria-label={t('nav.a11y.changeLanguage')}
       title={`Switch to ${next === 'he' ? 'עברית' : 'English'}`}
     >
       <Globe className="w-4.5 h-4.5" strokeWidth={1.9} /> {nextLabel}
@@ -105,7 +105,7 @@ function NotificationBell() {
       <button
         onClick={() => { setOpen(o => !o); if (!open && unread > 0) markAllRead(); }}
         className="relative p-2 rounded-full text-ink-500 hover:bg-ink-50 hover:text-ink-800 transition"
-        aria-label="Notifications"
+        aria-label={t('nav.a11y.notifications')}
       >
         <Bell className="w-5 h-5" strokeWidth={1.9} />
         {unread > 0 && (
@@ -238,7 +238,7 @@ export default function Navbar() {
                 <button
                   onClick={() => setDrawerOpen(true)}
                   className="flex items-center gap-2 ps-1 pe-1 sm:pe-2 py-1 rounded-full hover:bg-ink-50 transition"
-                  aria-label="Open menu"
+                  aria-label={t('nav.a11y.openMenu')}
                 >
                   <span className="w-8 h-8 rounded-full grid place-items-center bg-brand-700 text-white text-sm font-bold shrink-0">
                     {(name || 'U').charAt(0).toUpperCase()}
@@ -255,7 +255,7 @@ export default function Navbar() {
                 <button
                   onClick={() => setDrawerOpen(true)}
                   className="p-2 rounded-full text-ink-700 hover:bg-ink-50 transition"
-                  aria-label="Open menu"
+                  aria-label={t('nav.a11y.openMenu')}
                 >
                   <Menu className="w-6 h-6" strokeWidth={2} />
                 </button>
@@ -281,11 +281,11 @@ export default function Navbar() {
         }`}
         role="dialog"
         aria-modal="true"
-        aria-label="Navigation menu"
+        aria-label={t('nav.a11y.navMenu')}
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-ink-50">
           <span className="landing-script text-3xl leading-none text-brand-700 dark:text-brand-400">FitFlex</span>
-          <button onClick={closeDrawer} className="p-2 rounded-full text-ink-500 hover:bg-ink-50 transition" aria-label="Close menu">
+          <button onClick={closeDrawer} className="p-2 rounded-full text-ink-500 hover:bg-ink-50 transition" aria-label={t('nav.a11y.closeMenu')}>
             <X className="w-5 h-5" strokeWidth={2} />
           </button>
         </div>
