@@ -62,7 +62,7 @@ describe('Progress', () => {
   it('shows the empty state when there are no runs', async () => {
     authFetch.mockReturnValue(ok({ activities: [] }))
     renderProgress()
-    expect(await screen.findByText('running.empty')).toBeInTheDocument()
+    expect(await screen.findByText('running.emptyBody')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'running.logFirst' })).toHaveAttribute('href', '/running/log')
     expect(screen.queryByText('running.loadMore')).toBeNull()
     // the first request is the first page, with no cursor

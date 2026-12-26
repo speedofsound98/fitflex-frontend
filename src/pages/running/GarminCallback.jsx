@@ -4,10 +4,11 @@
 // /api/garmin/business/callback (the server checks the state is this user's, unexpired and unused),
 // then return to /running/devices. The POST runs once even under StrictMode: the state is single use.
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Loader2, AlertCircle } from 'lucide-react';
 import authFetch from '../../utils/authFetch';
+import { Button } from '../../components/ui';
 
 const api = import.meta.env.VITE_API_URL;
 
@@ -48,19 +49,19 @@ export default function GarminCallback() {
   }, [navigate, t]);
 
   return (
-    <section className="bg-surface rounded-3xl shadow-card p-6 space-y-4">
+    <section className="bg-surface rounded-2xl border-2 border-ink-100 p-6 space-y-4">
       {error ? (
         <>
-          <p className="flex items-start gap-2 rounded-2xl px-3 py-2 text-sm text-red-600 bg-red-50" role="alert">
+          <p className="flex items-start gap-2 rounded-2xl px-3 py-2 text-sm text-red-700 bg-red-50" role="alert">
             <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" /> <span>{error}</span>
           </p>
-          <Link to="/running/devices" className="inline-flex rounded-full bg-brand-500 px-5 py-2.5 text-sm font-semibold text-white">
+          <Button to="/running/devices" size="sm" arrow={false}>
             {t('running.garmin.backToDevices', 'Back to Devices')}
-          </Link>
+          </Button>
         </>
       ) : (
-        <p className="flex items-center gap-2 text-ink-700">
-          <Loader2 className="w-5 h-5 animate-spin text-brand-500" aria-hidden="true" />
+        <p role="status" className="flex items-center gap-2 text-ink-700">
+          <Loader2 className="w-5 h-5 animate-spin text-ink-700" aria-hidden="true" />
           {t('running.garmin.finishing', 'Finishing Garmin sign-in…')}
         </p>
       )}

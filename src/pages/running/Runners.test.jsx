@@ -55,6 +55,27 @@ describe('Runners', () => {
   })
 })
 
+describe('Runners empty states', () => {
+  it('with nobody to show: an illustrated empty state', async () => {
+    authFetch.mockImplementation(() => ok({ people: [] }))
+    renderAt('/running/people')
+    expect(await screen.findByRole('heading', { name: 'running.share.emptyTitle' })).toBeInTheDocument()
+    expect(screen.getByText('running.share.emptyBody')).toBeInTheDocument()
+  })
+
+  it('a search with no matches says so, without the illustration', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      authFetch.mockImplementation(() => ok({ people: [] }))
+      renderAt('/running/people')
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Zz' } })
+      await vi.advanceTimersByTimeAsync(400)
+      expect(await screen.findByText('running.share.noMatches')).toBeInTheDocument()
+      expect(screen.queryByText('running.share.emptyTitle')).toBeNull()
+    } finally { vi.useRealTimers() }
+  })
+})
+
 describe('RunnerView', () => {
   it('shows the "not shared" state on 404, without revealing why', async () => {
     authFetch.mockImplementation(() => Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({ error: 'Not available' }) }))

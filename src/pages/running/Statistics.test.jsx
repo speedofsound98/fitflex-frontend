@@ -54,6 +54,8 @@ describe('Statistics', () => {
     expect(effortLinks[0]).toHaveAttribute('href', '/running/runs/9')
     expect(within(effortLinks[0]).getByText('22:30')).toBeInTheDocument()
     expect(within(effortLinks[0]).getByText('4:30 /km')).toBeInTheDocument()
+    // The fastest effort carries the PR sticker.
+    expect(within(effortLinks[0]).getByText('running.stats.pr')).toBeInTheDocument()
     // The longest run this year links to it.
     expect(screen.getByRole('link', { name: /running.longestRun/ })).toHaveAttribute('href', '/running/runs/9')
   })
@@ -65,6 +67,7 @@ describe('Statistics', () => {
     const links = screen.getAllByRole('link', { name: 'running.stats.openRun' })
     expect(links.map(l => l.getAttribute('href'))).toEqual(['/running/runs/7', '/running/runs/9', '/running/runs/11'])
     expect(within(links[0]).getByText('20:00')).toBeInTheDocument()
+    expect(screen.getAllByText('running.stats.pr')).toHaveLength(1) // only the 1st place is the PR
     expect(screen.getByRole('link', { name: /running.longestRun/ })).toHaveAttribute('href', '/running/runs/3')
     expect(screen.getByText('900')).toBeInTheDocument()
   })
@@ -73,5 +76,14 @@ describe('Statistics', () => {
     authFetch.mockReturnValue(Promise.resolve({ ok: false, json: () => Promise.resolve({ error: 'x' }) }))
     renderStats()
     expect(await screen.findByText('running.loadError')).toBeInTheDocument()
+  })
+
+  it('with no runs at all: an empty state that leads to logging a run', async () => {
+    const zero = { runs: 0, distance_m: 0, duration_s: 0, elevation_gain_m: 0, longest: null }
+    authFetch.mockReturnValue(ok({ ...BESTS, distances: BESTS.distances.map(d => ({ ...d, all_time: [], ytd: [] })), totals: { ytd: zero, all: zero } }))
+    renderStats()
+    expect(await screen.findByText('running.stats.emptyTitle')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'running.tabLog' })).toHaveAttribute('href', '/running/log')
+    expect(screen.queryByText('running.stats.bestEfforts')).toBeNull()
   })
 })

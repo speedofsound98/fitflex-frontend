@@ -4,25 +4,25 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Trash2, Watch, Lock, Map as MapIcon, Loader2 } from 'lucide-react';
+import { Trash2, Watch, Map as MapIcon, Loader2 } from 'lucide-react';
 import authFetch from '../../utils/authFetch';
 import RunMap from '../../components/running/RunMap';
 import StreamChart from '../../components/running/StreamChart';
 import { formatClock, formatDistance, formatDuration, formatPace, formatPacePerKm, toUnit } from '../../utils/runFormat';
 import { computeSplits, distanceAxis, paceSeries, smooth } from '../../utils/runStreams';
 import { simplifyToWaypoints } from '../../utils/routeModel';
+import { Button, EmptyState, Tag } from '../../components/ui';
+import { Panel, BackLink, outlineBtn } from '../../components/running/RunUi';
 
 const api = import.meta.env.VITE_API_URL;
 
-function Card({ children, className = '' }) {
-  return <div className={`bg-surface rounded-3xl shadow-card p-5 sm:p-6 min-w-0 ${className}`}>{children}</div>;
-}
+const Card = Panel;
 
 function Big({ label, value }) {
   return (
     <div>
-      <div className="text-xs font-semibold uppercase tracking-wide text-ink-500">{label}</div>
-      <div className="mt-1 font-display font-black text-2xl sm:text-3xl text-ink-900 tabular-nums">{value}</div>
+      <div className="text-sm font-semibold text-ink-600">{label}</div>
+      <div className="mt-1 font-sans font-bold text-2xl sm:text-3xl text-ink-900 tabular-nums"><span dir="ltr">{value}</span></div>
     </div>
   );
 }
@@ -94,18 +94,14 @@ export default function RunDetail() {
     if (res.ok) { refresh?.(); navigate('/running'); }
   };
 
-  const back = (
-    <Link to="/running" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-600 hover:text-brand-700">
-      <ArrowLeft className="w-4 h-4 rtl:rotate-180" aria-hidden="true" /> {t('running.run.back')}
-    </Link>
-  );
-  if (state === 'loading') return <div className="py-16 text-center text-ink-400">…</div>;
+  const back = <BackLink to="/running">{t('running.run.back')}</BackLink>;
+  if (state === 'loading') return <div className="py-16 text-center text-ink-500" aria-busy="true">…</div>;
   if (state !== 'ok') {
     return (
       <div className="space-y-4">{back}
-        <Card className="text-center !p-10">
-          <Lock className="w-8 h-8 mx-auto text-ink-300" aria-hidden="true" />
-          <p className="mt-3 text-ink-600">{state === 'missing' ? t('running.run.notFound') : t('running.loadError')}</p>
+        <Card>
+          <EmptyState title={state === 'missing' ? t('running.run.notFound') : t('running.loadError')}
+            action={<Button to="/running" tone="light" arrow={false}>{t('running.run.back')}</Button>} />
         </Card>
       </div>
     );
@@ -152,34 +148,34 @@ export default function RunDetail() {
       {back}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="font-display font-black text-2xl sm:text-3xl text-ink-900 break-words">{run.title}</h2>
+          <h2 dir="auto" className="font-bold text-2xl sm:text-3xl text-ink-900 break-words">{run.title}</h2>
           <p className="text-sm text-ink-500 mt-1">
             {new Date(run.started_at).toLocaleString(locale, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
           </p>
           {(run.details?.device || run.format) && (
-            <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-ink-50 px-3 py-1 text-xs font-medium text-ink-600">
-              <Watch className="w-3.5 h-3.5" aria-hidden="true" />
-              {[run.details?.device, run.format && run.format.toUpperCase()].filter(Boolean).join(' · ')}
+            <p className="mt-2">
+              <Tag tone="cream" icon={Watch}>
+                <bdi>{[run.details?.device, run.format && run.format.toUpperCase()].filter(Boolean).join(' · ')}</bdi>
+              </Tag>
             </p>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {run.route_id ? (
-            <Link to={`/running/routes/${run.route_id}`} className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3.5 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-100">
-              <MapIcon className="w-4 h-4" aria-hidden="true" /> {run.route_name ? t('running.onRoute', { name: run.route_name }) : t('running.run.openRoute')}
+            <Link to={`/running/routes/${run.route_id}`} className={outlineBtn}>
+              <MapIcon className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> <bdi>{run.route_name ? t('running.onRoute', { name: run.route_name }) : t('running.run.openRoute')}</bdi>
             </Link>
           ) : run.geometry?.length >= 2 ? (
-            <button type="button" onClick={saveAsRoute} disabled={savingRoute}
-              className="inline-flex items-center gap-1.5 rounded-full bg-ink-900 px-3.5 py-2 text-sm font-semibold text-surface hover:bg-ink-800 disabled:opacity-50">
+            <button type="button" onClick={saveAsRoute} disabled={savingRoute} className={outlineBtn}>
               {savingRoute ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <MapIcon className="w-4 h-4" aria-hidden="true" />} {t('running.run.saveRoute')}
             </button>
           ) : null}
-          <button type="button" onClick={remove} className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold text-ink-500 hover:text-red-600 hover:bg-red-50">
+          <button type="button" onClick={remove} className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-bold text-ink-600 hover:text-red-700 hover:bg-red-50">
             <Trash2 className="w-4 h-4" aria-hidden="true" /> {t('running.delete')}
           </button>
         </div>
       </div>
-      {routeError && <p role="alert" className="text-sm text-red-600">{routeError}</p>}
+      {routeError && <p role="alert" className="text-sm text-red-700">{routeError}</p>}
 
       <Card>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-5">
@@ -190,11 +186,11 @@ export default function RunDetail() {
           {s.avg_hr ? <Big label={t('running.run.avgHr')} value={`${s.avg_hr}`} /> : null}
           {s.calories ? <Big label={t('running.run.calories')} value={`${s.calories}`} /> : null}
         </div>
-        {run.notes && <p className="mt-5 text-ink-700 whitespace-pre-wrap">{run.notes}</p>}
+        {run.notes && <p dir="auto" className="mt-5 max-w-prose text-ink-700 whitespace-pre-wrap">{run.notes}</p>}
       </Card>
 
       {run.geometry?.length >= 2 && (
-        <Card className="!p-2">
+        <Card className="!p-1.5 !border-ink-900">
           <RunMap points={run.geometry} highlight={hoverLatLng} className="h-72 sm:h-96" label={t('running.run.mapLabel')} />
         </Card>
       )}
@@ -211,16 +207,16 @@ export default function RunDetail() {
       <div className="grid gap-6 lg:grid-cols-2">
         {splits.length > 0 && (
           <Card>
-            <h3 className="font-display font-bold text-lg text-ink-900 mb-3">{t('running.run.splits', { unit })}</h3>
+            <h3 className="font-bold text-lg text-ink-900 mb-3">{t('running.run.splits', { unit })}</h3>
             <table className="w-full text-sm tabular-nums">
-              <thead><tr className="text-xs text-ink-500 text-start">
+              <thead><tr className="text-xs text-ink-600 text-start">
                 <th className="py-1.5 text-start font-semibold">{unit.toUpperCase()}</th>
                 <th className="py-1.5 text-start font-semibold">{t('running.pace')}</th>
                 <th className="py-1.5 w-2/5" aria-hidden="true" />
                 <th className="py-1.5 text-end font-semibold">{t('running.run.elevShort')}</th>
                 {splits.some(p => p.hr) && <th className="py-1.5 text-end font-semibold">{t('running.run.hrShort')}</th>}
               </tr></thead>
-              <tbody className="divide-y divide-ink-50">
+              <tbody className="divide-y divide-ink-100">
                 {splits.map(p => {
                   const partial = p.distance_m < (unit === 'mi' ? 1609 : 999);
                   const w = slowest > fastest ? 35 + 65 * ((slowest - p.pace_s) / (slowest - fastest)) : 100;
@@ -241,10 +237,10 @@ export default function RunDetail() {
 
         {more.length > 0 && (
           <Card>
-            <h3 className="font-display font-bold text-lg text-ink-900 mb-3">{t('running.run.more')}</h3>
+            <h3 className="font-bold text-lg text-ink-900 mb-3">{t('running.run.more')}</h3>
             <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
               {more.map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-3 border-b border-ink-50 pb-2">
+                <div key={k} className="flex justify-between gap-3 border-b border-ink-100 pb-2">
                   <dt className="text-ink-500">{k}</dt><dd className="font-semibold text-ink-900 tabular-nums">{v}</dd>
                 </div>
               ))}
@@ -255,10 +251,10 @@ export default function RunDetail() {
 
       {laps.length >= 2 && (
         <Card>
-          <h3 className="font-display font-bold text-lg text-ink-900 mb-3">{t('running.run.laps')}</h3>
+          <h3 className="font-bold text-lg text-ink-900 mb-3">{t('running.run.laps')}</h3>
           <div className="overflow-x-auto">
             <table className="w-full text-sm tabular-nums min-w-[28rem]">
-              <thead><tr className="text-xs text-ink-500">
+              <thead><tr className="text-xs text-ink-600">
                 <th className="py-1.5 text-start font-semibold">#</th>
                 <th className="py-1.5 text-start font-semibold">{t('running.distance')}</th>
                 <th className="py-1.5 text-start font-semibold">{t('running.time')}</th>
@@ -266,7 +262,7 @@ export default function RunDetail() {
                 <th className="py-1.5 text-end font-semibold">{t('running.run.hrShort')}</th>
                 <th className="py-1.5 text-end font-semibold">{t('running.run.cadShort')}</th>
               </tr></thead>
-              <tbody className="divide-y divide-ink-50">
+              <tbody className="divide-y divide-ink-100">
                 {laps.map((l, i) => (
                   <tr key={i}>
                     <td className="py-2 text-ink-600">{i + 1}</td>

@@ -4,15 +4,17 @@
 // Undo / Clear / Out & back / Loop / Snap toggle / Locate me, Save, then export to Garmin or log a run.
 // Lazy-loaded (Leaflet).
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Undo2, Trash2, Repeat, RotateCcw, LocateFixed, Save, Footprints, AlertCircle, Loader2, Sparkles } from 'lucide-react';
+import { Undo2, Trash2, Repeat, RotateCcw, LocateFixed, Save, Footprints, AlertCircle, Loader2, Sparkles } from 'lucide-react';
 import authFetch from '../../utils/authFetch';
 import RouteBuilderMap from '../../components/running/RouteBuilderMap';
 import RouteSuggestPanel from '../../components/running/RouteSuggestPanel';
 import StreamChart from '../../components/running/StreamChart';
 import GarminExportButton from './GarminExportButton';
 import { inputClass } from '../../components/AuthShell';
+import { Button, EmptyState } from '../../components/ui';
+import { Panel, BackLink, RUN, labelClass, outlineBtn } from '../../components/running/RunUi';
 import { formatDistance, formatDuration, toUnit } from '../../utils/runFormat';
 import {
   DEFAULT_CENTER, MAX_WAYPOINTS, addWaypoint, buildGeometry, elevationGain, legKey, loopToStart, missingLegs, moveWaypoint,
@@ -25,8 +27,9 @@ const api = import.meta.env.VITE_API_URL;
 function Tool({ Icon, label, onClick, disabled, active }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled} aria-pressed={active}
-      className={`flex flex-col items-center gap-1 rounded-2xl px-2 py-2.5 text-xs font-semibold transition disabled:opacity-40 ${active ? 'bg-brand-500 text-white' : 'bg-ink-50 text-ink-700 hover:bg-ink-100'}`}>
-      <Icon className="w-4 h-4" aria-hidden="true" /> {label}
+      className={`flex flex-col items-center gap-1 rounded-xl border-2 px-2 py-2.5 text-xs font-bold transition-colors disabled:opacity-40 ${active ? 'border-ink-900' : 'border-ink-100 bg-surface text-ink-800 hover:border-ink-900'}`}
+      style={active ? { background: RUN.bg, color: RUN.fg, borderColor: '#15202b' } : undefined}>
+      <Icon className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> {label}
     </button>
   );
 }
@@ -210,10 +213,13 @@ export default function RouteBuilder() {
   if (loadState !== 'ok') {
     return (
       <div className="space-y-4">
-        <Link to="/running/routes" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-600"><ArrowLeft className="w-4 h-4 rtl:rotate-180" /> {t('running.routes.back')}</Link>
-        <div className="bg-surface rounded-3xl shadow-card p-10 text-center text-ink-600">
-          {loadState === 'loading' ? '…' : loadState === 'missing' ? t('running.routes.notFound') : t('running.loadError')}
-        </div>
+        <BackLink to="/running/routes">{t('running.routes.back')}</BackLink>
+        <Panel className="text-center">
+          {loadState === 'loading'
+            ? <p className="py-6 text-ink-500" aria-busy="true">…</p>
+            : <EmptyState title={loadState === 'missing' ? t('running.routes.notFound') : t('running.loadError')}
+                action={<Button to="/running/routes" tone="light" arrow={false}>{t('running.routes.back')}</Button>} />}
+        </Panel>
       </div>
     );
   }
@@ -223,12 +229,10 @@ export default function RouteBuilder() {
 
   return (
     <div className="space-y-4">
-      <Link to="/running/routes" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-600 hover:text-brand-700">
-        <ArrowLeft className="w-4 h-4 rtl:rotate-180" aria-hidden="true" /> {t('running.routes.back')}
-      </Link>
+      <BackLink to="/running/routes">{t('running.routes.back')}</BackLink>
       <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
-        <div className="relative bg-surface rounded-3xl shadow-card p-2 min-w-0">
-          <div className="relative z-0 h-[60vh] min-h-[380px] lg:h-[calc(100vh-15rem)] overflow-hidden rounded-2xl">
+        <div className="relative bg-surface rounded-2xl border-2 border-ink-900 p-1.5 min-w-0">
+          <div className="relative z-0 h-[60vh] min-h-[380px] lg:h-[calc(100vh-15rem)] overflow-hidden rounded-xl">
             <RouteBuilderMap center={center} fit={fit}
               geometry={suggesting && previews.length ? [] : geometry} waypoints={suggesting ? [] : waypoints}
               onAdd={suggesting ? (p) => (markMode ? setMarkPoint(p) : setSuggestStart(p)) : add}
@@ -239,17 +243,17 @@ export default function RouteBuilder() {
           </div>
           {(suggesting ? !suggestStart : waypoints.length === 0) && (
             <div className="pointer-events-none absolute inset-x-0 top-6 flex justify-center z-10">
-              <span className="rounded-full bg-ink-900/85 text-white text-sm px-4 py-2 shadow">{t(suggesting ? 'running.suggest.pickStart' : 'running.routes.clickHint')}</span>
+              <span className="rounded-full bg-ink-900/90 text-white text-sm font-semibold px-4 py-2 shadow">{t(suggesting ? 'running.suggest.pickStart' : 'running.routes.clickHint')}</span>
             </div>
           )}
           {routing > 0 && (
-            <span className="absolute top-5 end-5 z-10 inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-xs font-semibold text-ink-600 shadow">
+            <span role="status" className="absolute top-5 end-5 z-10 inline-flex items-center gap-1.5 rounded-full border-2 border-ink-900 bg-surface px-3 py-1.5 text-xs font-bold text-ink-800">
               <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> {t('running.routes.routing')}
             </span>
           )}
         </div>
 
-        <aside className="bg-surface rounded-3xl shadow-card p-5 space-y-5 min-w-0">
+        <aside className="bg-surface rounded-2xl border-2 border-ink-100 p-5 space-y-5 min-w-0">
           {suggesting ? (
             <RouteSuggestPanel start={suggestStart} onStart={(p) => { setSuggestStart(p); setCenter(p); }} unit={unit}
               onResults={(r) => { setPreviews(r); if (r.length) setFit(r.flatMap(x => x.geometry)); }}
@@ -257,20 +261,19 @@ export default function RouteBuilder() {
               markMode={markMode} onMarkMode={setMarkMode} markPoint={markPoint} onAreas={setClosedAreas} />
           ) : (<>
           <div>
-            <label htmlFor="route-name" className="block text-xs font-semibold text-ink-500 uppercase tracking-wide mb-1.5">{t('running.routes.name')}</label>
+            <label htmlFor="route-name" className={labelClass}>{t('running.routes.name')}</label>
             <input id="route-name" value={name} maxLength={120} onChange={(e) => { setName(e.target.value); setDirty(true); }} className={inputClass} placeholder={t('running.routes.namePlaceholder')} />
           </div>
 
           <div className="grid grid-cols-3 gap-3 text-center">
-            <div><div className="text-xs text-ink-500">{t('running.distance')}</div><div className="font-display font-black text-xl text-ink-900 tabular-nums">{formatDistance(distance, unit, { digits: 2 })}</div></div>
-            <div><div className="text-xs text-ink-500">{t('running.elevation')}</div><div className="font-display font-black text-xl text-ink-900 tabular-nums">{gain != null ? `${gain} m` : '–'}</div></div>
-            <div><div className="text-xs text-ink-500">{t('running.routes.estTime')}</div><div className="font-display font-black text-xl text-ink-900 tabular-nums">{avgPace && distance ? formatDuration(avgPace * distance) : '–'}</div></div>
+            <div><div className="text-xs font-semibold text-ink-600">{t('running.distance')}</div><div className="font-sans font-bold text-xl text-ink-900 tabular-nums" dir="ltr">{formatDistance(distance, unit, { digits: 2 })}</div></div>
+            <div><div className="text-xs font-semibold text-ink-600">{t('running.elevation')}</div><div className="font-sans font-bold text-xl text-ink-900 tabular-nums" dir="ltr">{gain != null ? `${gain} m` : '–'}</div></div>
+            <div><div className="text-xs font-semibold text-ink-600">{t('running.routes.estTime')}</div><div className="font-sans font-bold text-xl text-ink-900 tabular-nums" dir="ltr">{avgPace && distance ? formatDuration(avgPace * distance) : '–'}</div></div>
           </div>
-          <p className="text-xs text-ink-400 -mt-3 text-center">{t('running.routes.waypoints', { count: waypoints.length })}</p>
+          <p className="text-xs text-ink-500 -mt-3 text-center">{t('running.routes.waypoints', { count: waypoints.length })}</p>
 
-          <button type="button" onClick={openSuggest}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-full border-2 border-brand-500 text-brand-600 py-2.5 text-sm font-semibold hover:bg-brand-50">
-            <Sparkles className="w-4 h-4" aria-hidden="true" /> {t('running.suggest.tool')}
+          <button type="button" onClick={openSuggest} className={`${outlineBtn} w-full py-2.5`}>
+            <Sparkles className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> {t('running.suggest.tool')}
           </button>
           <div className="grid grid-cols-3 gap-2">
             <Tool Icon={Undo2} label={t('running.routes.undo')} onClick={undo} disabled={history.length <= 1} />
@@ -282,7 +285,7 @@ export default function RouteBuilder() {
           </div>
 
           {snapFailed && snap && (
-            <p className="text-xs text-amber-700 bg-amber-50 rounded-xl p-2.5">{t('running.routes.snapFailed')}</p>
+            <p role="status" className="text-xs text-amber-800 bg-amber-50 border-2 border-amber-200 rounded-xl p-2.5">{t('running.routes.snapFailed')}</p>
           )}
 
           {profileX && profileX.length >= 2 && (
@@ -290,24 +293,23 @@ export default function RouteBuilder() {
           )}
 
           {msg && (
-            <p role={msg.kind === 'error' ? 'alert' : 'status'} className={`text-sm flex items-center gap-2 ${msg.kind === 'error' ? 'text-red-600' : 'text-emerald-700'}`}>
+            <p role={msg.kind === 'error' ? 'alert' : 'status'} className={`text-sm font-semibold flex items-center gap-2 ${msg.kind === 'error' ? 'text-red-700' : 'text-emerald-700'}`}>
               {msg.kind === 'error' && <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />} {msg.text}
             </p>
           )}
 
-          <button type="button" onClick={save} disabled={saving || (!dirty && !!savedId)}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-brand-500 text-white py-3 font-semibold shadow-pill hover:bg-brand-600 disabled:opacity-50">
+          <Button onClick={save} disabled={saving || (!dirty && !!savedId)} className="w-full">
             {saving ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Save className="w-4 h-4" aria-hidden="true" />}
             {savedId ? t('running.routes.saveChanges') : t('running.routes.save')}
-          </button>
+          </Button>
 
           {savedId && !dirty && (
             <div className="space-y-2">
-              <Link to={`/running/log?route=${savedId}`} className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-ink-900 text-surface py-2.5 text-sm font-semibold hover:bg-ink-800">
+              <Button to={`/running/log?route=${savedId}`} tone="dark" size="sm" arrow={false} className="w-full">
                 <Footprints className="w-4 h-4" aria-hidden="true" /> {t('running.routes.logOnRoute')}
-              </Link>
+              </Button>
               <GarminExportButton routeId={savedId} routeName={name} className="w-full justify-center" />
-              <button type="button" onClick={remove} className="w-full text-sm font-semibold text-ink-400 hover:text-red-600 py-1.5">{t('running.routes.delete')}</button>
+              <button type="button" onClick={remove} className="w-full text-sm font-bold text-ink-600 hover:text-red-700 hover:underline py-2">{t('running.routes.delete')}</button>
             </div>
           )}
           </>)}
