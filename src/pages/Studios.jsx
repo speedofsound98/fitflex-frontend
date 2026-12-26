@@ -1,6 +1,7 @@
 // src/pages/Studios.jsx — public studio directory
 import React, { useEffect, useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import Navbar from '../components/NavBar';
 import StudioCard from '../components/StudioCard';
@@ -12,7 +13,9 @@ export default function Studios() {
   const api = import.meta.env.VITE_API_URL;
   const [studios, setStudios] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
+  const [params] = useSearchParams();
+  // ?q= prefills the search (the home page's sport links use it).
+  const [search, setSearch] = useState(() => (params.get('q') || '').slice(0, 60));
   const [locationFilter, setLocationFilter] = useState('');
 
   useEffect(() => {

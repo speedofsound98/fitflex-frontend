@@ -29,34 +29,6 @@
     "studios": "Studios",
     "rights": "© {{year}} FitFlex. All rights reserved."
   },
-  "home": {
-    "heroLine1": "Stronger",
-    "heroLine2": "Every Day",
-    "lovedBy": "Loved by our members",
-    "heroCopy": "Whether you're starting out or deepening your practice, FitFlex connects you with hundreds of classes at top studios — yoga, pilates, HIIT and more — all on a single credit balance.",
-    "goToDashboard": "Go to Dashboard",
-    "browseStudios": "Browse Studios",
-    "getStartedFree": "Get Started — It's Free",
-    "whyEyebrow": "Why FitFlex",
-    "whyTitle": "Everything you need for your next workout",
-    "feature1Title": "Top Studios",
-    "feature1Desc": "Discover the best fitness studios near you — yoga, pilates, HIIT, and more.",
-    "feature2Title": "Easy Booking",
-    "feature2Desc": "Browse class schedules and book a spot in seconds with your credits.",
-    "feature3Title": "Credit System",
-    "feature3Desc": "One balance, every studio. Use your credits across any class on the platform.",
-    "gettingStarted": "Getting started",
-    "howItWorks": "How it works",
-    "step1Title": "Create an account",
-    "step1Desc": "Sign up as a user in under a minute.",
-    "step2Title": "Browse classes",
-    "step2Desc": "Explore classes by studio, sport type, and time.",
-    "step3Title": "Book & show up",
-    "step3Desc": "Reserve your spot with credits and enjoy the class.",
-    "studioCtaTitle": "Own a fitness studio?",
-    "studioCtaCopy": "List your classes on FitFlex and reach thousands of fitness enthusiasts looking for their next workout.",
-    "joinAsStudio": "Join as a Studio"
-  },
   "auth": {
     "email": "Email",
     "password": "Password",
@@ -563,5 +535,178 @@
     "dance": "Dance",
     "swimming": "Swimming",
     "running": "Running"
+  },
+  "landing": {
+    "world": {
+      "loading": "Building the world…",
+      "introTitle": "Welcome to FitFlex",
+      "introBody": "Walk around. Every sign leads somewhere on the site, the boards have the facts, and the track has a timed lap.",
+      "introGo": "Start exploring",
+      "controls": "Arrow keys or WASD to move · Shift to sprint · Enter to open · or click the ground",
+      "simple": "Simple version",
+      "menu": "Menu",
+      "closeMenu": "Close menu",
+      "language": "עברית",
+      "press": "Enter",
+      "open": "Open {{name}}",
+      "raceHere": "Start a timed lap",
+      "readFact": "Read: {{name}}",
+      "seeBoard": "See the record board",
+      "go": "Go!",
+      "stop": "Esc to stop",
+      "checkpoint": "Checkpoint {{n}} of {{total}}",
+      "finished": "Lap done",
+      "yourTime": "Your time",
+      "post": "Post my time",
+      "posting": "Posting…",
+      "posted": "You're #{{rank}} on the board. Your best: {{best}}.",
+      "loginToPost": "Log in to put your time on the board",
+      "studioCantPost": "Studio accounts can race, but only members post times.",
+      "postFailed": "Couldn't post that lap. {{reason}}",
+      "again": "Run again",
+      "close": "Close",
+      "skip": "Skip to the simple version",
+      "board": {
+        "title": "Track records",
+        "sub": "Members' best laps",
+        "empty": "No times yet. Be the first.",
+        "rank": "#",
+        "name": "Runner",
+        "time": "Time",
+        "offline": "The board couldn't load right now."
+      },
+      "signs": {
+        "studios": {
+          "title": "Studios",
+          "sub": "Find a class near you"
+        },
+        "pricing": {
+          "title": "Credits",
+          "sub": "How booking works"
+        },
+        "groups": {
+          "title": "Communities",
+          "sub": "Run and train together"
+        },
+        "blog": {
+          "title": "Blog",
+          "sub": "Articles from studios"
+        },
+        "account": {
+          "guest": {
+            "title": "Sign up",
+            "sub": "Free to join"
+          },
+          "user": {
+            "title": "Your dashboard",
+            "sub": "Bookings and credits"
+          },
+          "studio": {
+            "title": "Studio dashboard",
+            "sub": "Classes and bookings"
+          }
+        },
+        "running": {
+          "title": "Running tools",
+          "sub": "Routes, runs, best times"
+        },
+        "forStudios": {
+          "title": "For studios",
+          "sub": "Put your schedule on FitFlex"
+        }
+      },
+      "zones": {
+        "yoga": {
+          "title": "Yoga",
+          "sub": "Find yoga studios"
+        },
+        "strength": {
+          "title": "Strength",
+          "sub": "Find strength classes"
+        },
+        "pilates": {
+          "title": "Pilates",
+          "sub": "Find pilates studios"
+        },
+        "hiit": {
+          "title": "HIIT",
+          "sub": "Find HIIT classes"
+        }
+      },
+      "facts": {
+        "oneBalance": {
+          "title": "One balance",
+          "body": "Your credits work at every studio on FitFlex."
+        },
+        "cancel": {
+          "title": "Plans changed?",
+          "body": "Cancel before the class starts and your credits come back."
+        },
+        "imports": {
+          "title": "Bring your runs",
+          "body": "Import FIT or GPX files from your watch and see them on the map."
+        },
+        "suggest": {
+          "title": "Routes from your door",
+          "body": "Pick a distance and get loops that start where you are."
+        },
+        "bilingual": {
+          "title": "Hebrew and English",
+          "body": "Every page works in both, this one included."
+        },
+        "private": {
+          "title": "Your runs are yours",
+          "body": "Runs stay private unless you choose to share them."
+        }
+      }
+    },
+    "scroll": {
+      "introTitle": "Find your kind of moving.",
+      "introBody": "Classes at independent studios, one credit balance for all of them, and tools for your own runs.",
+      "findClass": "Find a class",
+      "join": "Sign up",
+      "dashboard": "Your dashboard",
+      "scroll": "Scroll",
+      "run": {
+        "title": "You run.",
+        "body": "Plan loops from your door, import runs from your watch and see your best times for every distance.",
+        "cta": "Running tools"
+      },
+      "stretch": {
+        "title": "You stretch.",
+        "body": "Yoga and pilates at studios near you, booked with the same credits.",
+        "cta": "Find yoga and pilates"
+      },
+      "lift": {
+        "title": "You lift.",
+        "body": "Strength and HIIT classes. Book a spot, show up, train.",
+        "cta": "Find strength classes"
+      },
+      "together": {
+        "title": "You move with others.",
+        "body": "Running groups and communities, their events, and who's coming.",
+        "cta": "See communities"
+      },
+      "credits": {
+        "title": "One balance, every studio.",
+        "items": [
+          "Each class costs a set number of credits.",
+          "Cancel before the class starts and your credits come back.",
+          "Your credits work at every studio on FitFlex."
+        ],
+        "cta": "How credits work"
+      },
+      "race": {
+        "title": "On a computer? Race the track.",
+        "body": "On a desktop this page is a small world with a timed lap. These are the best laps so far.",
+        "empty": "No times yet.",
+        "open": "Open the 3D version"
+      },
+      "studio": {
+        "title": "Run a studio?",
+        "body": "Put your schedule on FitFlex and let members book with credits.",
+        "cta": "List your studio"
+      }
+    }
   }
 }
