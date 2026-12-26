@@ -1,11 +1,15 @@
-// src/pages/WorkoutPlan.jsx
+// src/pages/WorkoutPlan.jsx — upload a training plan (.xlsx/.csv), view it as a table or as week
+// cards, edit cells and export it back. Colours inside the plan come from the member's own file.
 import React, { useState, useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Maximize2, Download, X, ChevronDown, ChevronRight, Loader2,
-  FileSpreadsheet, FolderOpen, Tag, CalendarDays, Activity, BarChart3,
+  FileSpreadsheet, Tag as TagIcon, CalendarDays, Activity, BarChart3,
   Palette, Pencil, AlertCircle,
 } from 'lucide-react';
 import Navbar from '../components/NavBar';
+import { PageHeader, EmptyState, Button } from '../components/ui';
+import { RunArt } from './home/Illustrations';
 import usePageTitle from '../hooks/usePageTitle';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -21,7 +25,21 @@ const PHASE_STYLE = {
 // Token hexes for JS/inline-style use (Tailwind classes can't reach here)
 const INK_900 = '#15202b';
 const BRAND_500 = '#e8702a';
-const BRAND_600 = '#d55f1f';
+const BRAND_700 = '#b24c17';
+
+// Secondary actions: outlined pill. Toggles: ink when on.
+const OUTLINE = 'inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full border-2 border-ink-900 bg-surface text-sm font-bold text-ink-900 transition-colors hover:bg-paper';
+const toggleCls = on => `px-3.5 py-1.5 text-sm font-bold rounded-full transition-colors ${on ? 'bg-ink-900 text-cream' : 'text-ink-600 hover:text-ink-900'}`;
+
+// A phase or run-type label. Its colours come from the member's file, so it can't use the
+// fixed-tone Tag; it borrows Tag's sticker outline instead.
+function PlanChip({ style, className = '', children }) {
+  return (
+    <span className={`inline-flex items-center rounded-full border-[1.5px] border-ink-900 px-2.5 py-0.5 text-xs font-bold ${className}`} style={style}>
+      {children}
+    </span>
+  );
+}
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function cellStyle(cell) {
@@ -67,6 +85,7 @@ function colIdx(headers, keywords) {
 
 // ── Spreadsheet View (editable, resizable) ────────────────────────────────────
 function SpreadsheetView({ rows, colWidths, rowHeight, onCellEdit, onColResize }) {
+  const { t } = useTranslation();
   const [editingCell, setEditingCell] = useState(null); // {row, col}
   const [editValue, setEditValue] = useState('');
   const inputRef = useRef(null);
@@ -116,7 +135,7 @@ function SpreadsheetView({ rows, colWidths, rowHeight, onCellEdit, onColResize }
   }, [editingCell]);
 
   return (
-    <div className="overflow-x-auto rounded-2xl shadow-card" style={{ userSelect: 'none' }}>
+    <div className="overflow-x-auto rounded-2xl border-2 border-ink-100 bg-surface" style={{ userSelect: 'none' }}>
       <table className="border-collapse text-sm" style={{ tableLayout: 'fixed', width: 'max-content' }}>
         <colgroup>
           {Array.from({ length: colCount }, (_, ci) => (
@@ -138,7 +157,7 @@ function SpreadsheetView({ rows, colWidths, rowHeight, onCellEdit, onColResize }
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   padding: '0 10px',
-                  textAlign: 'left',
+                  textAlign: 'start',
                   borderRight: '1px solid rgba(255,255,255,0.15)',
                   boxSizing: 'border-box',
                 }}>
@@ -146,7 +165,7 @@ function SpreadsheetView({ rows, colWidths, rowHeight, onCellEdit, onColResize }
                   <div onMouseDown={e => startResize(e, ci)} style={{
                     position: 'absolute', right: 0, top: 0, bottom: 0, width: 6,
                     cursor: 'col-resize', zIndex: 1,
-                  }} title="Drag to resize" />
+                  }} title={t('trainingPlan.dragResize')} />
                 </th>
               );
             })}
@@ -199,36 +218,21 @@ function SpreadsheetView({ rows, colWidths, rowHeight, onCellEdit, onColResize }
 }
 
 // ── Run type descriptions for the legend ─────────────────────────────────────
-const RUN_TYPE_GUIDE = {
-  easy:      'Conversational pace — aerobic base building',
-  e:         'Easy pace — aerobic base building',
-  long:      'Long slow distance — builds endurance',
-  l:         'Long run — builds endurance',
-  tempo:     'Comfortably hard — lactate threshold',
-  t:         'Tempo — lactate threshold effort',
-  intervals: 'Short hard repeats with recovery',
-  int:       'Interval repeats with recovery',
-  fartlek:   'Varied pace — unstructured speed play',
-  hills:     'Hill repeats — strength and form',
-  recovery:  'Very easy — active recovery',
-  rec:       'Recovery — very easy effort',
-  mp:        'Marathon pace effort',
-  hmp:       'Half marathon pace effort',
-  race:      'Race effort',
-  r:         'Race or race-pace effort',
-  strides:   'Short accelerations after an easy run',
-  cross:     'Cross-training — non-running cardio',
-  rest:      'Full rest day',
-};
+// Short run-type labels we can explain; the words are in trainingPlan.runTypes.*
+const RUN_TYPE_GUIDE = new Set([
+  'easy', 'e', 'long', 'l', 'tempo', 't', 'intervals', 'int', 'fartlek', 'hills',
+  'recovery', 'rec', 'mp', 'hmp', 'race', 'r', 'strides', 'cross', 'rest',
+]);
 
 function getRunTypeGuide(label) {
   if (!label) return null;
   const key = label.toLowerCase().trim();
-  return RUN_TYPE_GUIDE[key] || null;
+  return RUN_TYPE_GUIDE.has(key) ? key : null;
 }
 
 // ── Card View ─────────────────────────────────────────────────────────────────
 function TrainingPlanView({ rows }) {
+  const { t } = useTranslation();
   const headerIdx = findHeaderRowIdx(rows);
   const headers = rows[headerIdx] || [];
   const dataRows = rows.slice(headerIdx + 1).filter(r => r.some(c => c?.v?.trim()));
@@ -273,24 +277,25 @@ function TrainingPlanView({ rows }) {
   });
 
   const READING_GUIDE = [
-    { Icon: Tag, title: 'Phase badge', desc: 'training block color coded from your file' },
-    { Icon: CalendarDays, title: 'Week / date', desc: 'week number and start date' },
-    { Icon: Activity, title: 'Run chips', desc: 'each chip shows distance + type for that session' },
-    { Icon: BarChart3, title: 'Total km', desc: 'weekly volume shown top-right of each card' },
-    { Icon: Palette, title: 'Colors', desc: 'preserved from your Excel file for at-a-glance intensity' },
-    { Icon: Pencil, title: 'Editing', desc: 'switch to Table view to edit cells, then export back to .xlsx' },
+    { Icon: TagIcon, key: 'phase' },
+    { Icon: CalendarDays, key: 'week' },
+    { Icon: Activity, key: 'runs' },
+    { Icon: BarChart3, key: 'total' },
+    { Icon: Palette, key: 'colors' },
+    { Icon: Pencil, key: 'editing' },
   ];
+  const PHASE_KEYS = ['Base', 'Build', 'Peak', 'Taper'];
 
   return (
     <div>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-        <div className="bg-surface rounded-2xl shadow-card p-4 text-center">
-          <p className="text-3xl font-display font-bold text-ink-900">{dataRows.length}</p>
-          <p className="text-xs text-ink-400 mt-1 uppercase tracking-wide">Weeks</p>
+        <div className="bg-surface rounded-2xl border-2 border-ink-100 p-4">
+          <p className="text-3xl font-bold text-ink-900 tabular-nums">{dataRows.length}</p>
+          <p className="text-sm text-ink-600 mt-1">{t('trainingPlan.weeks')}</p>
         </div>
-        <div className="bg-surface rounded-2xl shadow-card p-4 text-center">
-          <p className="text-3xl font-display font-bold text-brand-600">{Math.round(totalKm)}</p>
-          <p className="text-xs text-ink-400 mt-1 uppercase tracking-wide">Total km</p>
+        <div className="bg-surface rounded-2xl border-2 border-ink-100 p-4">
+          <p className="text-3xl font-bold text-ink-900 tabular-nums">{Math.round(totalKm)}</p>
+          <p className="text-sm text-ink-600 mt-1">{t('trainingPlan.totalKm')}</p>
         </div>
         {phases.slice(0, 2).map(p => {
           const km = dataRows.filter(r => cellText(r[C.phase]) === p)
@@ -301,9 +306,9 @@ function TrainingPlanView({ rows }) {
             ? { backgroundColor: firstRow[C.phase].bg, color: firstRow[C.phase].fg || '#1a3a5c' }
             : PHASE_STYLE[p] || { backgroundColor: '#f3f4f6', color: '#374151' };
           return (
-            <div key={p} className="rounded-2xl shadow-card p-4 text-center" style={style}>
-              <p className="text-3xl font-display font-bold">{Math.round(km)}</p>
-              <p className="text-xs mt-1 uppercase tracking-wide opacity-70">{p} km</p>
+            <div key={p} className="rounded-2xl border-2 border-ink-900 p-4" style={style}>
+              <p className="text-3xl font-bold tabular-nums">{Math.round(km)}</p>
+              <p dir="auto" className="text-sm font-semibold mt-1">{t('trainingPlan.phaseKm', { phase: p })}</p>
             </div>
           );
         })}
@@ -312,20 +317,24 @@ function TrainingPlanView({ rows }) {
       {/* ── Guide & Legend toggle ── */}
       <div className="mb-5">
         <button
+          type="button"
           onClick={() => setLegendOpen(o => !o)}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface shadow-card text-sm font-semibold text-ink-600 hover:text-ink-900 transition"
+          aria-expanded={legendOpen}
+          className={OUTLINE}
         >
-          {legendOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-          Guide &amp; Legend
+          {legendOpen
+            ? <ChevronDown className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+            : <ChevronRight className="w-4 h-4 rtl:rotate-180" strokeWidth={1.75} aria-hidden="true" />}
+          {t('trainingPlan.guide')}
         </button>
 
         {legendOpen && (
-          <div className="mt-3 bg-surface rounded-3xl shadow-card p-5 grid sm:grid-cols-2 gap-6">
+          <div className="mt-3 bg-surface rounded-2xl border-2 border-ink-100 p-5 grid sm:grid-cols-2 gap-6">
 
             {/* Phases */}
             {phases.length > 0 && (
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-ink-400 mb-3">Training Phases</p>
+                <h3 className="text-sm font-bold text-ink-900 mb-3">{t('trainingPlan.phases')}</h3>
                 <div className="flex flex-col gap-2">
                   {phases.map(p => {
                     const firstRow = dataRows.find(r => cellText(r[C.phase]) === p);
@@ -334,17 +343,14 @@ function TrainingPlanView({ rows }) {
                       : PHASE_STYLE[p] || { backgroundColor: '#f3f4f6', color: '#374151' };
                     const km = dataRows.filter(r => cellText(r[C.phase]) === p)
                       .reduce((s, r) => s + (parseFloat(cellText(r[C.total])) || 0), 0);
-                    const phaseDescriptions = {
-                      Base: 'Build aerobic foundation at easy effort',
-                      Build: 'Increase volume and introduce quality workouts',
-                      Peak: 'Highest training load before taper',
-                      Taper: 'Reduce volume, maintain sharpness for race day',
-                    };
+                    const desc = PHASE_KEYS.includes(p)
+                      ? t(`trainingPlan.phaseDesc.${p}`)
+                      : t('trainingPlan.kmTotal', { km: Math.round(km) });
                     return (
                       <div key={p} className="flex items-center gap-3">
-                        <span className="text-xs font-bold px-2.5 py-0.5 rounded-full flex-shrink-0 min-w-[64px] text-center" style={style}>{p}</span>
-                        <span className="text-sm text-ink-500 flex-1">{phaseDescriptions[p] || `${Math.round(km)} km total`}</span>
-                        <span className="text-xs text-ink-400 font-medium">{Math.round(km)} km</span>
+                        <PlanChip style={style} className="flex-shrink-0 min-w-[64px] justify-center"><bdi>{p}</bdi></PlanChip>
+                        <span className="text-sm text-ink-600 flex-1">{desc}</span>
+                        <span className="text-sm text-ink-900 font-bold tabular-nums">{t('trainingPlan.km', { km: Math.round(km) })}</span>
                       </div>
                     );
                   })}
@@ -355,25 +361,21 @@ function TrainingPlanView({ rows }) {
             {/* Run types */}
             {runTypeMap.size > 0 && (
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-ink-400 mb-3">Run Types</p>
+                <h3 className="text-sm font-bold text-ink-900 mb-3">{t('trainingPlan.runTypesTitle')}</h3>
                 <div className="flex flex-col gap-2">
                   {[...runTypeMap.entries()].map(([type, colors]) => {
                     const desc = getRunTypeGuide(type);
                     return (
                       <div key={type} className="flex items-start gap-3">
-                        <span
-                          className="text-xs font-bold px-2.5 py-0.5 rounded-xl flex-shrink-0 border"
-                          style={{
-                            backgroundColor: colors.bg || '#f3f4f6',
-                            color: colors.fg || '#374151',
-                            borderColor: colors.bg || '#e5e7eb',
-                          }}
-                        >
-                          {type}
-                        </span>
+                        <PlanChip className="flex-shrink-0" style={{
+                          backgroundColor: colors.bg || '#f3f4f6',
+                          color: colors.fg || '#374151',
+                        }}>
+                          <bdi>{type}</bdi>
+                        </PlanChip>
                         {desc
-                          ? <span className="text-sm text-ink-500">{desc}</span>
-                          : <span className="text-sm text-ink-400 italic">No description available</span>
+                          ? <span className="text-sm text-ink-600">{t(`trainingPlan.runTypes.${desc}`)}</span>
+                          : <span className="text-sm text-ink-500 italic">{t('trainingPlan.noDesc')}</span>
                         }
                       </div>
                     );
@@ -384,12 +386,12 @@ function TrainingPlanView({ rows }) {
 
             {/* Reading the cards guide */}
             <div className="sm:col-span-2 pt-4 border-t border-ink-100">
-              <p className="text-xs font-bold uppercase tracking-wider text-ink-400 mb-3">Reading the Cards</p>
-              <div className="grid sm:grid-cols-3 gap-3 text-sm text-ink-500">
-                {READING_GUIDE.map(({ Icon, title, desc }) => (
-                  <div key={title} className="flex gap-2 items-start">
-                    <Icon className="w-4 h-4 text-brand-500 mt-0.5 shrink-0" />
-                    <span><strong className="text-ink-700">{title}</strong> — {desc}</span>
+              <h3 className="text-sm font-bold text-ink-900 mb-3">{t('trainingPlan.readingTitle')}</h3>
+              <div className="grid sm:grid-cols-3 gap-3 text-sm text-ink-600">
+                {READING_GUIDE.map(({ Icon, key }) => (
+                  <div key={key} className="flex gap-2 items-start">
+                    <Icon className="w-4 h-4 text-ink-700 mt-0.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                    <span><strong className="text-ink-900">{t(`trainingPlan.reading.${key}.title`)}</strong>: {t(`trainingPlan.reading.${key}.desc`)}</span>
                   </div>
                 ))}
               </div>
@@ -400,18 +402,18 @@ function TrainingPlanView({ rows }) {
       </div>
 
       {phases.length > 1 && (
-        <div className="flex gap-2 mb-5 flex-wrap">
-          <button onClick={() => setActivePhase('')}
-            className={`px-4 py-1.5 rounded-full text-sm font-semibold transition
-              ${!activePhase ? 'bg-ink-900 dark:bg-ink-100 text-white' : 'bg-surface text-ink-600 shadow-card hover:text-ink-900'}`}>
-            All weeks
+        <div className="flex gap-2 mb-5 flex-wrap" role="group" aria-label={t('trainingPlan.phases')}>
+          <button type="button" onClick={() => setActivePhase('')} aria-pressed={!activePhase}
+            className={`px-4 py-1.5 rounded-full text-sm font-bold border-2 transition-colors
+              ${!activePhase ? 'bg-ink-900 text-cream border-ink-900' : 'bg-surface text-ink-700 border-ink-200 hover:border-ink-900'}`}>
+            {t('trainingPlan.allWeeks')}
           </button>
           {phases.map(p => (
-            <button key={p} onClick={() => setActivePhase(activePhase === p ? '' : p)}
+            <button type="button" key={p} onClick={() => setActivePhase(activePhase === p ? '' : p)} aria-pressed={activePhase === p}
               style={activePhase === p ? (PHASE_STYLE[p] || {}) : {}}
-              className={`px-4 py-1.5 rounded-full text-sm font-semibold transition
-                ${activePhase === p ? '' : 'bg-surface text-ink-600 shadow-card hover:text-ink-900'}`}>
-              {p}
+              className={`px-4 py-1.5 rounded-full text-sm font-bold border-2 transition-colors
+                ${activePhase === p ? 'border-ink-900' : 'bg-surface text-ink-700 border-ink-200 hover:border-ink-900'}`}>
+              <bdi>{p}</bdi>
             </button>
           ))}
         </div>
@@ -432,19 +434,19 @@ function TrainingPlanView({ rows }) {
           const totalVal = cellText(totalCell);
 
           return (
-            <div key={i} className="bg-surface rounded-2xl shadow-card overflow-hidden">
-              <div className="flex items-center gap-3 px-5 py-3 border-b border-ink-50">
-                {phase && <span className="text-xs font-bold px-2.5 py-0.5 rounded-full" style={phaseStyle}>{phase}</span>}
-                {C.wk !== -1 && cellText(row[C.wk]) && <span className="font-bold text-ink-800 text-sm">Week {cellText(row[C.wk])}</span>}
-                {C.date !== -1 && cellText(row[C.date]) && <span className="text-xs text-ink-400">{cellText(row[C.date])}</span>}
+            <div key={i} className="bg-surface rounded-2xl border-2 border-ink-100 overflow-hidden">
+              <div className="flex items-center gap-3 px-5 py-3 border-b-2 border-ink-100 flex-wrap">
+                {phase && <PlanChip style={phaseStyle}><bdi>{phase}</bdi></PlanChip>}
+                {C.wk !== -1 && cellText(row[C.wk]) && <span className="font-bold text-ink-900 tabular-nums">{t('trainingPlan.week', { n: cellText(row[C.wk]) })}</span>}
+                {C.date !== -1 && cellText(row[C.date]) && <span className="text-sm text-ink-500 tabular-nums"><bdi>{cellText(row[C.date])}</bdi></span>}
                 {totalVal && totalVal !== '0' && (
-                  <span className="ml-auto text-sm font-bold" style={totalCell?.bg ? cellStyle(totalCell) : { color: BRAND_600 }}>
-                    {parseFloat(totalVal) || totalVal} km
+                  <span className="ms-auto rounded-full px-2.5 py-0.5 text-base font-bold tabular-nums" style={totalCell?.bg ? cellStyle(totalCell) : { color: BRAND_700 }}>
+                    {t('trainingPlan.km', { km: parseFloat(totalVal) || totalVal })}
                   </span>
                 )}
               </div>
               <div className="px-5 py-3 flex flex-col gap-2">
-                {C.focus !== -1 && cellText(row[C.focus]) && <p className="text-sm text-ink-500 italic">{cellText(row[C.focus])}</p>}
+                {C.focus !== -1 && cellText(row[C.focus]) && <p dir="auto" className="text-sm text-ink-600">{cellText(row[C.focus])}</p>}
                 {runs.length > 0 && (
                   <div className="flex flex-wrap gap-2 mt-1">
                     {runs.map((run, j) => {
@@ -458,8 +460,8 @@ function TrainingPlanView({ rows }) {
                             color: run.km?.fg || run.type?.fg || '#374151',
                             borderColor: run.km?.bg || run.type?.bg || '#e5e7eb',
                           }}>
-                          {km && km !== '0' && <span className="font-bold">{km} km</span>}
-                          {type && <span className="opacity-80">{type}</span>}
+                          {km && km !== '0' && <span className="font-bold tabular-nums">{t('trainingPlan.km', { km })}</span>}
+                          {type && <bdi>{type}</bdi>}
                         </div>
                       );
                     })}
@@ -476,44 +478,41 @@ function TrainingPlanView({ rows }) {
 
 // ── Shared toolbar component ───────────────────────────────────────────────────
 function PlanToolbar({ isTP, viewMode, setViewMode, rowHeight, setRowHeight, onFullscreen, onExport, exporting, inFullscreen, onClose }) {
+  const { t } = useTranslation();
   return (
     <div className="flex items-center gap-2 flex-wrap">
       {isTP && (
-        <div className="flex rounded-full bg-surface shadow-card overflow-hidden p-1">
-          <button onClick={() => setViewMode('table')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-full transition ${viewMode === 'table' ? 'bg-brand-500 text-white' : 'text-ink-600 hover:text-ink-900'}`}>
-            Table
+        <div className="flex rounded-full bg-surface border-2 border-ink-200 p-1" role="group" aria-label={t('trainingPlan.view')}>
+          <button type="button" onClick={() => setViewMode('table')} aria-pressed={viewMode === 'table'} className={toggleCls(viewMode === 'table')}>
+            {t('trainingPlan.table')}
           </button>
-          <button onClick={() => setViewMode('cards')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-full transition ${viewMode === 'cards' ? 'bg-brand-500 text-white' : 'text-ink-600 hover:text-ink-900'}`}>
-            Cards
+          <button type="button" onClick={() => setViewMode('cards')} aria-pressed={viewMode === 'cards'} className={toggleCls(viewMode === 'cards')}>
+            {t('trainingPlan.cards')}
           </button>
         </div>
       )}
       {viewMode === 'table' && (
-        <select value={rowHeight} onChange={e => setRowHeight(e.target.value)}
-          className="px-3 py-1.5 rounded-full bg-surface shadow-card text-xs text-ink-600 border border-transparent focus:outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-200 transition">
-          <option value="compact">Compact</option>
-          <option value="normal">Normal</option>
-          <option value="tall">Tall</option>
+        <select value={rowHeight} onChange={e => setRowHeight(e.target.value)} aria-label={t('trainingPlan.rowHeight')}
+          className="px-3.5 py-2 rounded-full bg-surface text-sm text-ink-700 border-2 border-ink-200 focus:outline-none focus:border-ink-900 transition-colors">
+          <option value="compact">{t('trainingPlan.compact')}</option>
+          <option value="normal">{t('trainingPlan.normal')}</option>
+          <option value="tall">{t('trainingPlan.tall')}</option>
         </select>
       )}
       {!inFullscreen && (
-        <button onClick={onFullscreen}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface shadow-card text-xs font-semibold text-ink-600 hover:text-ink-900 transition"
-          title="Full screen (ESC to exit)">
-          <Maximize2 className="w-3.5 h-3.5" /> Full screen
+        <button type="button" onClick={onFullscreen} className={OUTLINE} title={t('trainingPlan.fullScreenHint')}>
+          <Maximize2 className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> {t('trainingPlan.fullScreen')}
         </button>
       )}
-      <button onClick={onExport} disabled={exporting}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-brand-500 text-white hover:bg-brand-600 transition shadow-pill disabled:opacity-50">
-        {exporting ? <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Exporting…</> : <><Download className="w-3.5 h-3.5" /> Export .xlsx</>}
-      </button>
+      <Button size="sm" arrow={false} onClick={onExport} disabled={exporting}>
+        {exporting
+          ? <><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> {t('trainingPlan.exporting')}</>
+          : <><Download className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> {t('trainingPlan.export')}</>}
+      </Button>
       {inFullscreen && (
-        <button onClick={onClose}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-ink-900 dark:bg-ink-100 text-white hover:bg-ink-800 dark:hover:bg-ink-200 transition">
-          <X className="w-3.5 h-3.5" /> Close
-        </button>
+        <Button size="sm" tone="dark" arrow={false} onClick={onClose}>
+          <X className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> {t('trainingPlan.close')}
+        </Button>
       )}
     </div>
   );
@@ -522,6 +521,7 @@ function PlanToolbar({ isTP, viewMode, setViewMode, rowHeight, setRowHeight, onF
 // ── Main page ─────────────────────────────────────────────────────────────────
 export default function WorkoutPlan() {
   usePageTitle('My Training Plan');
+  const { t } = useTranslation();
   const api = import.meta.env.VITE_API_URL;
   const fileInputRef = useRef();
 
@@ -557,7 +557,7 @@ export default function WorkoutPlan() {
         body: form,
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to parse file');
+      if (!res.ok) throw new Error(data.error || t('trainingPlan.parseFailed'));
       const processed = data.sheets.map(s => ({ ...s, rows: dedupeMergedCells(s.rows) }));
       setEditedSheets(processed);
       setActiveSheet(0);
@@ -598,7 +598,7 @@ export default function WorkoutPlan() {
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        throw new Error(d.error || 'Export failed');
+        throw new Error(d.error || t('trainingPlan.exportFailed'));
       }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
@@ -635,12 +635,12 @@ export default function WorkoutPlan() {
   }
 
   const sheetTabs = editedSheets?.length > 1 ? (
-    <div className="flex gap-2 flex-wrap">
+    <div className="flex gap-2 flex-wrap" role="group" aria-label={t('trainingPlan.sheets')}>
       {editedSheets.map((s, i) => (
-        <button key={i} onClick={() => setActiveSheet(i)}
-          className={`px-4 py-1.5 rounded-full text-sm font-semibold transition
-            ${activeSheet === i ? 'bg-brand-500 text-white shadow-pill' : 'bg-surface text-ink-600 shadow-card hover:text-ink-900'}`}>
-          {s.name}
+        <button type="button" key={i} onClick={() => setActiveSheet(i)} aria-pressed={activeSheet === i}
+          className={`px-4 py-1.5 rounded-full text-sm font-bold border-2 transition-colors
+            ${activeSheet === i ? 'bg-ink-900 text-cream border-ink-900' : 'bg-surface text-ink-700 border-ink-200 hover:border-ink-900'}`}>
+          <bdi>{s.name}</bdi>
         </button>
       ))}
     </div>
@@ -650,13 +650,14 @@ export default function WorkoutPlan() {
     <>
       {/* ── Fullscreen overlay ── */}
       {fullscreen && editedSheets && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 50, background: '#f3f3f5', overflowY: 'auto' }}>
+        <div role="dialog" aria-label={fileName || t('trainingPlan.title')}
+          style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'var(--color-paper)', overflowY: 'auto' }}>
           <div style={{ padding: '16px 20px' }}>
             <div className="flex items-center gap-3 mb-4 flex-wrap">
-              <span className="font-semibold text-ink-800 text-sm truncate max-w-xs">
-                {fileName}{editedSheets.length > 1 ? ` — ${sheet?.name}` : ''}
+              <span dir="auto" className="font-bold text-ink-900 text-sm truncate max-w-xs">
+                {fileName}{editedSheets.length > 1 ? ` · ${sheet?.name}` : ''}
               </span>
-              <div className="ml-auto">
+              <div className="ms-auto">
                 <PlanToolbar isTP={isTP} viewMode={viewMode} setViewMode={setViewMode}
                   rowHeight={rowHeight} setRowHeight={setRowHeight}
                   onExport={handleExport} exporting={exporting}
@@ -672,35 +673,47 @@ export default function WorkoutPlan() {
       {/* ── Normal page ── */}
       <div className="min-h-screen bg-paper">
         <Navbar />
-        <div className="pt-24 pb-16 px-4 max-w-5xl mx-auto">
+        <main className="pt-28 pb-16 px-4 max-w-5xl mx-auto">
 
-          <div className="mb-8">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-500 mb-2">Training</p>
-            <h1 className="font-display font-bold text-4xl text-ink-900 leading-tight">My Training Plan</h1>
-            <p className="text-ink-500 mt-2">Upload your workout or running plan — colors and formatting are preserved.</p>
-          </div>
+          <PageHeader title={t('trainingPlan.title')} sub={t('trainingPlan.sub')} />
 
-          {/* Upload zone */}
-          <div onClick={() => fileInputRef.current?.click()}
-            className={`bg-surface rounded-3xl border-2 border-dashed p-8 text-center mb-8 cursor-pointer transition
-              ${uploading ? 'border-brand-300 bg-brand-50' : 'border-brand-200 hover:border-brand-400 hover:bg-brand-50/40'}`}>
-            <span className="inline-grid place-items-center w-16 h-16 rounded-3xl bg-brand-50 text-brand-500 mx-auto mb-3">
-              {uploading ? <Loader2 className="w-7 h-7 animate-spin" /> : editedSheets ? <FileSpreadsheet className="w-7 h-7" /> : <FolderOpen className="w-7 h-7" />}
-            </span>
-            <p className="font-semibold text-ink-700 mb-1">
-              {uploading ? 'Parsing your plan…' : editedSheets ? 'Upload a different file' : 'Upload your training plan'}
-            </p>
-            <p className="text-sm text-ink-400 mb-4">Excel (.xlsx) or CSV — max 10 MB · Colors preserved</p>
-            <button type="button" disabled={uploading}
-              className="px-6 py-2.5 bg-brand-500 text-white rounded-full text-sm font-semibold hover:bg-brand-600 transition shadow-pill disabled:opacity-50">
-              {uploading ? 'Loading…' : 'Choose file'}
-            </button>
-            <input ref={fileInputRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleFile} />
-          </div>
+          {/* Upload zone: the whole box opens the file picker, the button is there for keyboards */}
+          <input ref={fileInputRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleFile} />
+          {editedSheets ? (
+            <div onClick={() => fileInputRef.current?.click()}
+              className="mb-8 flex items-center gap-4 flex-wrap rounded-2xl border-2 border-dashed border-ink-300 bg-surface px-5 py-4 cursor-pointer transition-colors hover:border-ink-900">
+              {uploading
+                ? <Loader2 className="w-6 h-6 animate-spin text-ink-700" aria-hidden="true" />
+                : <FileSpreadsheet className="w-6 h-6 text-ink-700" strokeWidth={1.75} aria-hidden="true" />}
+              <div className="flex-1 min-w-0">
+                <p className="font-bold text-ink-900">{uploading ? t('trainingPlan.parsing') : t('trainingPlan.uploadDifferent')}</p>
+                <p className="text-sm text-ink-500">{t('trainingPlan.fileHint')}</p>
+              </div>
+              <button type="button" disabled={uploading} className={`${OUTLINE} disabled:opacity-50`}>
+                {uploading ? t('common.loading') : t('trainingPlan.chooseFile')}
+              </button>
+            </div>
+          ) : (
+            <div onClick={() => fileInputRef.current?.click()}
+              className="mb-8 rounded-2xl border-2 border-dashed border-ink-300 bg-surface px-4 cursor-pointer transition-colors hover:border-ink-900">
+              <EmptyState Art={RunArt}
+                title={uploading ? t('trainingPlan.parsing') : t('trainingPlan.emptyTitle')}
+                body={t('trainingPlan.emptyBody')}
+                action={(
+                  <>
+                    <Button arrow={false} disabled={uploading}>
+                      {uploading && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                      {uploading ? t('common.loading') : t('trainingPlan.chooseFile')}
+                    </Button>
+                    <p className="mt-3 text-sm text-ink-500">{t('trainingPlan.fileHint')}</p>
+                  </>
+                )} />
+            </div>
+          )}
 
           {error && (
-            <div className="flex items-center gap-2 bg-rose-50 text-rose-700 rounded-2xl p-4 text-sm mb-6">
-              <AlertCircle className="w-4 h-4 shrink-0" /> {error}
+            <div role="alert" className="flex items-center gap-2 bg-rose-50 text-rose-700 rounded-2xl p-4 text-sm mb-6">
+              <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" /> {error}
             </div>
           )}
 
@@ -709,7 +722,9 @@ export default function WorkoutPlan() {
               {/* Header: file name + sheet tabs + toolbar */}
               <div className="flex items-start justify-between mb-4 flex-wrap gap-3">
                 <div className="flex flex-col gap-2">
-                  <p className="text-sm text-ink-400 flex items-center gap-1.5"><FolderOpen className="w-4 h-4" /> {fileName}</p>
+                  <h2 dir="auto" className="text-lg font-bold text-ink-900 flex items-center gap-2">
+                    <FileSpreadsheet className="w-5 h-5 text-ink-700 shrink-0" strokeWidth={1.75} aria-hidden="true" /> {fileName}
+                  </h2>
                   {sheetTabs}
                 </div>
                 <PlanToolbar isTP={isTP} viewMode={viewMode} setViewMode={setViewMode}
@@ -720,15 +735,15 @@ export default function WorkoutPlan() {
               </div>
 
               {viewMode === 'table' && (
-                <p className="text-xs text-ink-400 mb-3">
-                  Click any cell to edit · Drag column header edges to resize
+                <p className="text-sm text-ink-500 mb-3">
+                  {t('trainingPlan.tableHint')}
                 </p>
               )}
 
               {renderViewer()}
             </>
           )}
-        </div>
+        </main>
       </div>
     </>
   );
