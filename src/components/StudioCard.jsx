@@ -1,49 +1,56 @@
-// src/components/StudioCard.jsx
+// src/components/StudioCard.jsx — a studio in the directory. The band on top takes the colour of
+// the studio's first kind of mover (src/utils/kinds.js) and shows its initial in poster type,
+// since the list has no photos (docs/DESIGN.md §7). Text the studio wrote keeps its own direction
+// (dir="auto"), so an English description reads right on the Hebrew site.
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Building2, MapPin, CheckCircle2, CalendarDays, ArrowRight } from 'lucide-react';
+import { MapPin, CheckCircle2, CalendarDays } from 'lucide-react';
 import { studioPath, localized } from '../utils/studioPage';
+import { kindsOf, NO_KIND } from '../utils/kinds';
 
 export default function StudioCard({ studio }) {
   const { t, i18n } = useTranslation();
   const shown = localized(studio, i18n.language);
+  const kinds = kindsOf(studio);
+  const look = kinds[0] || NO_KIND;
+  const services = (Array.isArray(studio.services) ? studio.services : []).slice(0, 4);
+  const place = [shown.neighbourhood, shown.city].filter(Boolean).join(', ');
   return (
-    <Link to={studioPath(studio, i18n.language)}
-      className="bg-surface rounded-3xl shadow-card hover:-translate-y-1 hover:shadow-card-lg transition duration-300 p-6 flex flex-col gap-2.5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <span className="w-11 h-11 rounded-2xl bg-ink-100 text-ink-700 grid place-items-center shrink-0">
-            <Building2 className="w-5 h-5" strokeWidth={1.9} />
-          </span>
-          <div>
-            <h3 className="font-display font-bold text-ink-900 text-lg leading-tight">{shown.name}</h3>
-            {(shown.city || shown.neighbourhood) && (
-              <p className="text-sm text-ink-400 flex items-center gap-1 mt-0.5">
-                <MapPin className="w-3.5 h-3.5" />
-                {[shown.neighbourhood, shown.city].filter(Boolean).join(', ')}
-              </p>
+    <Link to={studioPath(studio, i18n.language)} className="pop-card group flex flex-col overflow-hidden rounded-2xl bg-surface">
+      <div className="flex items-end justify-between gap-3 px-5 pt-4 pb-2 min-h-[5.5rem]" style={{ background: look.bg, color: look.fg }}>
+        <span aria-hidden="true" className="page-initial">{(shown.name || '?').trim().charAt(0)}</span>
+        {kinds.length > 0 && (
+          <span className="pb-2 text-xs font-bold uppercase tracking-wide">{kinds.map(k => t(`studios.kinds.${k.id}`)).join(' · ')}</span>
+        )}
+      </div>
+      <div className="flex flex-1 flex-col gap-2 p-5">
+        <h3 dir="auto" className="text-lg font-bold leading-tight text-ink-900">{shown.name}</h3>
+        {place && (
+          <p className="flex items-center gap-1 text-sm text-ink-600">
+            <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> <bdi>{place}</bdi>
+          </p>
+        )}
+        {(studio.verified || studio.offers_appointments) && (
+          <div className="flex flex-wrap gap-1.5">
+            {studio.verified && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800">
+                <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> {t('studios.verified', { context: studio.gender_he === 'f' ? 'female' : undefined })}
+              </span>
+            )}
+            {studio.offers_appointments && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800">
+                <CalendarDays className="h-3 w-3" aria-hidden="true" /> {t('studios.appointments')}
+              </span>
             )}
           </div>
-        </div>
-        <div className="flex flex-col items-end gap-1">
-          {studio.verified && (
-            <span className="inline-flex items-center gap-1 text-xs bg-brand-50 text-brand-600 font-semibold px-2.5 py-1 rounded-full">
-              <CheckCircle2 className="w-3 h-3" /> {t('studios.verified', { context: studio.gender_he === 'f' ? 'female' : undefined })}
-            </span>
-          )}
-          {studio.offers_appointments && (
-            <span className="inline-flex items-center gap-1 text-xs bg-emerald-50 text-emerald-700 font-semibold px-2.5 py-1 rounded-full">
-              <CalendarDays className="w-3 h-3" /> {t('studios.appointments')}
-            </span>
-          )}
-        </div>
+        )}
+        {services.length > 0 && <p className="text-sm text-ink-700">{services.map(s => t(`services.${s}`)).join(' · ')}</p>}
+        {shown.about && <p dir="auto" className="line-clamp-2 text-sm text-ink-600">{shown.about}</p>}
+        <span className="mt-auto pt-2 text-sm font-bold text-ink-900 group-hover:underline">
+          {t('studios.viewStudio')} <span aria-hidden="true" className="inline-block rtl:rotate-180">→</span>
+        </span>
       </div>
-      {shown.tagline && <p className="text-sm text-brand-600 font-medium italic line-clamp-1">“{shown.tagline}”</p>}
-      {shown.about && <p className="text-sm text-ink-500 line-clamp-2">{shown.about}</p>}
-      <span className="inline-flex items-center gap-1.5 text-sm text-brand-600 font-semibold mt-auto">
-        {t('studios.viewStudio')} <ArrowRight className="w-3.5 h-3.5" />
-      </span>
     </Link>
   );
 }

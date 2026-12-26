@@ -8,17 +8,21 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { RunArt, YogaArt, ShiatsuArt, PilatesArt, LiftArt, PackArt, RaceArt, CreditsArt, StudioArt } from './Illustrations';
 import { formatLap } from './world/race';
+import { SiteFooter } from '../../components/ui';
+import { KIND } from '../../utils/kinds';
 
 const api = import.meta.env.VITE_API_URL;
 
-// Each kind of mover: its colours (all checked for contrast against bg), its world, where it leads.
+// Each kind of mover: its colours (the five kinds' come from src/utils/kinds.js; all checked for
+// contrast against bg), its world, where it leads.
 // bg: background, fg: text, shadow: the title's offset shadow, btn/btnText: the button.
+const pick = ({ bg, fg, shadow }) => ({ bg, fg, shadow });
 const SCENES = [
-  { id: 'run', bg: '#f2a65a', fg: '#2a1a10', shadow: '#fff1dd', btn: '#2a1a10', btnText: '#fff', Art: RunArt, to: (r) => (r === 'user' ? '/running' : '/signup') },
-  { id: 'yoga', bg: '#cfe0d4', fg: '#1f3a2e', shadow: '#ffffff', btn: '#1f3a2e', btnText: '#fff', Art: YogaArt, to: () => '/studios?q=yoga' },
-  { id: 'shiatsu', bg: '#efe1c6', fg: '#3b2a1e', shadow: '#ffffff', btn: '#8e3c13', btnText: '#fff', Art: ShiatsuArt, to: () => '/studios?q=shiatsu' },
-  { id: 'pilates', bg: '#f3d3d0', fg: '#4a1f2a', shadow: '#ffffff', btn: '#4a1f2a', btnText: '#fff', Art: PilatesArt, to: () => '/studios?q=pilates' },
-  { id: 'lift', bg: '#1b1f2a', fg: '#ffffff', shadow: '#b24c17', btn: '#e8702a', btnText: '#15202b', Art: LiftArt, to: () => '/studios?q=strength' },
+  { id: 'run', ...pick(KIND.run), btn: '#2a1a10', btnText: '#fff', Art: RunArt, to: (r) => (r === 'user' ? '/running' : '/signup') },
+  { id: 'yoga', ...pick(KIND.yoga), btn: '#1f3a2e', btnText: '#fff', Art: YogaArt, to: () => '/studios?q=yoga' },
+  { id: 'shiatsu', ...pick(KIND.shiatsu), btn: '#8e3c13', btnText: '#fff', Art: ShiatsuArt, to: () => '/studios?q=shiatsu' },
+  { id: 'pilates', ...pick(KIND.pilates), btn: '#4a1f2a', btnText: '#fff', Art: PilatesArt, to: () => '/studios?q=pilates' },
+  { id: 'lift', ...pick(KIND.lift), btn: '#e8702a', btnText: '#15202b', Art: LiftArt, to: () => '/studios?q=strength' },
   { id: 'pack', bg: '#2f5d50', fg: '#ffffff', shadow: '#1b3a32', btn: '#f6c86b', btnText: '#1b2a26', Art: PackArt, to: () => '/groups' },
   { id: 'race', bg: '#101826', fg: '#ffffff', shadow: '#b24c17', btn: '#ffffff', btnText: '#101826', Art: RaceArt },
   { id: 'credits', bg: '#fbf3e4', fg: '#1d2733', shadow: '#f6d4b6', btn: '#b24c17', btnText: '#fff', Art: CreditsArt, to: () => '/pricing' },
@@ -201,18 +205,7 @@ export default function HomeScroll({ canWorld = false, onWorld }) {
           );
         })}
 
-        <footer className="relative px-6 sm:px-10 py-10 bg-[#f4ecdf] text-ink-700" style={{ zIndex: SCENES.length + 2 }}>
-          <div className="max-w-5xl mx-auto flex flex-col sm:flex-row gap-4 sm:items-center justify-between text-sm">
-            <span className="landing-script text-3xl text-brand-700">FitFlex</span>
-            <nav className="flex flex-wrap gap-x-6 gap-y-2">
-              <Link to="/studios" className="hover:text-ink-900">{t('footer.studios')}</Link>
-              <Link to="/pricing" className="hover:text-ink-900">{t('nav.pricing')}</Link>
-              <Link to="/blog" className="hover:text-ink-900">{t('nav.blog')}</Link>
-              <Link to="/groups" className="hover:text-ink-900">{t('nav.communities')}</Link>
-            </nav>
-            <span className="text-ink-600">{t('footer.rights', { year: new Date().getFullYear() })}</span>
-          </div>
-        </footer>
+        <SiteFooter className="bg-[#f4ecdf]" style={{ zIndex: SCENES.length + 2 }} />
       </main>
     </div>
   );

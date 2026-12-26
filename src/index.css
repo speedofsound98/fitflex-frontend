@@ -186,7 +186,7 @@ body {
    ───────────────────────────────────────────── */
 .landing-poster { font-family: "Anton", "Karantina", Impact, sans-serif; font-weight: 400; }
 :lang(he) .landing-poster, [dir="rtl"] .landing-poster { font-family: "Anton", "Karantina", sans-serif; font-weight: 700; }
-.landing-script { font-family: "Yellowtail", cursive; font-weight: 400; }
+.landing-script { font-family: "Yellowtail", "Karantina", cursive; font-weight: 400; } /* Hebrew has no Yellowtail glyphs: Karantina */
 .landing-title {
   font-family: "Anton", "Karantina", Impact, sans-serif;
   font-size: clamp(3.4rem, 15vw, 8.5rem);
@@ -268,3 +268,46 @@ body {
   .landing-scene [class*="art-"], .landing-stamp-ring { animation: none !important; }
   .landing-btn { transition: none; }
 }
+
+/* ─────────────────────────────────────────────
+   The site's look, from the home page (docs/DESIGN.md §14). Used through src/components/ui.jsx.
+   ───────────────────────────────────────────── */
+.btn-pop {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  border-radius: 999px; padding: 0.75rem 1.35rem; font-weight: 700; line-height: 1.2;
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.22); transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.btn-pop-sm { padding: 0.5rem 1rem; font-size: 0.875rem; box-shadow: 0 3px 0 rgb(0 0 0 / 0.22); }
+.btn-pop:hover { transform: translateY(-2px); box-shadow: 0 6px 0 rgb(0 0 0 / 0.22); }
+.btn-pop:active { transform: translateY(2px); box-shadow: 0 2px 0 rgb(0 0 0 / 0.22); }
+.btn-pop:disabled { opacity: 0.6; transform: none; box-shadow: none; cursor: not-allowed; }
+
+/* A page's main title: poster type with an offset shadow. Only the one title per page. */
+.page-title {
+  font-family: "Anton", "Karantina", Impact, sans-serif;
+  font-size: clamp(2.6rem, 9vw, 4.75rem);
+  line-height: 0.95;
+  text-transform: uppercase;
+  color: var(--color-ink-900);
+  text-shadow: 0.05em 0.05em 0 var(--title-shadow, var(--color-brand-200));
+  overflow-wrap: anywhere;
+}
+[dir="rtl"] .page-title { font-weight: 700; font-size: clamp(3rem, 11vw, 5.5rem); text-shadow: -0.05em 0.05em 0 var(--title-shadow, var(--color-brand-200)); }
+[data-theme="dark"] .page-title { --title-shadow: var(--color-brand-800); }
+
+/* Cards with an ink outline and a hard offset shadow, like a printed sticker. */
+.pop-card {
+  border: 2px solid var(--color-ink-900);
+  box-shadow: 4px 4px 0 var(--color-ink-900);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+[dir="rtl"] .pop-card { box-shadow: -4px 4px 0 var(--color-ink-900); }
+a.pop-card:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--color-ink-900); }
+[dir="rtl"] a.pop-card:hover { transform: translate(2px, -2px); box-shadow: -6px 6px 0 var(--color-ink-900); }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-pop, .pop-card { transition: none; }
+  .btn-pop:hover, a.pop-card:hover { transform: none; }
+}
+.page-initial { font-family: "Anton", "Karantina", Impact, sans-serif; font-size: 3.25rem; line-height: 1; text-transform: uppercase; }
+[dir="rtl"] .page-initial { font-weight: 700; }
