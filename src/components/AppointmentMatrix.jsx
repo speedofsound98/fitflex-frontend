@@ -190,7 +190,7 @@ export default function AppointmentMatrix({ studioId, mode = 'view', userId, ope
           className="inline-flex items-center gap-1 px-3 py-2 rounded-full border-2 border-ink-900 bg-surface text-sm font-bold text-ink-900 hover:bg-ink-50 transition-colors">
           <ChevronLeft className="w-4 h-4 rtl:rotate-180" aria-hidden="true" /> {t('appointments.prevWeek')}
         </button>
-        <span className="text-sm font-bold text-ink-900 tabular-nums" dir="ltr">
+        <span className="text-sm font-bold text-ink-900 tabular-nums" dir={loc === 'he-IL' ? 'rtl' : 'ltr'}>
           {formatDate(weekStart)} – {formatDate(weekEnd)}
         </span>
         <button onClick={() => setWeekStart(d => addDays(d, 7))}
