@@ -3,8 +3,9 @@ import authFetch from '../../utils/authFetch';
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { useNavigate, NavLink, Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { LayoutDashboard, Dumbbell, Building2, Ticket, Footprints } from 'lucide-react';
+import { LayoutDashboard, Dumbbell, Building2, Ticket, Footprints, CheckCircle2, AlertCircle } from 'lucide-react';
 import Navbar from '../../components/NavBar';
+import { PageHeader } from '../../components/ui';
 import usePageTitle from '../../hooks/usePageTitle';
 
 export default function UserDashboardLayout() {
@@ -56,6 +57,12 @@ export default function UserDashboardLayout() {
 
   const bookedIds = useMemo(() => new Set(bookings.map(b => b.class_id)), [bookings]);
 
+  // Each class carries its studio's services, so cards can take the studio's kind colour.
+  const classesWithServices = useMemo(() => {
+    const services = new Map(studios.map(s => [s.id, s.services]));
+    return classes.map(c => ({ ...c, studio_services: services.get(c.studio_id) }));
+  }, [classes, studios]);
+
   function flash(message, type = 'success') {
     setMsgType(type);
     setMsg(message);
@@ -87,36 +94,39 @@ export default function UserDashboardLayout() {
     } catch (e) { flash(e.message, 'error'); }
   }, [api, refreshBookings]);
 
-  const ctx = { classes, studios, bookings, bookedIds, book, cancelBooking, refreshBookings, userName };
+  const ctx = { classes: classesWithServices, studios, bookings, bookedIds, book, cancelBooking, refreshBookings, userName };
 
   const tabCls = ({ isActive }) =>
-    `inline-flex items-center gap-1.5 px-4 sm:px-5 py-2 text-sm font-semibold rounded-full transition whitespace-nowrap ${
-      isActive ? 'bg-brand-500 text-white shadow-pill' : 'text-ink-500 hover:bg-ink-50'
+    `inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-full border-2 transition-colors whitespace-nowrap ${
+      isActive ? 'bg-ink-900 text-cream border-ink-900' : 'bg-surface text-ink-800 border-ink-200 hover:border-ink-900'
     }`;
 
   return (
     <div className="min-h-screen bg-paper">
       <Navbar />
       <div className="pt-28 pb-16 px-4 max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          <h1 className="font-display font-black text-3xl sm:text-4xl text-ink-900 tracking-tight">
-            {t('dashboard.welcomeBack', { name: userName })}
-          </h1>
-          <p className="text-ink-500 mt-1.5">{t('dashboard.findBook')}</p>
-        </div>
+        <PageHeader title={t('dashboard.welcomeBack', { name: userName })} sub={t('dashboard.findBook')} />
 
-        {/* Sub-nav */}
-        <div className="flex gap-1 mb-6 bg-surface rounded-full shadow-card p-1.5 w-fit max-w-full overflow-x-auto">
-          {TABS.map(({ to, label, Icon, end }) => (
-            <NavLink key={to} to={to} end={end} className={tabCls}>
-              <Icon className="w-4 h-4" /> {label}
-            </NavLink>
-          ))}
-        </div>
+        {/* Sub-nav: links, so the active one gets aria-current="page" from NavLink */}
+        <nav aria-label={t('dashboard.tabsLabel')} className="mb-8 -mx-4 px-4 overflow-x-auto">
+          <ul className="flex gap-2 w-max">
+            {TABS.map(({ to, label, Icon, end }) => (
+              <li key={to}>
+                <NavLink to={to} end={end} className={tabCls}>
+                  <Icon className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> {label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
         {msg && (
-          <div className={`mb-6 p-3.5 rounded-2xl text-sm font-medium ${msgType === 'success' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+          <div role={msgType === 'success' ? 'status' : 'alert'}
+            className="mb-6 flex items-center gap-2 p-3.5 rounded-2xl border-2 text-sm font-semibold"
+            style={{ background: msgType === 'success' ? '#d9e8df' : '#f6dcd9', color: '#15202b', borderColor: '#15202b' }}>
+            {msgType === 'success'
+              ? <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              : <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />}
             {msg}
           </div>
         )}
