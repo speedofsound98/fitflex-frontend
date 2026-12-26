@@ -1,6 +1,6 @@
 import React from 'react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom'
 import Studios from './Studios'
 
@@ -71,5 +71,31 @@ describe('studio directory', () => {
     await waitFor(() => expect(screen.getByText('studios.emptyTitle')).toBeInTheDocument())
     fireEvent.click(screen.getByRole('button', { name: 'studios.seeAll' }))
     expect(names()).toHaveLength(3)
+  })
+})
+
+describe("a member's kinds of mover", () => {
+  beforeEach(() => {
+    globalThis.fetch = vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ studios: STUDIOS }) }))
+    localStorage.setItem('userKinds', JSON.stringify(['shiatsu', 'yoga']))
+  })
+  afterEach(() => localStorage.clear())
+
+  it('opens on their first kind, and All is one tap away', async () => {
+    renderAt('/studios')
+    await waitFor(() => expect(names()).toEqual(['Calm Hands']))
+    expect(screen.getByRole('button', { name: 'studios.kinds.shiatsu', pressed: true })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'studios.kinds.all' }))
+    expect(names()).toHaveLength(3)
+    expect(screen.getByRole('button', { name: 'studios.kinds.all', pressed: true })).toBeInTheDocument()
+  })
+
+  it('a kind or search in the address wins over theirs', async () => {
+    renderAt('/studios?kind=lift')
+    await waitFor(() => expect(names()).toEqual(['Iron Room']))
+    cleanup()
+    renderAt('/studios?q=haifa')
+    await waitFor(() => expect(names()).toEqual(['Calm Hands']))
+    expect(screen.getByRole('button', { name: 'studios.kinds.all', pressed: true })).toBeInTheDocument()
   })
 })

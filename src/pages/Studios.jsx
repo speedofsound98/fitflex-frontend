@@ -10,6 +10,7 @@ import StudioCard from '../components/StudioCard';
 import { PageHeader, EmptyState, Button, SiteFooter } from '../components/ui';
 import { StudioArt } from './home/Illustrations';
 import { KINDS, KIND, kindsOf, kindFromParams } from '../utils/kinds';
+import { firstUserKind } from '../utils/userKinds';
 import usePageTitle from '../hooks/usePageTitle';
 
 export default function Studios() {
@@ -19,7 +20,10 @@ export default function Studios() {
   const [studios, setStudios] = useState([]);
   const [loading, setLoading] = useState(true);
   const [params, setParams] = useSearchParams();
-  const kind = kindFromParams(params);
+  // A member who picked kinds at sign-up lands on their first one, unless the address asks for
+  // something; "All" (or any chip) drops it.
+  const [memberKind, setMemberKind] = useState(() => (params.has('kind') || params.has('q') ? null : firstUserKind()));
+  const kind = kindFromParams(params) || memberKind;
   // ?q= prefills the search, unless it names a kind (the home page's older links do).
   const [search, setSearch] = useState(() => (kindFromParams(new URLSearchParams({ q: params.get('q') || '' })) ? '' : (params.get('q') || '').slice(0, 60)));
   const [locationFilter, setLocationFilter] = useState('');
@@ -33,6 +37,7 @@ export default function Studios() {
   }, [api]);
 
   const chooseKind = (id) => {
+    setMemberKind(null);
     const next = new URLSearchParams(params);
     next.delete('q');
     if (id) next.set('kind', id); else next.delete('kind');
