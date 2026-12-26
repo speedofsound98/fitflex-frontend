@@ -14,8 +14,8 @@ const ICONS = { whatsapp: MessageCircle, call: Phone, email: Mail };
 function Section({ icon: Icon, title, children }) {
   return (
     <section className="py-4 first:pt-0 last:pb-0">
-      <h3 className="flex items-center gap-2 text-sm font-semibold text-ink-800 mb-2">
-        <Icon className="w-4 h-4 text-ink-400 shrink-0" aria-hidden="true" /> {title}
+      <h3 className="flex items-center gap-2 text-sm font-bold text-ink-900 mb-2">
+        <Icon className="w-4 h-4 text-ink-500 shrink-0" aria-hidden="true" /> {title}
       </h3>
       {children}
     </section>
@@ -49,7 +49,7 @@ export default function StudioDetails({ studio, lang }) {
   if (!rows.length && !sessions && !languages && !bring && !access.length && !directions && !buttons.length && !programs) return null;
 
   return (
-    <div className="mb-8 bg-surface rounded-3xl shadow-card p-6 divide-y divide-ink-100" data-testid="studio-details">
+    <div className="mb-8 bg-surface rounded-2xl border-2 border-ink-100 p-6 divide-y divide-ink-100" data-testid="studio-details">
       {buttons.length > 0 && (
         <Section icon={MessageCircle} title={tx.contact}>
           <div className="flex flex-wrap gap-2">
@@ -58,8 +58,8 @@ export default function StudioDetails({ studio, lang }) {
               return (
                 <a key={b.kind} href={b.href} data-kind={b.kind}
                   {...(b.kind === 'whatsapp' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold transition shadow-pill
-                    ${b.kind === 'whatsapp' ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-paper text-ink-800 hover:bg-brand-50'}`}>
+                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full border-2 border-ink-900 text-sm font-bold transition-colors
+                    ${b.kind === 'whatsapp' ? 'bg-emerald-700 text-white hover:bg-emerald-800' : 'bg-surface text-ink-900 hover:bg-ink-50'}`}>
                   <Icon className="w-4 h-4" aria-hidden="true" /> {b.label}
                 </a>
               );
@@ -80,7 +80,7 @@ export default function StudioDetails({ studio, lang }) {
               {rows.map(r => (
                 <tr key={r.day} className={r.day === today ? 'font-semibold text-ink-900' : 'text-ink-600'}>
                   <th scope="row" className="text-start font-normal py-0.5 pe-4">{r.label}</th>
-                  <td className={`py-0.5 ${r.closed ? 'text-ink-400' : ''}`}>
+                  <td className={`py-0.5 ${r.closed ? 'text-ink-500' : ''}`}>
                     {r.closed ? r.text : <span dir="ltr">{r.text}</span>}
                   </td>
                 </tr>
@@ -124,12 +124,12 @@ export default function StudioDetails({ studio, lang }) {
           {directions && (
             <div className="flex flex-wrap items-center gap-2" aria-label={tx.directions} role="group">
               <span className="text-sm font-medium text-ink-700 inline-flex items-center gap-1.5">
-                <Navigation className="w-4 h-4 text-ink-400" aria-hidden="true" /> {tx.directions}:
+                <Navigation className="w-4 h-4 text-ink-500" aria-hidden="true" /> {tx.directions}:
               </span>
               <a href={directions.google} target="_blank" rel="noopener noreferrer"
-                className="px-3.5 py-2 rounded-full bg-paper text-sm font-semibold text-ink-800 hover:bg-brand-50 transition">Google Maps</a>
+                className="px-3.5 py-2 rounded-full border-2 border-ink-900 bg-surface text-sm font-bold text-ink-900 hover:bg-ink-50 transition-colors">Google Maps</a>
               <a href={directions.waze} target="_blank" rel="noopener noreferrer"
-                className="px-3.5 py-2 rounded-full bg-paper text-sm font-semibold text-ink-800 hover:bg-brand-50 transition">Waze</a>
+                className="px-3.5 py-2 rounded-full border-2 border-ink-900 bg-surface text-sm font-bold text-ink-900 hover:bg-ink-50 transition-colors">Waze</a>
             </div>
           )}
         </Section>
