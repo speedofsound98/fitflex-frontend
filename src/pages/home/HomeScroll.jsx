@@ -1,6 +1,6 @@
 // HomeScroll.jsx — the home page for phones, tablets and anyone who prefers it. "What kind of
 // mover are you?": one full-screen scene per kind of mover, each its own little illustrated
-// world. Scenes stack, each sliding up over the last. A route down the side marks every scene as
+// world. Each scene is its own page: scrolling stops on every one. A route down the side marks every scene as
 // a stop and fills as you go. Light on purpose: CSS, one scroll listener, no libraries. All the
 // real content (headings, links, the race board) is plain HTML.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -30,7 +30,7 @@ const SCENES = [
 ];
 const INTRO = { bg: '#f4ecdf', fg: '#1d2733' };
 
-// A full-screen scene. Sticky, so the next one slides over it. Its little animations run only
+// A full-screen scene, one page. Its little animations run only
 // while it (or a neighbour) is on screen: covered scenes stay still.
 function Scene({ id, bg, fg, index, shown, live, children }) {
   return (
@@ -82,7 +82,14 @@ export default function HomeScroll({ canWorld = false, onWorld }) {
     return () => { live = false; };
   }, []);
 
-  // Where each scene starts. They're sticky, so add up heights instead of asking each its place.
+  // Snap scrolling to whole scenes while this page is on screen.
+  useEffect(() => {
+    const html = document.documentElement;
+    html.classList.add('landing-snap');
+    return () => html.classList.remove('landing-snap');
+  }, []);
+
+  // Where each scene starts (heights added up).
   const measure = useCallback(() => {
     const el = root.current;
     if (!el) return;
