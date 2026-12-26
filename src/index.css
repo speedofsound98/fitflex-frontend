@@ -180,9 +180,50 @@ body {
 
 /* ─────────────────────────────────────────────
    Home page, scroll version (src/pages/home/HomeScroll.jsx)
-   Each scene's parts rise in when it scrolls into view; --d staggers them.
-   The pictograms move a little. All of it stops for reduced motion.
+   Full-screen scenes stack (sticky): each slides up over the last. Each scene's parts rise in
+   when it arrives; --d staggers them. The worlds move a little. Reduced motion stops all of it.
+   Fonts: Anton (Latin) / Karantina (Hebrew) for the poster titles, Yellowtail for the wordmark.
    ───────────────────────────────────────────── */
+.landing-poster { font-family: "Anton", "Karantina", Impact, sans-serif; font-weight: 400; }
+:lang(he) .landing-poster, [dir="rtl"] .landing-poster { font-family: "Anton", "Karantina", sans-serif; font-weight: 700; }
+.landing-script { font-family: "Yellowtail", cursive; font-weight: 400; }
+.landing-title {
+  font-family: "Anton", "Karantina", Impact, sans-serif;
+  font-size: clamp(3.4rem, 15vw, 8.5rem);
+  line-height: 0.92;
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+  text-shadow: 0.055em 0.055em 0 var(--shadow, transparent);
+  overflow-wrap: anywhere;
+}
+[dir="rtl"] .landing-title { font-weight: 700; line-height: 0.95; font-size: clamp(3.8rem, 17vw, 9.5rem); text-shadow: -0.055em 0.055em 0 var(--shadow, transparent); }
+.landing .landing-intro-title { font-size: clamp(2.8rem, 11vw, 6.5rem); }
+.landing-kicker { font-family: "Yellowtail", cursive; font-size: clamp(1.8rem, 6vw, 2.6rem); line-height: 1; margin-bottom: 0.2em; }
+[dir="rtl"] .landing-kicker { font-family: "Karantina", "Heebo", sans-serif; font-weight: 700; }
+.landing-btn {
+  margin-top: 1.25rem; display: inline-flex; align-items: center; gap: 0.5rem;
+  border-radius: 999px; padding: 0.8rem 1.4rem; font-weight: 700;
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.25); transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.landing-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 rgb(0 0 0 / 0.25); }
+.landing-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgb(0 0 0 / 0.25); }
+
+.landing-stack { position: relative; min-height: 100svh; overflow: hidden; }
+@media (min-height: 560px) {
+  .landing-stack { position: sticky; top: 0; height: 100svh; }
+  .landing-stack + .landing-stack { border-radius: 1.75rem 1.75rem 0 0; box-shadow: 0 -18px 40px rgb(0 0 0 / 0.18); }
+}
+.landing-inner {
+  position: relative; height: 100%; min-height: inherit; max-width: 72rem; margin: 0 auto;
+  display: flex; flex-direction: column; padding: 5.5rem 3rem 0 1.5rem;
+}
+[dir="rtl"] .landing-inner { padding: 5.5rem 1.5rem 0 3rem; }
+@media (min-width: 768px) { .landing-inner, [dir="rtl"] .landing-inner { padding: 5rem 5rem 2rem; } }
+@media (min-width: 768px) { .landing-inner.landing-row { flex-direction: row; align-items: center; gap: 2.5rem; } }
+.landing-art { flex: 1 1 0; min-height: 9rem; margin-top: 0.5rem; margin-inline: -1.5rem -3rem; display: flex; align-items: flex-end; }
+@media (min-width: 768px) { .landing-art { margin: 0; height: 75%; flex: 1 1 50%; } }
+.landing-art svg { display: block; }
+
 .landing-scene .reveal {
   opacity: 0;
   transform: translateY(28px);
@@ -190,15 +231,40 @@ body {
   transition-delay: calc(var(--d, 0) * 110ms);
 }
 .landing-scene[data-in="true"] .reveal { opacity: 1; transform: none; }
+.landing-scene .landing-art.reveal { transform: translateY(60px) scale(0.96); }
+.landing-scene[data-in="true"] .landing-art.reveal { transform: none; }
 
+/* the worlds, gently alive */
 @keyframes art-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @keyframes art-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.025); } }
 @keyframes art-press { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-.landing-scene[data-in="true"] .art-bob { animation: art-bob 0.9s ease-in-out infinite; }
-.landing-scene[data-in="true"] .art-breathe { animation: art-breathe 4s ease-in-out infinite; transform-origin: 120px 210px; }
-.landing-scene[data-in="true"] .art-press { animation: art-press 2.4s ease-in-out infinite; }
+@keyframes art-rise { from { transform: translateY(40px); } to { transform: none; } }
+@keyframes art-road { from { transform: translateX(0); } to { transform: translateX(-80px); } }
+@keyframes art-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes art-drift { 0%, 100% { transform: translateX(0); opacity: 0.8; } 50% { transform: translateX(5px); opacity: 0.4; } }
+@keyframes art-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+@keyframes art-glide { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-14px); } }
+@keyframes art-flicker { 0%, 100% { opacity: 0.08; } 50% { opacity: 0.14; } }
+@keyframes art-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+@keyframes stamp-spin { to { transform: rotate(360deg); } }
+.landing-scene[data-live="true"] .art-bob { animation: art-bob 0.9s ease-in-out infinite; }
+.landing-scene[data-live="true"] .art-lag1 { animation-delay: -0.3s; }
+.landing-scene[data-live="true"] .art-lag2 { animation-delay: -0.6s; }
+.landing-scene[data-live="true"] .art-fast { animation-duration: 0.6s; }
+.landing-scene[data-live="true"] .art-breathe { animation: art-breathe 4s ease-in-out infinite; }
+.landing-scene[data-live="true"] .art-press { animation: art-press 2.4s ease-in-out infinite; }
+.landing-scene[data-live="true"] .art-rise { animation: art-rise 2.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.landing-scene[data-live="true"] .art-road { animation: art-road 0.9s linear infinite; }
+.landing-scene[data-live="true"] .art-sway { animation: art-sway 5s ease-in-out infinite; }
+.landing-scene[data-live="true"] .art-drift { animation: art-drift 4s ease-in-out infinite; }
+.landing-scene[data-live="true"] .art-float { animation: art-float 5s ease-in-out infinite; }
+.landing-scene[data-live="true"] .art-glide { animation: art-glide 3s ease-in-out infinite; }
+.landing-scene[data-live="true"] .art-flicker { animation: art-flicker 3s ease-in-out infinite; }
+.landing-scene[data-live="true"] .art-twinkle { animation: art-twinkle 2.6s ease-in-out infinite; }
+.landing-stamp-ring { transform-origin: 60px 60px; animation: stamp-spin 14s linear infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .landing-scene .reveal { opacity: 1; transform: none; transition: none; }
-  .landing-scene .art-bob, .landing-scene .art-breathe, .landing-scene .art-press { animation: none !important; }
+  .landing-scene .reveal, .landing-scene .landing-art.reveal { opacity: 1; transform: none; transition: none; }
+  .landing-scene [class*="art-"], .landing-stamp-ring { animation: none !important; }
+  .landing-btn { transition: none; }
 }

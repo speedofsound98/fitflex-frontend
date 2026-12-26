@@ -51,18 +51,29 @@ describe('the scroll page', () => {
     render(<MemoryRouter><Home /></MemoryRouter>)
   }
 
-  it('without a capable desktop, shows the scroll page with every scene and real links', async () => {
+  it('without a capable desktop, shows the scroll page: every kind of mover, with real links', async () => {
     await renderHome()
     expect(screen.queryByTestId('world')).toBeNull()
-    expect(screen.getByRole('heading', { level: 1, name: 'landing.scroll.introTitle' })).toBeInTheDocument()
-    for (const k of ['run', 'stretch', 'lift', 'together', 'credits', 'race', 'studio']) {
-      expect(screen.getByRole('heading', { name: `landing.scroll.${k}.title` })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'landing.scroll.tagline' })).toBeInTheDocument()
+    for (const k of ['run', 'yoga', 'shiatsu', 'pilates', 'lift', 'pack', 'race', 'credits', 'studio']) {
+      expect(screen.getByRole('heading', { level: 2, name: `landing.scroll.scenes.${k}.title` })).toBeInTheDocument()
     }
-    expect(screen.getByRole('link', { name: /landing.scroll.findClass/ })).toHaveAttribute('href', '/studios')
-    expect(screen.getByRole('link', { name: /landing.scroll.stretch.cta/ })).toHaveAttribute('href', '/studios?q=yoga')
-    expect(screen.getByRole('link', { name: /landing.scroll.join/ })).toHaveAttribute('href', '/signup')
+    const link = (name) => screen.getByRole('link', { name: new RegExp(name) })
+    expect(link('landing.scroll.findClass')).toHaveAttribute('href', '/studios')
+    expect(link('landing.scroll.scenes.yoga.cta')).toHaveAttribute('href', '/studios?q=yoga')
+    expect(link('landing.scroll.scenes.shiatsu.cta')).toHaveAttribute('href', '/studios?q=shiatsu')
+    expect(link('landing.scroll.scenes.pack.cta')).toHaveAttribute('href', '/groups')
+    expect(link('landing.scroll.join')).toHaveAttribute('href', '/signup')
+    expect(link('landing.scroll.nav.login')).toHaveAttribute('href', '/login')
     // phones don't get a button to the 3D version
-    expect(screen.queryByRole('button', { name: 'landing.scroll.race.open' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'landing.scroll.scenes.race.open' })).toBeNull()
+  })
+
+  it('the route down the side has a stop for the intro and each scene', async () => {
+    await renderHome()
+    const nav = screen.getByRole('navigation', { name: 'landing.scroll.scenesNav' })
+    expect(nav.querySelectorAll('button')).toHaveLength(10)
+    expect(nav.querySelector('[aria-current="step"]')).not.toBeNull()
   })
 
   it('shows the live race board, names only', async () => {
@@ -76,7 +87,8 @@ describe('the scroll page', () => {
     localStorage.setItem('userName', 'Dana')
     localStorage.setItem('userRole', 'user')
     await renderHome()
-    expect(screen.getByRole('link', { name: /landing.scroll.dashboard/ })).toHaveAttribute('href', '/dashboard')
-    expect(screen.getByRole('link', { name: /landing.scroll.run.cta/ })).toHaveAttribute('href', '/running')
+    expect(screen.getByRole('link', { name: /^landing.scroll.dashboard/ })).toHaveAttribute('href', '/dashboard')
+    expect(screen.getByRole('link', { name: /landing.scroll.nav.dashboard/ })).toHaveAttribute('href', '/dashboard')
+    expect(screen.getByRole('link', { name: /landing.scroll.scenes.run.cta/ })).toHaveAttribute('href', '/running')
   })
 })

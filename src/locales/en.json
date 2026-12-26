@@ -661,51 +661,72 @@
       }
     },
     "scroll": {
-      "introTitle": "Find your kind of moving.",
-      "introBody": "Classes at independent studios, one credit balance for all of them, and tools for your own runs.",
+      "nav": {
+        "studios": "Studios",
+        "credits": "Credits",
+        "groups": "Communities",
+        "login": "Log in",
+        "dashboard": "Dashboard",
+        "language": "עב",
+        "languageName": "עברית"
+      },
+      "tagline": "What kind of mover are you?",
+      "introLine": "Classes at independent studios, one credit balance for all of them, and tools for your own runs.",
       "findClass": "Find a class",
       "join": "Sign up",
       "dashboard": "Your dashboard",
-      "scroll": "Scroll",
-      "run": {
-        "title": "You run.",
-        "body": "Plan loops from your door, import runs from your watch and see your best times for every distance.",
-        "cta": "Running tools"
-      },
-      "stretch": {
-        "title": "You stretch.",
-        "body": "Yoga and pilates at studios near you, booked with the same credits.",
-        "cta": "Find yoga and pilates"
-      },
-      "lift": {
-        "title": "You lift.",
-        "body": "Strength and HIIT classes. Book a spot, show up, train.",
-        "cta": "Find strength classes"
-      },
-      "together": {
-        "title": "You move with others.",
-        "body": "Running groups and communities, their events, and who's coming.",
-        "cta": "See communities"
-      },
-      "credits": {
-        "title": "One balance, every studio.",
-        "items": [
-          "Each class costs a set number of credits.",
-          "Cancel before the class starts and your credits come back.",
-          "Your credits work at every studio on FitFlex."
-        ],
-        "cta": "How credits work"
-      },
-      "race": {
-        "title": "On a computer? Race the track.",
-        "body": "On a desktop this page is a small world with a timed lap. These are the best laps so far.",
-        "empty": "No times yet.",
-        "open": "Open the 3D version"
-      },
-      "studio": {
-        "title": "Run a studio?",
-        "body": "Put your schedule on FitFlex and let members book with credits.",
-        "cta": "List your studio"
+      "scrollHint": "Scroll to find out",
+      "youre": "You're a",
+      "scenesNav": "Scenes",
+      "goTo": "Go to {{name}}",
+      "scenes": {
+        "run": {
+          "title": "Road Runner",
+          "body": "Loops from your door, runs from your watch, best times for every distance.",
+          "cta": "Running tools"
+        },
+        "yoga": {
+          "title": "Flow Seeker",
+          "body": "Yoga at independent studios near you, booked with one credit balance.",
+          "cta": "Find yoga"
+        },
+        "shiatsu": {
+          "title": "Free Spirit",
+          "body": "Shiatsu, for the days your body asks you to slow down.",
+          "cta": "Find shiatsu"
+        },
+        "pilates": {
+          "title": "Balance Keeper",
+          "body": "Pilates classes, from the mat to the reformer.",
+          "cta": "Find pilates"
+        },
+        "lift": {
+          "title": "Heavy Lifter",
+          "body": "Strength and HIIT. Book a spot, show up, lift.",
+          "cta": "Find strength classes"
+        },
+        "pack": {
+          "title": "Pack Animal",
+          "body": "Running groups and communities, their events, and who's coming.",
+          "cta": "See communities"
+        },
+        "race": {
+          "title": "Speed Demon",
+          "body": "On a computer, this page is a small world with a timed lap. Best laps so far:",
+          "empty": "No laps yet. The track is waiting.",
+          "open": "Open the 3D world"
+        },
+        "credits": {
+          "title": "Planner",
+          "body": "One credit balance works at every studio. Cancel before the class starts and the credits come back.",
+          "cta": "How credits work"
+        },
+        "studio": {
+          "kicker": "Or maybe you",
+          "title": "Run a Studio",
+          "body": "Put your schedule on FitFlex and let members book with credits.",
+          "cta": "List your studio"
+        }
       }
     }
   }
