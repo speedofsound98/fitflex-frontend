@@ -311,3 +311,8 @@ a.pop-card:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(-
 }
 .page-initial { font-family: "Anton", "Karantina", Impact, sans-serif; font-size: 3.25rem; line-height: 1; text-transform: uppercase; }
 [dir="rtl"] .page-initial { font-weight: 700; }
+
+/* Blog (src/pages/BlogPost.jsx): a post's title is the page's poster title, one size down,
+   because it's a whole sentence and the article under it is what people came to read. */
+.blog-post-title .page-title { font-size: clamp(2.25rem, 7vw, 3.75rem); line-height: 1; }
+[dir="rtl"] .blog-post-title .page-title { font-size: clamp(2.6rem, 8.5vw, 4.4rem); }

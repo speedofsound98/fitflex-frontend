@@ -244,3 +244,70 @@ describe('A studio\'s blog page', () => {
     expect(await screen.findByRole('link', { name: 'לכל הפוסטים' })).toHaveAttribute('href', '/he/studios/laurence-berman/blog')
   })
 })
+
+describe('Blog restyle: empty states, filters, stickers, footer', () => {
+  const footer = () => screen.getByRole('contentinfo')
+
+  it('an empty /blog shows the empty scene with a way to the studios, and the footer', async () => {
+    visit('/blog')
+    expect(await screen.findByRole('heading', { name: 'No posts yet' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Find a studio/ })).toHaveAttribute('href', '/studios')
+    expect(footer()).toBeInTheDocument()
+  })
+
+  it('an empty studio blog points to the whole blog in its language', async () => {
+    await i18n.changeLanguage('he')
+    visit('/he/studios/laurence-berman/blog')
+    expect(await screen.findByRole('link', { name: /לבלוג של FitFlex/ })).toHaveAttribute('href', '/he/blog')
+  })
+
+  it('an unknown studio offers a way back to the blog', async () => {
+    visit('/studios/nobody/blog')
+    expect(await screen.findByRole('link', { name: 'Back to Blog' })).toHaveAttribute('href', '/blog')
+  })
+
+  it('topic filter buttons say which is on, and filter the list', async () => {
+    const run = { ...SOLO, id: 10, slug: 'easy-runs', title: 'Easy runs', tags: ['running'] }
+    const yoga = { ...SOLO, id: 11, slug: 'morning-yoga', title: 'Morning yoga', tags: ['yoga'] }
+    mockApi({ lists: { 'en|': [run, yoga] } })
+    visit('/blog')
+    const group = await screen.findByRole('group', { name: 'Filter posts by topic' })
+    expect(group).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
+    await act(async () => screen.getByRole('button', { name: 'yoga' }).click())
+    expect(screen.getByRole('button', { name: 'yoga' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('link', { name: /Easy runs/ })).toBeNull()
+    expect(screen.getByRole('link', { name: /Morning yoga/ })).toBeInTheDocument()
+    await act(async () => screen.getByRole('button', { name: 'yoga' }).click())
+    expect(screen.getByRole('link', { name: /Easy runs/ })).toBeInTheDocument()
+  })
+
+  it('a post without a cover gets a band in its kind\'s colour', async () => {
+    const run = { ...SOLO, id: 10, slug: 'easy-runs', title: 'Easy runs', tags: ['running'] }
+    mockApi({ lists: { 'en|': [run] } })
+    visit('/blog')
+    await screen.findByRole('link', { name: /Easy runs/ })
+    const band = screen.getByTestId('post-band')
+    expect(band).toHaveStyle({ background: '#f2a65a' })
+    expect(band).toHaveTextContent('Running')
+  })
+
+  it('a post shows its date and tags as stickers, a readable body and the footer', async () => {
+    mockApi({ posts: { 'solo-post': { ...SOLO, tags: ['running', 'beginners'] } } })
+    visit('/blog/solo-post')
+    await screen.findByRole('heading', { level: 1, name: 'What is shiatsu?' })
+    const time = screen.getByText('10 December 2026')
+    expect(time.tagName).toBe('TIME')
+    expect(time).toHaveAttribute('datetime', SOLO.published_at)
+    expect(screen.getByText('running')).toBeInTheDocument()
+    expect(screen.getByText('beginners')).toBeInTheDocument()
+    expect(screen.getByText('Shiatsu text').closest('.prose')).toHaveClass('max-w-prose')
+    expect(footer()).toBeInTheDocument()
+  })
+
+  it('unknown post: a line, a way back to the blog, the footer', async () => {
+    visit('/he/blog/nope')
+    expect(await screen.findByRole('link', { name: i18n.t('blog.backToBlog') })).toHaveAttribute('href', '/he/blog')
+    expect(footer()).toBeInTheDocument()
+  })
+})

@@ -128,7 +128,6 @@
     "info3Desc": "התשלומים מעובדים באופן מאובטח דרך Stripe. איננו שומרים את פרטי הכרטיס שלך."
   },
   "blog": {
-    "theJournal": "המגזין",
     "title": "הבלוג שלנו",
     "subtitle": "טיפים לאימון, מסלולי ריצה והשראה לכושר.",
     "all": "הכול",
@@ -151,7 +150,11 @@
     "fromTheBlog": "מהבלוג",
     "toStudioPage": "חזרה לדף של {{name}}",
     "studioNotFound": "הסטודיו לא נמצא",
-    "allPostsBy": "לכל הפוסטים"
+    "allPostsBy": "לכל הפוסטים",
+    "filterByTag": "סינון פוסטים לפי נושא",
+    "findStudio": "למציאת סטודיו",
+    "postNotFoundBody": "אולי הוא עבר מקום, או שיש טעות בקישור.",
+    "readAllPosts": "לבלוג של FitFlex"
   },
   "studioProfile": {
     "notFound": "הסטודיו לא נמצא.",
