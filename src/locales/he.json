@@ -217,7 +217,7 @@
     "close": "סגירה"
   },
   "dashboard": {
-    "welcomeBack": "היי {{name}}, טוב שחזרתם",
+    "welcomeBack": "היי {{name}}, טוב לראות שוב",
     "findBook": "כאן מוצאים ומזמינים את השיעור הבא.",
     "tabOverview": "סקירה",
     "tabClasses": "שיעורים",

@@ -15,6 +15,8 @@ the review in "Process".
   commands (לחץ, הזן, בחר). Plural is how Israeli sites stay gender-neutral.
 - **No slashes for gender** (חבר/ה, מחובר/ת, את/ה). Rephrase: plural ("חברי הקבוצה"), a noun
   that doesn't change ("מתאמנים", "משתתפים"), or a verbal noun ("הרשמה כמתאמנים").
+- **When we greet someone by name**, plural sounds wrong ("היי דנה, טוב שחזרתם"). Use a phrase with
+  no person in it: "היי {{name}}, טוב לראות שוב".
 - **When there's no neutral form for one person**, use the plural ("מהעוקבים שלכם", "מגיעים") or the
   masculine as the generic for a counted noun ("חבר אחד"). The home page quiz says "אתם" with plural
   titles ("רצי כבישים", "שומרי איזון").
