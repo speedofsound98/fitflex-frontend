@@ -4,6 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import en from './en.json';
 import he from './he.json';
+import { STYLE_RULES, LATIN_WORDS_OK, QUOTES_ENGLISH_UI } from './hebrewStyle.js';
 
 const flat = (obj, prefix = '', out = {}) => {
   for (const [k, v] of Object.entries(obj)) {
@@ -111,6 +112,26 @@ describe('Hebrew translation', () => {
   it('has no leftover machine/markdown junk', () => {
     const bad = Object.entries(HE)
       .filter(([, v]) => typeof v === 'string' && /TODO|FIXME|\?\?\?|undefined|\[object|translation/i.test(v))
+      .map(([k, v]) => `${k} = ${v}`);
+    expect(bad).toEqual([]);
+  });
+});
+
+describe('Hebrew style (src/locales/HEBREW.md)', () => {
+  for (const rule of STYLE_RULES) {
+    it(`no ${rule.name}`, () => {
+      const bad = Object.entries(HE)
+        .filter(([, v]) => typeof v === 'string' && rule.re.test(v))
+        .map(([k, v]) => `${k} = ${v}`);
+      expect(bad).toEqual([]);
+    });
+  }
+
+  it('no plain English words left inside a Hebrew sentence (except names and units)', () => {
+    const OK = LATIN_WORDS_OK;
+    const bad = Object.entries(HE)
+      .filter(([k, v]) => typeof v === 'string' && !LATIN_OK.has(k) && !QUOTES_ENGLISH_UI.has(k) && hasHebrew(v))
+      .filter(([, v]) => (v.replace(/\{\{[^}]*\}\}|<\/?\w+>|https?:\S+|\S+@\S+/g, '').match(/[A-Za-z]{2,}/g) || []).some((w) => !OK.test(w)))
       .map(([k, v]) => `${k} = ${v}`);
     expect(bad).toEqual([]);
   });
