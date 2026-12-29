@@ -161,11 +161,11 @@ describe('training plan', () => {
     await waitFor(() => expect(sent('POST').find(c => c.path === '')?.body).toMatchObject({ name: 'Autumn', days: [0, 3], weeks: draft.weeks }))
   })
 
-  it("a file without a plan offers the old spreadsheet page", async () => {
+  it('a file without a plan says what is missing', async () => {
     serve({ 'POST /parse': () => reply({ error: 'x', code: 'no_plan' }, 422) })
     open()
     await screen.findByText('running.thisWeek')
     fireEvent.change(screen.getByLabelText('running.plan.importExcel'), { target: { files: [new File(['x'], 'a.xlsx')] } })
-    expect(await screen.findByRole('link', { name: 'running.plan.openSpreadsheet' })).toHaveAttribute('href', '/training-plan')
+    expect(await screen.findByRole('alert')).toHaveTextContent('running.plan.fileErrors.no_plan')
   })
 })

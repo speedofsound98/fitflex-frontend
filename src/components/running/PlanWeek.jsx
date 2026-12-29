@@ -84,8 +84,8 @@ function SessionFields({ plan, session: s, unit, locale, onChange, onDay, onRemo
     : { km: null, min: Math.min(1440, Math.max(0, Math.round(Number(v) || 0))) || null });
   const label = 'mb-1 block text-xs font-semibold text-ink-600';
   return (
-    <li className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_2.75rem] items-end gap-2 border-t border-ink-100 py-3">
-      <div>
+    <li className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_2.75rem] items-end gap-2 border-t border-ink-100 py-3 sm:flex">
+      <div className="sm:w-36 sm:shrink-0">
         <label htmlFor={id('type')} className={label}>{t('running.plan.activity')}</label>
         <select id={id('type')} value={s.type} className={fieldCls}
           onChange={e => { const type = e.target.value; onChange(isRun(type) === isRun(s.type) ? { type } : { type, km: null, min: null, measure: undefined }); }}>
@@ -93,15 +93,15 @@ function SessionFields({ plan, session: s, unit, locale, onChange, onDay, onRemo
           <optgroup label={t('running.plan.otherSports')}>{OTHER_TYPES.map(k => <option key={k} value={k}>{t(`running.plan.types.${k}`)}</option>)}</optgroup>
         </select>
       </div>
-      <div>
+      <div className="sm:w-24 sm:shrink-0">
         <label htmlFor={id('day')} className={label}>{t('running.plan.day')}</label>
         <select id={id('day')} value={dayOf(plan, s)} className={fieldCls} onChange={e => onDay(Number(e.target.value))}>
           {[0, 1, 2, 3, 4, 5, 6].map(d => <option key={d} value={d}>{dayName(d, locale)}</option>)}
         </select>
       </div>
       <button type="button" onClick={onRemove} aria-label={t('running.plan.removeSession')}
-        className="grid h-11 w-11 place-items-center rounded-full text-ink-500 hover:bg-ink-50 hover:text-ink-900"><X className="h-4 w-4" aria-hidden="true" /></button>
-      <div className="col-span-3 flex items-end gap-2">
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-full sm:order-last text-ink-500 hover:bg-ink-50 hover:text-ink-900"><X className="h-4 w-4" aria-hidden="true" /></button>
+      <div className="col-span-3 flex items-end gap-2 sm:min-w-0 sm:flex-1">
         <div className="w-20 shrink-0">
           <label htmlFor={id('amount')} className={label}>{measure === 'km' ? t('running.distance') : t('running.time')}</label>
           {/* keyed by measure and unit, so a switch starts from the stored value; typing isn't rewritten mid-number */}

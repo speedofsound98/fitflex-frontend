@@ -2,7 +2,7 @@
 // one line each; a week and a session open for more. Edit turns the same list into fields. Several named
 // plans, one of them the main one. Spreadsheets only come in and go out (the ⋯ menu).
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useOutletContext, useSearchParams } from 'react-router-dom';
+import { useOutletContext, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, Download, Ellipsis, Plus, Trash2, Upload } from 'lucide-react';
 import authFetch from '../../utils/authFetch';
@@ -99,7 +99,7 @@ export default function Plan() {
   const [openSession, setOpenSession] = useState(null);
   const [showAll, setShowAll] = useState(false);
   const [dialog, setDialog] = useState(null);      // 'new' | { drafts }
-  const [error, setError] = useState(null);        // { text, spreadsheet? }
+  const [error, setError] = useState(null);        // { text }
   const [notice, setNotice] = useState(null);      // { text, label, act }
   const [busy, setBusy] = useState('');            // 'tick' | 'save' | 'read' | 'export'
   const fileRef = useRef(null);
@@ -243,7 +243,7 @@ export default function Plan() {
       setDialog(await call('/parse', 'POST', form));
     } catch (err) {
       const code = ['too_big', 'file_type', 'unreadable', 'no_plan'].includes(err.code) ? err.code : 'unreadable';
-      setError({ text: t(`running.plan.fileErrors.${code}`), spreadsheet: code === 'no_plan' });
+      setError({ text: t(`running.plan.fileErrors.${code}`) });
     } finally { setBusy(''); }
   };
   const saveImport = async (p, replace) => {
@@ -286,12 +286,11 @@ export default function Plan() {
       {dialog?.drafts && <ImportDialog drafts={dialog.drafts} current={plan} locale={locale} onSave={saveImport} onClose={() => setDialog(null)} />}
       {error && (
         <div role="alert" className="rounded-2xl border-2 border-red-200 bg-red-100 p-3.5 text-sm font-medium text-red-700">
-          {error.text}{' '}
-          {error.spreadsheet && <Link to="/training-plan" className="font-bold underline">{t('running.plan.openSpreadsheet')}</Link>}
+          {error.text}
         </div>
       )}
       {notice && (
-        <div role="status" className="fixed inset-x-4 bottom-5 z-40 mx-auto flex w-fit max-w-[calc(100%-2rem)] flex-wrap items-center gap-x-4 rounded-xl border-2 border-white bg-[#15202b] px-4 py-2 text-sm text-white shadow-card">
+        <div role="status" className={`fixed inset-x-4 ${editing ? 'bottom-24' : 'bottom-5'} z-40 mx-auto flex w-fit max-w-[calc(100%-2rem)] flex-wrap items-center gap-x-4 rounded-xl border-2 border-white bg-[#15202b] px-4 py-2 text-sm text-white shadow-card`}>
           <span className="py-1.5">{notice.text}</span>
           {notice.label && <button type="button" className="min-h-9 font-bold text-[#f1a878] hover:underline" onClick={() => { notice.act(); setNotice(null); }}>{notice.label}</button>}
         </div>
@@ -348,12 +347,7 @@ export default function Plan() {
               </h2>
             )}
           </div>
-          {editing ? (
-            <>
-              <button type="button" onClick={stopEdit} className={`${outlineBtn} min-h-11`}>{t('common.cancel')}</button>
-              <Button size="sm" className="min-h-11" onClick={save} disabled={busy === 'save'}>{busy === 'save' ? t('running.saving') : t('common.save')}</Button>
-            </>
-          ) : (
+          {!editing && (
             <>
               {main ? <Tag>{t('running.plan.mainPlan')}</Tag> : <button type="button" onClick={makeMain} className={`${outlineBtn} min-h-11`}>{t('running.plan.makeMain')}</button>}
               <button type="button" onClick={startEdit} disabled={!!busy} className={`${outlineBtn} min-h-11`}>{t('running.plan.edit')}</button>
@@ -414,6 +408,13 @@ export default function Plan() {
           </button>
         )}
       </div>
+      {/* stays in reach however long the plan is, on a phone or a computer */}
+      {editing && (
+        <div className="sticky bottom-3 z-30 flex items-center justify-end gap-3 rounded-2xl border-2 border-ink-900 bg-surface p-3 shadow-card">
+          <button type="button" onClick={stopEdit} className={`${outlineBtn} min-h-11 flex-1 sm:flex-none`}>{t('common.cancel')}</button>
+          <Button size="sm" className="min-h-11 flex-1 sm:flex-none sm:!px-8" onClick={save} disabled={busy === 'save'}>{busy === 'save' ? t('running.saving') : t('common.save')}</Button>
+        </div>
+      )}
     </div>
   );
 }

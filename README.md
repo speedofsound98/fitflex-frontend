@@ -13,7 +13,7 @@ React + Vite + Tailwind CSS frontend for the FitFlex fitness marketplace.
 - lucide-react — icon set (replaces emoji in the redesigned UI)
 - TipTap — rich text WYSIWYG editor for the blog admin
 - react-helmet-async — per-page SEO meta tags
-- exceljs (backend) + client-side parsing for training plans
+- exceljs (backend) for training plan import and export
 - JWT auth via `Authorization: Bearer` header (token stored in localStorage)
 
 ---
@@ -61,7 +61,6 @@ fitflex-frontend/
 │   │   ├── StudioDashboard.jsx    ← /studio — Overview hub + classes (roster), appointments, analytics, profile
 │   │   ├── StudioSettings.jsx     ← /studio/settings — profile, cover photo upload, theme, hours
 │   │   ├── StudioProfile.jsx      ← /studios/:id — public studio page (no login required)
-│   │   ├── WorkoutPlan.jsx        ← /training-plan — upload + display Excel/CSV training plans
 │   │   ├── Nutrition.jsx          ← /nutrition — daily food & macro tracker (estimate + exact modes)
 │   │   ├── Blog.jsx               ← /blog — public blog listing (featured post, tag filter)
 │   │   ├── BlogPost.jsx           ← /blog/:slug — single article (SEO meta tags, prose styling)
@@ -138,7 +137,7 @@ npm run dev
 | `/dashboard/bookings` | Booking history | Users only |
 | `/settings` | User Settings | Users only |
 | `/running/plan` | Training plan (see RUNNING.md) | Users only |
-| `/training-plan` | Spreadsheet viewer, the old training plan page | Users only |
+| `/training-plan` | Redirects to `/running/plan` | |
 | `/nutrition` | Nutrition & macro tracker | Users only |
 | `/studio` | Studio Dashboard | Studios only |
 | `/studio/settings` | Studio Settings | Studios only |
@@ -189,20 +188,8 @@ Weekly slot booking matrix rendered on studio dashboard (manage mode) and studio
 ### GroupFeed
 Posts and comments feed used on the `/groups/:id` page. Supports creating posts, replying with comments, and real-time-style updates.
 
-### WorkoutPlan page
-Upload an Excel (.xlsx) or CSV file — the backend parses it with `exceljs` and returns every cell's value, background color, text color, and bold flag. The frontend detects whether the file looks like a training plan (contains "week", "phase", "run" keywords) and renders either:
-- **Card view** — phase filter buttons, per-week cards with run type chips using the Excel cell colors, summary stats bar, and a collapsible Guide & Legend panel
-- **Table view** — editable spreadsheet preserving all cell colors; click any cell to edit inline
-
-**Sprint 14 features (all live):**
-- **Full-screen mode** — "⛶ Full screen" button opens a fixed overlay; ESC to exit
-- **Column resize** — drag the right edge of any column header to resize
-- **Row height** — Compact / Normal / Tall preset picker
-- **In-app editing** — click any cell in table view to edit; Enter/Tab commits, Escape cancels
-- **Export .xlsx** — sends current (possibly edited) data to `POST /api/workout-plan/export`; downloads file with colors and bold preserved
-- **Guide & Legend** — collapsible panel in card view showing phase color swatches + km totals, run type chips with descriptions for ~20 common abbreviations (Easy, Tempo, Long, MP, HMP, Intervals, Fartlek…), and a card-reading guide
-
-Multi-sheet files get a tab switcher. Merged cells are deduplicated before rendering.
+### Training plan
+The Plan tab under Running (`src/pages/running/Plan.jsx`). Excel and CSV are only for import and export. See RUNNING.md.
 
 ### Blog
 

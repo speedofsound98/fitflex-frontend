@@ -101,7 +101,7 @@ The weekly buckets are built in SQL with `generate_series` + `date_trunc('week',
 - [x] **Phase 6 (hardening, agent A3):** done. 2 rounds: 10 bugs found and fixed (5 in running.js, 5 in Garmin), backend 171 tests, frontend 54 tests + 6 RouteBuilder placeholders. CI: lint, SQL rule, Semgrep auth rule, secret scan, audit
 
 ## Training plan (`/running/plan`)
-Replaces the spreadsheet on `/training-plan`, which stays for files that aren't a weekly plan. The menu now opens the Plan tab.
+Replaces the old spreadsheet page; `/training-plan` redirects here. The backend's `/api/workout-plan/*` is unused once this is live and can then be removed.
 
 - **Saved plans:** table `training_plans` (weeks as JSONB), up to 30 per member, one main plan (`users.main_plan_id`, else the oldest). The main plan's next session shows on the dashboard's running card. Private: other runners never see plans.
 - **Minimal first:** this week open, two more weeks as one line each, the rest behind "Show all". Weeks and sessions open for details. Edit turns the same list into fields; nothing is saved until Save.
