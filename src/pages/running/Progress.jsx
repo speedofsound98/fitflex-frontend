@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Footprints, TrendingUp, Trophy, Gauge, Calendar, Target, Trash2, Pencil, Check, X } from 'lucide-react';
+import PlanNext from '../../components/running/PlanNext';
 import authFetch from '../../utils/authFetch';
 import WeeklyMileageChart from '../../components/running/WeeklyMileageChart';
 import RouteThumb from '../../components/running/RouteThumb';
@@ -127,6 +128,7 @@ export default function Progress() {
 
   return (
     <div className="space-y-6">
+      <PlanNext unit={unit} always className="rounded-2xl border-2 border-ink-900 bg-surface px-5 py-3" />
       <div className="grid gap-6 lg:grid-cols-3">
         {/* This week: the headline */}
         <Panel className="lg:col-span-1">

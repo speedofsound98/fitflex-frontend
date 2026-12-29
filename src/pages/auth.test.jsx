@@ -33,7 +33,7 @@ const sent = (call) => JSON.parse(call[1].body)
 const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 
 beforeEach(() => localStorage.clear())
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs() })
 
 describe('log in', () => {
   it('a poster title, no eyebrow badge, the expired-login notice, and back to ?next after', async () => {
@@ -144,6 +144,7 @@ describe('sign up', () => {
 
 describe('forgot password', () => {
   it('shows the sent notice as a status block', async () => {
+    vi.stubEnv('VITE_API_URL', 'http://api.test/api')   // the page reads it; CI has no .env
     vi.stubGlobal('fetch', vi.fn(() => reply(200, { ok: true })))
     renderAt('/forgot', <ForgotPassword />, '/forgot')
     type('auth.email', 'mover@test.dev')

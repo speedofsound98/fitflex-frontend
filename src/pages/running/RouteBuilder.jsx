@@ -67,7 +67,8 @@ export default function RouteBuilder() {
   const [msg, setMsg] = useState(null);                 // { kind: 'error'|'info', text }
   const [savedId, setSavedId] = useState(isNew ? null : Number(id));
   const [dirty, setDirty] = useState(false);
-  // "Suggest a route": a start pin + 3 previews (RouteSuggestPanel). /running/routes/new?suggest=1 opens it.
+  // "Suggest a route": a start pin + 3 previews (RouteSuggestPanel). /running/routes/new?suggest=1 opens it
+  // (&km=14, from the training plan, sets the distance).
   const [params] = useSearchParams();
   const [suggesting, setSuggesting] = useState(isNew && params.get('suggest') === '1');
   const [suggestStart, setSuggestStart] = useState(null);
@@ -255,7 +256,7 @@ export default function RouteBuilder() {
 
         <aside className="bg-surface rounded-2xl border-2 border-ink-100 p-5 space-y-5 min-w-0">
           {suggesting ? (
-            <RouteSuggestPanel start={suggestStart} onStart={(p) => { setSuggestStart(p); setCenter(p); }} unit={unit}
+            <RouteSuggestPanel distanceKm={Number(params.get('km')) || null} start={suggestStart} onStart={(p) => { setSuggestStart(p); setCenter(p); }} unit={unit}
               onResults={(r) => { setPreviews(r); if (r.length) setFit(r.flatMap(x => x.geometry)); }}
               active={activePreview} onActive={setActivePreview} onUse={takeSuggestion} onClose={closeSuggest}
               markMode={markMode} onMarkMode={setMarkMode} markPoint={markPoint} onAreas={setClosedAreas} />

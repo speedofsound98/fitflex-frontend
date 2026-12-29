@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
 import './index.css';
 import './i18n';
@@ -27,10 +27,10 @@ import GroupProfile from './pages/GroupProfile';
 import EventDetail from './pages/EventDetail';
 import Messages from './pages/Messages';
 import Studios from './pages/Studios';
-import WorkoutPlan from './pages/WorkoutPlan';
 import Nutrition from './pages/Nutrition';
 import RunningLayout from './pages/running/RunningLayout';
 import Progress from './pages/running/Progress';
+import Plan from './pages/running/Plan';
 import Statistics from './pages/running/Statistics';
 import LogRun from './pages/running/LogRun';
 import GarminDevices from './pages/running/GarminDevices';
@@ -95,10 +95,11 @@ ReactDOM.createRoot(document.getElementById('root')).render(
           <Route path="studios" element={<BrowseStudios />} />
           <Route path="bookings" element={<Bookings />} />
         </Route>
-        <Route path="/training-plan" element={<RoleRoute allow={['user']}><WorkoutPlan /></RoleRoute>} />
+        <Route path="/training-plan" element={<Navigate to="/running/plan" replace />} />
         <Route path="/nutrition" element={<RoleRoute allow={['user']}><Nutrition /></RoleRoute>} />
         <Route path="/running" element={<RoleRoute allow={['user']}><RunningLayout /></RoleRoute>}>
           <Route index element={<Progress />} />
+          <Route path="plan" element={<Plan />} />
           <Route path="statistics" element={<Statistics />} />
           <Route path="log" element={<LogRun />} />
           <Route path="devices" element={<GarminDevices />} />

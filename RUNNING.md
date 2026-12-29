@@ -100,6 +100,17 @@ The weekly buckets are built in SQL with `generate_series` + `date_trunc('week',
 - [x] **Phase 5 (Garmin, agent A2):** merged. Provider layer (personal real, business stub), encrypted keys, FIT/GPX/TCX import + in-browser export unzip with batch upload, GPX route export, Devices tab, cross-instance sync claim, cookie-free OAuth. *Blocked:* the Personal API endpoint paths (from Garmin's Swagger page) are needed before sync pulls data. See `../RUNNING_AGENTS.md`
 - [x] **Phase 6 (hardening, agent A3):** done. 2 rounds: 10 bugs found and fixed (5 in running.js, 5 in Garmin), backend 171 tests, frontend 54 tests + 6 RouteBuilder placeholders. CI: lint, SQL rule, Semgrep auth rule, secret scan, audit
 
+## Training plan (`/running/plan`)
+Replaces the old spreadsheet page; `/training-plan` redirects here. The backend's `/api/workout-plan/*` is unused once this is live and can then be removed.
+
+- **Saved plans:** table `training_plans` (weeks as JSONB), up to 30 per member, one main plan (`users.main_plan_id`, else the oldest). The main plan's next session shows on the dashboard's running card. Private: other runners never see plans.
+- **Minimal first:** only this week's sessions; the other weeks and the chart are behind "Show all". Tapping a session edits it in place (its own Save). "Edit whole plan" (⋯ menu) turns everything into fields, for the name, usual days, phases and weeks.
+- **Days:** a plan has usual days; any session can have its own day that week (an exception). Changing a usual day moves every week except the exceptions. Weeks start on Monday or Sunday, set by the plan's first day.
+- **Not only running:** strength, cycling, swimming, yoga, mobility, football, other. Those are measured in minutes and ticked by hand.
+- **Ticked by your runs:** worked out on every load, never stored: same local day, distance within 35% (or 2 km), closest first, one run per session. "Wrong run?" unlinks it for good.
+- **Spreadsheets only in and out:** `training-plan-excel.js` (backend) reads "Run 1 km / type" columns, weekday columns, and our own export (one row per session). Nothing is saved until the member has checked the draft. `.xlsx` and `.csv`, 2 MB.
+- **API:** listed at the top of `training-plan.js`. Saving needs the `rev` the plan was loaded with; an older one gets a 409.
+
 ## Out of scope for now
 Social features (kudos, segments, leaderboards), live GPS recording.
 

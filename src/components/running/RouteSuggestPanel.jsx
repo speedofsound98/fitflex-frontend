@@ -29,11 +29,11 @@ const readAvoid = () => { try { return localStorage.getItem(AVOID_KEY) !== 'off'
 
 // markMode / onMarkMode / markPoint: "Can't pass here" — the page sends the next map click as markPoint.
 // onAreas: the areas being avoided, for the map to shade.
-export default function RouteSuggestPanel({ start, onStart, unit, onResults, active, onActive, onUse, onClose, markMode = false, onMarkMode, markPoint, onAreas }) {
+export default function RouteSuggestPanel({ distanceKm = null, start, onStart, unit, onResults, active, onActive, onUse, onClose, markMode = false, onMarkMode, markPoint, onAreas }) {
   const { t } = useTranslation();
   const perUnit = unit === 'mi' ? M_PER_MI : 1000;
   const [profile, setProfile] = useState(null);
-  const [dist, setDist] = useState('');
+  const [dist, setDist] = useState(() => (distanceKm >= 1 && distanceKm <= 50 ? String(Math.round((distanceKm * 1000) / perUnit * 10) / 10) : ''));
   const [mode, setMode] = useState('familiar');
   const [busy, setBusy] = useState(null);       // { done, total } while suggesting
   const [results, setResults] = useState(null);
