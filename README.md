@@ -137,7 +137,8 @@ npm run dev
 | `/dashboard/studios` | Studio directory | Users only |
 | `/dashboard/bookings` | Booking history | Users only |
 | `/settings` | User Settings | Users only |
-| `/training-plan` | Training Plan Upload | Users only |
+| `/running/plan` | Training plan (see RUNNING.md) | Users only |
+| `/training-plan` | Spreadsheet viewer, the old training plan page | Users only |
 | `/nutrition` | Nutrition & macro tracker | Users only |
 | `/studio` | Studio Dashboard | Studios only |
 | `/studio/settings` | Studio Settings | Studios only |

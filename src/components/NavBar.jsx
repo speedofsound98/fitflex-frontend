@@ -189,7 +189,7 @@ export default function Navbar() {
     ? [
         { to: dashboardPath, label: t('nav.dashboard'), Icon: LayoutDashboard },
         ...(role === 'user' ? [
-          { to: '/training-plan', label: t('nav.trainingPlan'), Icon: ClipboardList },
+          { to: '/running/plan', label: t('nav.trainingPlan'), Icon: ClipboardList },
           { to: '/nutrition', label: t('nav.nutrition'), Icon: Utensils },
           { to: '/running', label: t('nav.running'), Icon: Footprints },
         ] : []),

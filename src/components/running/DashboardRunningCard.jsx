@@ -7,6 +7,7 @@ import { ArrowRight } from 'lucide-react';
 import authFetch from '../../utils/authFetch';
 import { browserTz, formatDistance, formatPace, toUnit } from '../../utils/runFormat';
 import { RunArt } from '../../pages/home/Illustrations';
+import PlanNext from './PlanNext';
 import { RUN } from './RunUi';
 
 const api = import.meta.env.VITE_API_URL;
@@ -116,6 +117,7 @@ export default function DashboardRunningCard() {
           </Link>
         )}
       </div>
+      <PlanNext unit={unit} className="border-t-2 border-ink-100 px-5 py-2 sm:px-6" />
     </section>
   );
 }
