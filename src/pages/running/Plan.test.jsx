@@ -38,6 +38,10 @@ function open() {
   render(<MemoryRouter initialEntries={['/running/plan']}><Routes><Route path="/running" element={<Shell />}><Route path="plan" element={<Plan />} /></Route></Routes></MemoryRouter>)
 }
 const sent = (method) => calls.filter(c => c.method === method)
+const editWhole = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: 'running.plan.options' }))
+  fireEvent.click(screen.getByRole('button', { name: 'running.plan.editWhole' }))
+}
 const button = (name) => screen.getByRole('button', { name })
 
 beforeEach(() => {
@@ -53,21 +57,45 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers() })
 
 describe('training plan', () => {
-  it('opens minimal: this week open, two more closed, the rest behind a button', async () => {
+  it('opens on this week alone; the other weeks and the chart are behind one button', async () => {
     open()
     expect(await screen.findByText('running.thisWeek')).toBeInTheDocument()
-    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(3)
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(1)
     expect(screen.getByText('8.2 / 18 km')).toBeInTheDocument()
-    expect(screen.queryByText('running.plan.about.tempo')).toBeNull()
+    expect(screen.queryByText('running.plan.perWeek km')).toBeNull()
     fireEvent.click(button('running.plan.showAll 10'))
     expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(10)
+    expect(screen.getByText('running.plan.perWeek km')).toBeInTheDocument()
   })
 
-  it('a session opens for details, with a route of its distance', async () => {
+  it('tapping a session edits it in place and saves only that change', async () => {
     open()
     fireEvent.click(await screen.findByRole('button', { name: /^Wed/ }))
-    expect(screen.getByText('running.plan.about.tempo')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'running.plan.suggest' })).toHaveAttribute('href', '/running/routes/new?suggest=1&km=10')
+    fireEvent.change(document.getElementById('amount-t5'), { target: { value: '12' } })
+    fireEvent.change(document.getElementById('day-t5'), { target: { value: '3' } })
+    fireEvent.click(button('common.save'))
+    fireEvent.click(await screen.findByRole('button', { name: 'running.plan.makeUsual' }))
+    await waitFor(() => expect(sent('PUT')).toHaveLength(2))
+    const [one, usual] = sent('PUT').map(c => c.body)
+    expect(one.weeks[5].sessions[1]).toMatchObject({ km: 12, day: 3 })
+    expect(one.weeks[4]).toEqual(PLAN.weeks[4])
+    expect(one.days).toEqual([0, 2, 5])
+    expect(usual).toMatchObject({ rev: 4, days: [0, 3, 5] })
+    expect(usual.weeks[5].sessions[1].day).toBeNull()
+  })
+
+  it('adds a session to the week, and a removed one can come back', async () => {
+    open()
+    fireEvent.click(await screen.findByRole('button', { name: 'running.plan.addSession' }))
+    fireEvent.change(screen.getByLabelText('running.plan.activity'), { target: { value: 'yoga' } })
+    fireEvent.click(button('common.save'))
+    await waitFor(() => expect(sent('PUT')[0]?.body.weeks[5].sessions).toHaveLength(4))
+    expect(sent('PUT')[0].body.weeks[5].sessions[3]).toMatchObject({ type: 'yoga', day: 1 })
+    fireEvent.click(await screen.findByRole('button', { name: /types\.yoga running/ }).catch(() => screen.findByRole('button', { name: /^Tue/ })))
+    fireEvent.click(button('running.plan.remove'))
+    fireEvent.click(await screen.findByRole('button', { name: 'running.plan.undo' }))
+    await waitFor(() => expect(sent('PUT').map(c => c.body.weeks[5].sessions.length)).toEqual([4, 3, 4]))
   })
 
   it('the circle ticks a session; one ticked by a run is unlinked instead', async () => {
@@ -82,7 +110,7 @@ describe('training plan', () => {
 
   it('a moved day is an exception until it is made the usual day, and saves with the rev', async () => {
     open()
-    fireEvent.click(await screen.findByRole('button', { name: 'running.plan.edit' }))
+    await editWhole()
     const day = document.getElementById('day-t5')
     fireEvent.change(day, { target: { value: '3' } })
     expect(button('running.plan.backToUsual')).toBeInTheDocument()
@@ -98,7 +126,7 @@ describe('training plan', () => {
 
   it('cancel drops the changes; a removed session can come back', async () => {
     open()
-    fireEvent.click(await screen.findByRole('button', { name: 'running.plan.edit' }))
+    await editWhole()
     fireEvent.click(screen.getAllByRole('button', { name: 'running.plan.removeSession' })[0])
     expect(screen.getAllByRole('button', { name: 'running.plan.removeSession' })).toHaveLength(2)
     fireEvent.click(button('running.plan.undo'))
@@ -116,7 +144,7 @@ describe('training plan', () => {
   it('a failed save keeps the edits and says so', async () => {
     serve({ 'PUT /1': () => reply({ error: 'x', code: 'stale' }, 409) })
     open()
-    fireEvent.click(await screen.findByRole('button', { name: 'running.plan.edit' }))
+    await editWhole()
     fireEvent.change(document.getElementById('note-t5'), { target: { value: 'Hills' } })
     fireEvent.click(button('common.save'))
     expect(await screen.findByRole('alert')).toHaveTextContent('running.plan.stale')

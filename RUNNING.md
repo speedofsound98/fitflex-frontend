@@ -104,7 +104,7 @@ The weekly buckets are built in SQL with `generate_series` + `date_trunc('week',
 Replaces the old spreadsheet page; `/training-plan` redirects here. The backend's `/api/workout-plan/*` is unused once this is live and can then be removed.
 
 - **Saved plans:** table `training_plans` (weeks as JSONB), up to 30 per member, one main plan (`users.main_plan_id`, else the oldest). The main plan's next session shows on the dashboard's running card. Private: other runners never see plans.
-- **Minimal first:** this week open, two more weeks as one line each, the rest behind "Show all". Weeks and sessions open for details. Edit turns the same list into fields; nothing is saved until Save.
+- **Minimal first:** only this week's sessions; the other weeks and the chart are behind "Show all". Tapping a session edits it in place (its own Save). "Edit whole plan" (⋯ menu) turns everything into fields, for the name, usual days, phases and weeks.
 - **Days:** a plan has usual days; any session can have its own day that week (an exception). Changing a usual day moves every week except the exceptions. Weeks start on Monday or Sunday, set by the plan's first day.
 - **Not only running:** strength, cycling, swimming, yoga, mobility, football, other. Those are measured in minutes and ticked by hand.
 - **Ticked by your runs:** worked out on every load, never stored: same local day, distance within 35% (or 2 km), closest first, one run per session. "Wrong run?" unlinks it for good.

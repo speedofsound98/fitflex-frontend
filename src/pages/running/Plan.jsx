@@ -1,10 +1,10 @@
-// src/pages/running/Plan.jsx — /running/plan: the member's training plan. This week and the next two on
-// one line each; a week and a session open for more. Edit turns the same list into fields. Several named
+// src/pages/running/Plan.jsx — /running/plan: the member's training plan. Opens on this week alone; the
+// other weeks and the chart are behind one button. Tapping a session edits it. Several named
 // plans, one of them the main one. Spreadsheets only come in and go out (the ⋯ menu).
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, Download, Ellipsis, Plus, Trash2, Upload } from 'lucide-react';
+import { ChevronDown, Download, Ellipsis, Pencil, Plus, Trash2, Upload } from 'lucide-react';
 import authFetch from '../../utils/authFetch';
 import { browserTz, formatDistance } from '../../utils/runFormat';
 import {
@@ -160,7 +160,36 @@ export default function Plan() {
   const tick = (s, done) => patch(s, { done });
   const unlink = async (s) => { if (await patch(s, { unlink: s.result.run.id })) say(t('running.plan.unlinked')); };
 
-  // ---------- editing ----------
+  // ---------- one session, edited in place ----------
+  const saveWeeks = async (weeks, days = plan.days, rev = plan.rev) => {
+    setBusy('tick'); setError(null);
+    try {
+      const d = await call(`/${plan.id}?${tz()}`, 'PUT', { ...plan, rev, days, weeks });
+      setPlan(d.plan);
+      return d.plan;
+    } catch (e) { explain(e); return null; } finally { setBusy(''); }
+  };
+  const withSessions = (from, i, fn) => from.weeks.map((w, k) => (k === i ? { ...w, sessions: fn(w.sessions) } : w));
+  const saveSession = async (i, s) => {
+    const old = plan.weeks[i].sessions.find(x => x.id === s.id);
+    const saved = await saveWeeks(withSessions(plan, i, l => (old ? l.map(x => (x.id === s.id ? s : x)) : [...l, s])));
+    if (!saved) return false;
+    setOpenSession(null);
+    // Its day changed from the usual one: that's for this week, unless they want it every week.
+    if (old && s.slot !== null && s.day !== null && s.day !== old.day) {
+      say(t('running.plan.movedOnce'), t('running.plan.makeUsual'), () => saveWeeks(
+        withSessions(saved, i, l => l.map(x => (x.id === s.id ? { ...x, day: null } : x))),
+        saved.days.map((x, k) => (k === s.slot ? s.day : x)), saved.rev));
+    } else say(t('running.plan.savedShort'));
+    return true;
+  };
+  const removeSession = async (i, s) => {
+    const before = plan.weeks;
+    const saved = await saveWeeks(withSessions(plan, i, l => l.filter(x => x.id !== s.id)));
+    if (saved) { setOpenSession(null); say(t('running.plan.sessionRemoved'), t('running.plan.undo'), () => saveWeeks(before, saved.days, saved.rev)); }
+  };
+
+  // ---------- editing the whole plan ----------
   const editing = !!draft;
   const setWeek = (i, fn) => setDraft(d => ({ ...d, weeks: d.weeks.map((w, k) => (k === i ? fn(w) : w)) }));
   const setSession = (i, sid, patchOf) => setWeek(i, w => ({ ...w, sessions: w.sessions.map(s => (s.id === sid ? { ...s, ...patchOf } : s)) }));
@@ -320,7 +349,7 @@ export default function Plan() {
   const total = p.weeks.length;
   const main = p.id === list?.main_id;
   const from = Math.min(Math.max(now, 0), total - 1);
-  const visible = p.weeks.map((_, i) => i).filter(i => showAll || (i >= from && i < from + 3) || openWeeks.has(i));
+  const visible = p.weeks.map((_, i) => i).filter(i => showAll || i === from || (editing && openWeeks.has(i)));
   const race = p.weeks.map((w, i) => ({ i, s: w.sessions.find(s => s.type === 'race') })).filter(x => x.s).pop();
   const summary = [
     now < 0 ? t('running.plan.starts', { date: shortDate(p.start_date, locale) }) : now >= total ? t('running.plan.finished') : t('running.plan.weekOf', { n: now + 1, total }),
@@ -349,9 +378,9 @@ export default function Plan() {
           </div>
           {!editing && (
             <>
-              {main ? <Tag>{t('running.plan.mainPlan')}</Tag> : <button type="button" onClick={makeMain} className={`${outlineBtn} min-h-11`}>{t('running.plan.makeMain')}</button>}
-              <button type="button" onClick={startEdit} disabled={!!busy} className={`${outlineBtn} min-h-11`}>{t('running.plan.edit')}</button>
+              {!main && <button type="button" onClick={makeMain} className={`${outlineBtn} min-h-11`}>{t('running.plan.makeMain')}</button>}
               <Menu label={t('running.plan.options')} trigger={<Ellipsis className="h-5 w-5" aria-hidden="true" />} triggerClass={`${outlineBtn} h-11 w-11 !px-0`}>
+                <button type="button" className={itemCls} onClick={startEdit}><Pencil className="h-4 w-4" aria-hidden="true" /> {t('running.plan.editWhole')}</button>
                 <button type="button" className={itemCls} onClick={() => setDialog('new')}><Plus className="h-4 w-4" aria-hidden="true" /> {t('running.plan.new')}</button>
                 <button type="button" className={itemCls} onClick={pickFile}><Upload className="h-4 w-4" aria-hidden="true" /> {t('running.plan.importExcel')}</button>
                 <button type="button" className={itemCls} onClick={exportFile}><Download className="h-4 w-4" aria-hidden="true" /> {t('running.plan.exportExcel')}</button>
@@ -380,7 +409,7 @@ export default function Plan() {
             <UsualDays days={draft.days} locale={locale} onChange={days => setDraft(d => ({ ...d, days }))} />
           </div>
         </Panel>
-      ) : (
+      ) : showAll && (
         <div>
           <PlanShape plan={p} now={now} unit={unit} onPick={jump} />
           <p dir="ltr" className="-mt-5 flex justify-between text-xs text-ink-500">
@@ -393,13 +422,18 @@ export default function Plan() {
         {visible.map(i => (
           <PlanWeek key={i} plan={p} index={i} isNow={i === now} past={i < now} unit={unit} locale={locale}
             open={openWeeks.has(i)} onToggle={() => toggleWeek(i)} openSession={openSession}
-            onOpenSession={sid => setOpenSession(o => (o === sid ? null : sid))} onTick={tick} onUnlink={unlink} busy={busy === 'tick'} edit={edit} />
+            onOpenSession={sid => setOpenSession(o => (o === sid ? null : sid))} onTick={tick} onUnlink={unlink} onSave={saveSession} onRemove={removeSession} busy={busy === 'tick'} edit={edit} />
         ))}
       </div>
       <div className="flex flex-wrap gap-x-6">
+        {!editing && showAll && (
+          <button type="button" onClick={startEdit} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand-700 hover:underline dark:text-brand-300">
+            <Pencil className="h-4 w-4" aria-hidden="true" /> {t('running.plan.editWhole')}
+          </button>
+        )}
         {(showAll || visible.length < total) && (
           <button type="button" onClick={() => setShowAll(v => !v)} className="min-h-11 text-sm font-bold text-brand-700 hover:underline dark:text-brand-300">
-            {showAll ? t('running.plan.showFewer') : t('running.plan.showAll', { count: total })}
+            {showAll ? t('running.plan.showThisWeek') : t('running.plan.showAll', { count: total })}
           </button>
         )}
         {editing && total < 60 && (

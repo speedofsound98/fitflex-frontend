@@ -633,7 +633,6 @@
     "emptyBody": "Log your first one to start your weekly chart.",
     "plan": {
       "tab": "Plan",
-      "mainPlan": "Main plan",
       "main": "Main",
       "makeMain": "Make main",
       "isMain": "This is now your main plan",
@@ -657,14 +656,11 @@
       "perWeek": "{{unit}} per week",
       "sessionsPerWeek": "Sessions per week",
       "showAll": "Show all {{count}} weeks",
-      "showFewer": "Show fewer weeks",
       "nWeeks_one": "{{count}} week",
       "nWeeks_other": "{{count}} weeks",
       "nSessions_one": "{{count}} session",
       "nSessions_other": "{{count}} sessions",
       "restWeek": "Nothing planned this week.",
-      "otherDays": "Different days this week",
-      "usually": "usually {{day}}",
       "minutes": "{{n}} min",
       "today": "Today",
       "done": "done",
@@ -752,19 +748,11 @@
         "soccer": "Football",
         "other": "Other"
       },
-      "about": {
-        "easy": "Relaxed pace. You can hold a conversation.",
-        "long": "Slow and steady. Builds endurance.",
-        "tempo": "Comfortably hard. A few words at a time.",
-        "intervals": "Short fast repeats with easy jogging between them.",
-        "fartlek": "An easy run with faster stretches whenever you like.",
-        "hills": "Hard uphill, easy back down. Builds strength.",
-        "strides": "An easy run that ends with a few short accelerations.",
-        "recovery": "Very easy. Just loosens the legs.",
-        "race_pace": "The pace you want to hold on race day.",
-        "race": "Race day."
-      },
-      "discard": "Leave without saving your changes?"
+      "discard": "Leave without saving your changes?",
+      "remove": "Remove",
+      "savedShort": "Saved",
+      "editWhole": "Edit whole plan",
+      "showThisWeek": "Show only this week"
     }
   },
   "messages": {
