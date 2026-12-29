@@ -7,6 +7,8 @@ import Progress from './Progress'
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k) => k, i18n: { language: 'en' } }) }))
 vi.mock('../../utils/authFetch', () => ({ default: vi.fn() }))
+// it loads the plan itself; covered in PlanNext.test.jsx
+vi.mock('../../components/running/PlanNext', () => ({ default: () => null }))
 
 const ok = (body) => Promise.resolve({ ok: true, json: () => Promise.resolve(body) })
 

@@ -229,27 +229,28 @@ export default function Navbar() {
             <Link to="/groups" className={topLink.replace('md:inline-flex', 'lg:inline-flex')}>{t('nav.communities')}</Link>
             <LangToggle />
             <ThemeToggle />
+            {/* max-sm:!hidden, not hidden: .btn-pop sets its own display, and on a phone the button would push the menu off screen */}
             {authed ? (
               <>
-                <Link to={dashboardPath} className="hidden sm:inline-flex btn-pop btn-pop-sm bg-ink-900 text-cream">
+                <Link to={dashboardPath} className="max-sm:!hidden btn-pop btn-pop-sm bg-ink-900 text-cream">
                   {t('nav.dashboard')}
                 </Link>
                 <NotificationBell />
                 <button
                   onClick={() => setDrawerOpen(true)}
-                  className="flex items-center gap-2 ps-1 pe-1 sm:pe-2 py-1 rounded-full hover:bg-ink-50 transition"
+                  className="flex min-h-11 shrink-0 items-center gap-1.5 sm:gap-2 ps-1 pe-1 sm:pe-2 py-1 rounded-full hover:bg-ink-50 transition"
                   aria-label={t('nav.a11y.openMenu')}
                 >
                   <span className="w-8 h-8 rounded-full grid place-items-center bg-brand-700 text-white text-sm font-bold shrink-0">
                     {(name || 'U').charAt(0).toUpperCase()}
                   </span>
-                  <Menu className="hidden sm:block w-4 h-4 text-ink-600" strokeWidth={2} />
+                  <Menu className="w-5 h-5 sm:w-4 sm:h-4 text-ink-700" strokeWidth={2} />
                 </button>
               </>
             ) : (
               <>
                 <Link to="/login" className="hidden sm:inline-flex rounded-full border-2 border-ink-900 px-4 py-1.5 text-sm font-semibold text-ink-900 hover:bg-ink-900 hover:text-cream transition-colors">{t('common.login')}</Link>
-                <Link to="/signup" className="hidden sm:inline-flex btn-pop btn-pop-sm bg-brand-700 text-white">
+                <Link to="/signup" className="max-sm:!hidden btn-pop btn-pop-sm bg-brand-700 text-white">
                   {t('common.getStarted')}
                 </Link>
                 <button
