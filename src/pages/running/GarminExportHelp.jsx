@@ -12,8 +12,8 @@ const DATA_MANAGEMENT = 'https://www.garmin.com/account/datamanagement/';
 function Ext({ href, children }) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer"
-      className="inline-flex items-center gap-0.5 font-semibold text-brand-700 underline-offset-2 hover:underline">
-      {children}<ExternalLink className="w-3 h-3" aria-hidden="true" />
+      className="[overflow-wrap:anywhere] font-semibold text-brand-700 underline-offset-2 hover:underline">
+      {children}<ExternalLink className="ms-0.5 inline h-3 w-3" aria-hidden="true" />
     </a>
   );
 }
