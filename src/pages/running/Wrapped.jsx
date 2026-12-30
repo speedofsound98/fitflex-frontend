@@ -63,7 +63,7 @@ function Player({ film, label }) {
   );
 }
 
-// Making the file and getting it out: the phone's share sheet where there is one, a download everywhere.
+// One button makes the file and saves it. After that: the phone's share sheet where there is one, and saving again.
 function MakeVideo({ film, name }) {
   const { t } = useTranslation();
   const [state, setState] = useState('idle');       // idle | making | ready | unsupported | failed
@@ -83,8 +83,12 @@ function MakeVideo({ film, name }) {
       const blob = await exportVideo(film, { onProgress: p => { if (!control.signal.aborted) setProgress(p); }, signal: control.signal });
       if (control.signal.aborted) return;
       const made = new File([blob], name, { type: 'video/mp4' });
-      setFile({ file: made, url: URL.createObjectURL(blob) });
+      const url = URL.createObjectURL(blob);
+      setFile({ file: made, url });
       setState('ready');
+      const link = document.createElement('a');
+      link.href = url; link.download = name;
+      document.body.append(link); link.click(); link.remove();
     } catch (e) { if (e.name !== 'AbortError' && !control.signal.aborted) setState('failed'); }
   };
   const share = () => navigator.share({ files: [file.file] }).catch(() => {});
@@ -112,7 +116,8 @@ function MakeVideo({ film, name }) {
   }
   return (
     <div className="space-y-2">
-      <Button onClick={make}>{t('running.wrapped.make')}</Button>
+      <Button onClick={make}><Download className="h-4 w-4" aria-hidden="true" /> {t('running.wrapped.make')}</Button>
+      {state === 'idle' && <p className="text-sm text-ink-600">{t('running.wrapped.makeHint')}</p>}
       {state === 'unsupported' && <p role="alert" className="text-sm text-red-700">{t('running.wrapped.unsupported')}</p>}
       {state === 'failed' && <p role="alert" className="text-sm text-red-700">{t('running.wrapped.failed')}</p>}
     </div>
