@@ -8,6 +8,7 @@ import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import { SITE_URL } from './utils/studioPage'
+import { STATIC_PAGES } from '../api/sitemap.js'
 
 const root = path.resolve(__dirname, '..')
 const cfg = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'))
@@ -48,7 +49,7 @@ function destinationFor(p) {
 const DEEP_LINKS = [
   '/running', '/running/', '/running/log', '/running/devices', '/running/people', '/running/u/42',
   '/running/devices/callback', '/running/devices/callback?code=abc&state=xyz',
-  '/dashboard', '/studios', '/blog', '/he/blog', '/messages', '/studio', '/studio/settings',
+  '/dashboard', '/groups', '/messages', '/studio', '/studio/settings',
 ]
 
 describe('vercel.json', () => {
@@ -77,8 +78,6 @@ describe('vercel.json', () => {
     expect(destinationFor('/studios/laurence-berman/blog')).toBe('/api/blog-page?studio=laurence-berman&lang=en')
     expect(destinationFor('/he/studios/laurence-berman/blog')).toBe('/api/blog-page?studio=laurence-berman&lang=he')
     expect(destinationFor('/studios/laurence-berman')).toBe('/api/studio-page?key=laurence-berman&lang=en')
-    expect(destinationFor('/blog')).toBe('/index.html')
-    expect(destinationFor('/he/blog')).toBe('/index.html')
     expect(destinationFor('/api/blog-page')).toBeNull()
     expect(fs.existsSync(path.join(root, 'api', 'blog-page.js'))).toBe(true)
     const idx = (src) => cfg.rewrites.findIndex((r) => r.source === src)
@@ -86,6 +85,17 @@ describe('vercel.json', () => {
     expect(idx('/blog/:slug')).toBeGreaterThan(-1)
     expect(idx('/blog/:slug')).toBeLessThan(catchAll)
     expect(idx('/he/blog/:slug')).toBeLessThan(catchAll)
+  })
+
+  it('sends every list page in the sitemap to the function that gives it its own title and canonical', () => {
+    expect(destinationFor('/studios')).toBe('/api/list-page?list=studios&lang=en')
+    expect(destinationFor('/pricing')).toBe('/api/list-page?list=pricing&lang=en')
+    expect(destinationFor('/blog')).toBe('/api/list-page?list=blog&lang=en')
+    expect(destinationFor('/he/blog')).toBe('/api/list-page?list=blog&lang=he')
+    // index.html has the home page's canonical, so only the home page may be served from it.
+    for (const { loc } of STATIC_PAGES) {
+      if (loc !== '/') expect(destinationFor(loc), loc).toMatch(/^\/api\//)
+    }
   })
 
   it('serves the sitemap from its function, and never sends /api/* to the SPA', () => {

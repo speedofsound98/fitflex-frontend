@@ -12,10 +12,11 @@ import { StudioArt } from './home/Illustrations';
 import { KINDS, KIND, kindsOf, kindFromParams } from '../utils/kinds';
 import { firstUserKind } from '../utils/userKinds';
 import usePageTitle from '../hooks/usePageTitle';
+import { listPage } from '../utils/listPages';
 
 export default function Studios() {
   const { t } = useTranslation();
-  usePageTitle('Browse Studios');
+  usePageTitle(listPage('studios').name);
   const api = import.meta.env.VITE_API_URL;
   const [studios, setStudios] = useState([]);
   const [loading, setLoading] = useState(true);
