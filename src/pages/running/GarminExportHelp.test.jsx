@@ -15,6 +15,11 @@ describe('GarminExportHelp', () => {
     expect(screen.getByText('Straight from your watch')).toBeInTheDocument()
   })
 
+  it('says where the runs are in an export that was already unzipped', () => {
+    render(<GarminExportHelp />)
+    expect(screen.getByText('DI_CONNECT / DI-Connect-Uploaded-Files')).toBeInTheDocument()
+  })
+
   it('links to the exact Garmin pages, opening safely in a new tab', () => {
     render(<GarminExportHelp />)
     const links = screen.getAllByRole('link', { hidden: true })

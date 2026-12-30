@@ -12,8 +12,8 @@ const DATA_MANAGEMENT = 'https://www.garmin.com/account/datamanagement/';
 function Ext({ href, children }) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer"
-      className="inline-flex items-center gap-0.5 font-semibold text-brand-700 underline-offset-2 hover:underline">
-      {children}<ExternalLink className="w-3 h-3" aria-hidden="true" />
+      className="[overflow-wrap:anywhere] font-semibold text-brand-700 underline-offset-2 hover:underline">
+      {children}<ExternalLink className="ms-0.5 inline h-3 w-3" aria-hidden="true" />
     </a>
   );
 }
@@ -48,6 +48,11 @@ export default function GarminExportHelp() {
           <li>{k('all2', 'Click "Export Your Data", then "Request Data Export".')}</li>
           <li>{k('all3', 'Garmin emails you a download link, usually within 48 hours (big accounts can take longer, up to 30 days). Check your spam folder.')}</li>
           <li>{k('all4', 'Drop the downloaded .zip here as it is. It is unpacked in your browser and only the runs are imported; duplicates are skipped.')}</li>
+          <li>
+            {k('all5', 'Got a folder instead of a .zip? Some computers unzip it for you. Your runs are in this folder inside it:')}
+            <code dir="ltr" className="my-1 block w-fit max-w-full break-words rounded-lg bg-surface px-2 py-1 text-xs text-ink-900">DI_CONNECT / DI-Connect-Uploaded-Files</code>
+            {k('all6', 'Drop all the .zip files from there (their names end in Part1, Part2 and so on). You don\'t need the other folders.')}
+          </li>
         </Section>
 
         <Section Icon={Footprints} title={k('oneTitle', 'One run at a time')}>
