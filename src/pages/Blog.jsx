@@ -11,6 +11,7 @@ import { PostCard, JournalArt } from './blog/BlogParts';
 import { titleShadow } from './blog/blogKinds';
 import { SITE_URL, BRAND, studioPath, validKey } from '../utils/studioPage';
 import { blogListPath, studioBlogPath, studioBlogTitle, studioDisplayName } from '../utils/blogPage';
+import { listPage } from '../utils/listPages';
 import { useBlogListLanguage } from '../hooks/useBlogLanguage';
 
 const api = import.meta.env.VITE_API_URL;
@@ -79,11 +80,11 @@ export default function Blog() {
   }, [lang, key, studio, studioMissing]);
 
   const studioTitle = studio ? studioBlogTitle(studio, lang) : '';
-  const pageTitle = studio ? `${studioTitle} | ${BRAND}` : lang === 'he' ? `${t('blog.title')} | ${BRAND}` : 'FitFlex Blog';
+  const pageTitle = studio ? `${studioTitle} | ${BRAND}` : listPage('blog', lang).title;
   const canonicalFor = lg => `${SITE_URL}${listPath(lg)}`;
   const description = studio
     ? (lang === 'he' ? `מאמרים מאת ${studioDisplayName(studio, 'he')} ב-FitFlex.` : `Articles by ${studioDisplayName(studio, 'en')} on FitFlex.`)
-    : 'Training tips, running routes, and fitness inspiration from the FitFlex community.';
+    : listPage('blog', lang).description;
 
   const allTags = [...new Set(posts.flatMap(p => p.tags || []))].sort();
   const filtered = activeTag ? posts.filter(p => (p.tags || []).includes(activeTag)) : posts;

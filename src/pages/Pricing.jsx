@@ -8,6 +8,8 @@ import { Check, CheckCircle2, AlertCircle } from 'lucide-react';
 import Navbar from '../components/NavBar';
 import { PageHeader, Tag, Button, SiteFooter } from '../components/ui';
 import { CreditsArt } from './home/Illustrations';
+import usePageTitle from '../hooks/usePageTitle';
+import { listPage } from '../utils/listPages';
 
 const api = import.meta.env.VITE_API_URL;
 
@@ -16,6 +18,7 @@ const api = import.meta.env.VITE_API_URL;
 const PRICING_OPEN = import.meta.env.VITE_PRICING_OPEN === 'true';
 
 export default function Pricing({ open = PRICING_OPEN }) {
+  usePageTitle(listPage('pricing').name);
   return open ? <CreditPacks /> : <ComingSoon />;
 }
 
