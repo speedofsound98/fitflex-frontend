@@ -4,13 +4,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useOutletContext, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Copy, Download, ExternalLink, Pause, Play, Share2 } from 'lucide-react';
+import { Copy, Download, ExternalLink, Pause, Play, Share2, Volume2, VolumeX } from 'lucide-react';
 import authFetch from '../../utils/authFetch';
 import { browserTz } from '../../utils/runFormat';
 import { Button, EmptyState } from '../../components/ui';
 import { BackLink, Panel, outlineBtn } from '../../components/running/RunUi';
 import { RunArt } from '../home/Illustrations';
 import { H, W, loadFonts, makeFilm } from '../../wrapped/engine';
+import { renderMusic } from '../../wrapped/music';
 import { LATEST, YEARS } from '../../wrapped/years';
 import { buildPrompt, claudeLink, readStory } from '../../wrapped/story';
 import running from '../../wrapped/sports/running';
@@ -29,25 +30,50 @@ function useSaved(key) {
   return [value, save];
 }
 
-function Player({ film, label }) {
+// The preview starts silent, as browsers require; with the sound on, the picture follows the music's clock.
+function Player({ film, tune, video, label }) {
   const { t } = useTranslation();
   const canvas = useRef(null), at = useRef(POSTER), bar = useRef(null);
   const [playing, setPlaying] = useState(() => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const [sound, setSound] = useState(false);
+  const [music, setMusic] = useState(null);         // { film, tune, buffer }
+  const speaker = useRef(null);
+  const toggleSound = () => {
+    // Made inside the tap: phones allow sound only then.
+    try { speaker.current ??= new AudioContext(); speaker.current.resume(); } catch { return; }
+    setSound(s => !s);
+  };
+  useEffect(() => () => { speaker.current?.close(); speaker.current = null; }, []);
+  useEffect(() => {
+    if (!sound || !tune) return undefined;
+    let live = true;
+    renderMusic(film, tune).then(buffer => { if (live) setMusic({ film, tune, buffer }); }).catch(() => { if (live) setSound(false); });
+    return () => { live = false; };
+  }, [sound, film, tune]);
+  const buffer = sound && tune && music?.film === film && music.tune === tune ? music.buffer : null;
   useEffect(() => {
     const ctx = canvas.current?.getContext?.('2d', { alpha: false });
     if (!ctx) return undefined;
-    let id, last;
+    let id, last, source, clock;
     const show = () => { film.draw(ctx, at.current); if (bar.current) bar.current.value = String(at.current); };
     const frame = (now) => {
-      if (last !== undefined) at.current = (at.current + Math.min(0.1, (now - last) / 1000)) % film.duration;
+      if (source) at.current = (clock.from + Math.max(0, speaker.current.currentTime - clock.since)) % film.duration;
+      else if (last !== undefined) at.current = (at.current + Math.min(0.1, (now - last) / 1000)) % film.duration;
       last = now;
       show();
       id = requestAnimationFrame(frame);
     };
     if (at.current >= film.duration) at.current = 0;
+    if (playing && buffer && speaker.current) {
+      source = speaker.current.createBufferSource();
+      source.buffer = buffer; source.loop = true;
+      source.connect(speaker.current.destination);
+      source.start(0, at.current);
+      clock = { from: at.current, since: speaker.current.currentTime };
+    }
     if (playing) id = requestAnimationFrame(frame); else show();
-    return () => cancelAnimationFrame(id);
-  }, [film, playing]);
+    return () => { cancelAnimationFrame(id); source?.stop(); };
+  }, [film, playing, buffer]);
   return (
     <div className="mx-auto w-full max-w-[20rem]">
       <canvas ref={canvas} width={W} height={H} role="img" aria-label={label} onClick={() => setPlaying(p => !p)}
@@ -58,46 +84,66 @@ function Player({ film, label }) {
         </button>
         <input ref={bar} type="range" min="0" max={film.duration - 0.01} step="0.01" defaultValue={POSTER} aria-label={t('running.wrapped.position')} className="min-w-0 flex-1 accent-ink-900"
           onChange={(e) => { at.current = Number(e.target.value); setPlaying(false); const ctx = canvas.current?.getContext?.('2d', { alpha: false }); if (ctx) film.draw(ctx, at.current); }} />
+        {tune && (
+          <button type="button" onClick={toggleSound} aria-pressed={sound} aria-label={t('running.wrapped.sound')} title={t('running.wrapped.sound')} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-900 hover:bg-ink-100">
+            {sound ? <Volume2 className="h-5 w-5" aria-hidden="true" /> : <VolumeX className="h-5 w-5" aria-hidden="true" />}
+          </button>
+        )}
+        <button type="button" onClick={video.download} disabled={video.state === 'making'} aria-label={t('running.wrapped.downloadVideo')} title={t('running.wrapped.downloadVideo')} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-900 hover:bg-ink-100">
+          {video.state === 'making'
+            ? <span className="text-xs font-bold tabular-nums" aria-hidden="true">{Math.round(video.progress * 100)}%</span>
+            : <Download className="h-5 w-5" aria-hidden="true" />}
+        </button>
       </div>
     </div>
   );
 }
 
-// One button makes the file and saves it. After that: the phone's share sheet where there is one, and saving again.
-function MakeVideo({ film, name }) {
-  const { t } = useTranslation();
+// The file, made once and shared by the preview's download button and the panel's "Make the video".
+function useVideo({ film, tune, name }) {
   const [state, setState] = useState('idle');       // idle | making | ready | unsupported | failed
   const [progress, setProgress] = useState(0);
-  const [file, setFile] = useState(null);           // { file, url }
+  const [file, setFile] = useState(null);           // { file, url, silent }
   const stop = useRef(null);
   // A change to the film makes the finished file old.
-  useEffect(() => { setState('idle'); setFile(null); return () => stop.current?.abort(); }, [film]);
+  useEffect(() => { setState('idle'); setFile(null); return () => stop.current?.abort(); }, [film, tune]);
   useEffect(() => () => { if (file) URL.revokeObjectURL(file.url); }, [file]);
-  const make = async () => {
+  const save = (url) => {
+    const link = document.createElement('a');
+    link.href = url; link.download = name;
+    document.body.append(link); link.click(); link.remove();
+  };
+  const make = async ({ andSave = false } = {}) => {
     setState('making'); setProgress(0);
     const control = new AbortController();
     stop.current = control;
     try {
       const { canExport, exportVideo } = await import('../../wrapped/exportVideo');
       if (!(await canExport())) { if (!control.signal.aborted) setState('unsupported'); return; }
-      const blob = await exportVideo(film, { onProgress: p => { if (!control.signal.aborted) setProgress(p); }, signal: control.signal });
+      const { blob, silent } = await exportVideo(film, { tune, onProgress: p => { if (!control.signal.aborted) setProgress(p); }, signal: control.signal });
       if (control.signal.aborted) return;
-      const made = new File([blob], name, { type: 'video/mp4' });
       const url = URL.createObjectURL(blob);
-      setFile({ file: made, url });
+      setFile({ file: new File([blob], name, { type: 'video/mp4' }), url, silent });
       setState('ready');
-      const link = document.createElement('a');
-      link.href = url; link.download = name;
-      document.body.append(link); link.click(); link.remove();
+      if (andSave) save(url);
     } catch (e) { if (e.name !== 'AbortError' && !control.signal.aborted) setState('failed'); }
   };
+  const download = () => (file ? save(file.url) : make({ andSave: true }));
+  const cancel = () => { stop.current?.abort(); setState('idle'); };
+  return { state, progress, file, make, download, cancel };
+}
+
+// Making the file and getting it out: the phone's share sheet where there is one, a download everywhere.
+function MakeVideo({ video, tune, name }) {
+  const { t } = useTranslation();
+  const { state, progress, file, make, cancel } = video;
   const share = () => navigator.share({ files: [file.file] }).catch(() => {});
   if (state === 'making') {
     return (
       <div className="space-y-2">
         <p role="status" className="text-sm font-semibold text-ink-900">{t('running.wrapped.making', { pct: Math.round(progress * 100) })}</p>
         <progress value={progress} max="1" className="h-3 w-full accent-ink-900" aria-label={t('running.wrapped.make')} />
-        <button type="button" onClick={() => { stop.current.abort(); setState('idle'); }} className={`${outlineBtn} min-h-11`}>{t('common.cancel')}</button>
+        <button type="button" onClick={cancel} className={`${outlineBtn} min-h-11`}>{t('common.cancel')}</button>
       </div>
     );
   }
@@ -110,14 +156,13 @@ function MakeVideo({ film, name }) {
           {canShare && <Button onClick={share}><Share2 className="h-4 w-4" aria-hidden="true" /> {t('running.wrapped.share')}</Button>}
           <a href={file.url} download={name} className={`${outlineBtn} min-h-11`}><Download className="h-4 w-4" aria-hidden="true" /> {t('running.wrapped.download')}</a>
         </div>
-        <p className="text-sm text-ink-600">{t('running.wrapped.music')}</p>
+        {(file.silent || !tune) && <p className="text-sm text-ink-600">{t(file.silent ? 'running.wrapped.noMusic' : 'running.wrapped.silent')}</p>}
       </div>
     );
   }
   return (
     <div className="space-y-2">
-      <Button onClick={make}><Download className="h-4 w-4" aria-hidden="true" /> {t('running.wrapped.make')}</Button>
-      {state === 'idle' && <p className="text-sm text-ink-600">{t('running.wrapped.makeHint')}</p>}
+      <Button onClick={() => make()}>{t('running.wrapped.make')}</Button>
       {state === 'unsupported' && <p role="alert" className="text-sm text-red-700">{t('running.wrapped.unsupported')}</p>}
       {state === 'failed' && <p role="alert" className="text-sm text-red-700">{t('running.wrapped.failed')}</p>}
     </div>
@@ -201,6 +246,10 @@ export default function Wrapped() {
     return makeFilm({ sport: running, look, scenes, data, lang, words: runningWords(data, { t, locale, unit, lines: story?.lines || {} }) });
   }, [possible, hidden, story, look, data, lang, locale, unit, t, fonts]);
 
+  const tune = saved.music === false ? null : running.music[look];
+  const name = `fitflex-${SPORT}-${year}.mp4`;
+  const video = useVideo({ film, tune, name });
+
   const back = <BackLink to="/running">{t('running.run.back')}</BackLink>;
   if (state === 'missing' || state === 'error' || (state === 'ok' && !data.runs)) {
     const key = state === 'ok' ? 'empty' : state;
@@ -228,10 +277,10 @@ export default function Wrapped() {
       <h2 className="text-2xl font-bold text-ink-900">{t('running.wrapped.title', { year })}</h2>
       {!data.complete && <p className="!mt-1 text-sm text-ink-600">{t('running.wrapped.soFar', { year })}</p>}
       <div className="grid items-start gap-6 md:grid-cols-[20rem_minmax(0,1fr)]">
-        <Player film={film} label={t('running.wrapped.aria', { year, count: data.runs })} />
+        <Player film={film} tune={tune} video={video} label={t('running.wrapped.aria', { year, count: data.runs })} />
         <div className="min-w-0 space-y-5">
           <Panel className="space-y-5">
-            <MakeVideo film={film} name={`fitflex-${SPORT}-${year}.mp4`} />
+            <MakeVideo video={video} tune={tune} name={name} />
             <fieldset>
               <legend className="text-sm font-semibold text-ink-700">{t('running.wrapped.colours')}</legend>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -244,6 +293,9 @@ export default function Wrapped() {
                 ))}
               </div>
             </fieldset>
+            <label className="flex min-h-11 items-center gap-2.5 text-sm font-semibold text-ink-900">
+              <input type="checkbox" checked={!!tune} onChange={() => save({ music: !tune })} className="h-5 w-5 accent-ink-900" /> {t('running.wrapped.withMusic')}
+            </label>
             <fieldset>
               <legend className="text-sm font-semibold text-ink-700">{t('running.wrapped.scenesTitle')}</legend>
               <div className="mt-1 grid gap-x-4 sm:grid-cols-2">
