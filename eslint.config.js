@@ -5,6 +5,16 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import react from 'eslint-plugin-react'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
+// .btn-pop (index.css) sets its own display, which beats Tailwind's `hidden`: the button would still show, and on
+// a phone it once pushed the menu off the screen. `!hidden` (for example max-sm:!hidden) does work.
+const POP = '/(^|\\s)btn-pop(\\s|$)/'
+const HIDDEN = '/(^|\\s)([a-z0-9-]+:)*hidden(\\s|$)/'
+const hiddenPop = [
+  `Literal[value=${POP}][value=${HIDDEN}]`,
+  `TemplateLiteral:has(TemplateElement[value.raw=${POP}]):has(TemplateElement[value.raw=${HIDDEN}])`,
+  `JSXOpeningElement[name.name='Button'] > JSXAttribute[name.name='className'] :matches(Literal[value=${HIDDEN}], TemplateElement[value.raw=${HIDDEN}])`,
+].map(selector => ({ selector, message: '.btn-pop ignores `hidden`. Use `!hidden`, for example max-sm:!hidden.' }))
+
 export default defineConfig([
   globalIgnores(['dist']),
   {
@@ -34,6 +44,7 @@ export default defineConfig([
       'react/jsx-no-script-url': 'error',
       // Only BlogPost.jsx may use it (server-sanitized HTML), and it's marked inline.
       'react/no-danger': 'error',
+      'no-restricted-syntax': ['error', ...hiddenPop],
       // Leaflet (and its CSS) loads only inside the running map components, which
       // are lazy-loaded so the map bundle never reaches other pages.
       'no-restricted-imports': ['error', {
