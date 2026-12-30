@@ -57,15 +57,20 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers() })
 
 describe('training plan', () => {
-  it('opens on this week alone; the other weeks and the chart are behind one button', async () => {
+  it('opens on this week, steps to the others, and shows the whole plan on request', async () => {
     open()
-    expect(await screen.findByText('running.thisWeek')).toBeInTheDocument()
-    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(1)
+    expect(await screen.findByRole('heading', { level: 3, name: 'running.thisWeek' })).toBeInTheDocument()
     expect(screen.getByText('8.2 / 18 km')).toBeInTheDocument()
-    expect(screen.queryByText('running.plan.perWeek km')).toBeNull()
-    fireEvent.click(button('running.plan.showAll 10'))
-    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(10)
-    expect(screen.getByText('running.plan.perWeek km')).toBeInTheDocument()
+    expect(screen.getByText('Legs')).toBeInTheDocument()
+    fireEvent.click(button('running.plan.nextWeek'))
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('running.plan.week 7')
+    fireEvent.click(button('running.plan.backToNow'))
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('running.thisWeek')
+    fireEvent.click(button('running.plan.wholePlan'))
+    expect(screen.getAllByRole('listitem')).toHaveLength(10)
+    fireEvent.click(button(/^running\.plan\.week 10/))
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('running.plan.week 10')
+    expect(button('running.plan.nextWeek')).toBeDisabled()
   })
 
   it('tapping a session edits it in place and saves only that change', async () => {
@@ -73,7 +78,7 @@ describe('training plan', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^Wed/ }))
     expect(screen.getByRole('link', { name: 'running.plan.suggest' })).toHaveAttribute('href', '/running/routes/new?suggest=1&km=10')
     fireEvent.change(document.getElementById('amount-t5'), { target: { value: '12' } })
-    fireEvent.change(document.getElementById('day-t5'), { target: { value: '3' } })
+    fireEvent.click(button(/^Thursday/))
     fireEvent.click(button('common.save'))
     fireEvent.click(await screen.findByRole('button', { name: 'running.plan.makeUsual' }))
     await waitFor(() => expect(sent('PUT')).toHaveLength(2))
@@ -92,7 +97,7 @@ describe('training plan', () => {
     fireEvent.click(button('common.save'))
     await waitFor(() => expect(sent('PUT')[0]?.body.weeks[5].sessions).toHaveLength(4))
     expect(sent('PUT')[0].body.weeks[5].sessions[3]).toMatchObject({ type: 'yoga', day: 1 })
-    fireEvent.click(await screen.findByRole('button', { name: /types\.yoga running/ }).catch(() => screen.findByRole('button', { name: /^Tue/ })))
+    fireEvent.click(await screen.findByRole('button', { name: /^running\.plan\.today/ }))
     fireEvent.click(button('running.plan.remove'))
     fireEvent.click(await screen.findByRole('button', { name: 'running.plan.undo' }))
     await waitFor(() => expect(sent('PUT').map(c => c.body.weeks[5].sessions.length)).toEqual([4, 3, 4]))

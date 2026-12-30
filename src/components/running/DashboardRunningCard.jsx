@@ -3,10 +3,12 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Clapperboard } from 'lucide-react';
 import authFetch from '../../utils/authFetch';
 import { browserTz, formatDistance, formatPace, toUnit } from '../../utils/runFormat';
 import { RunArt } from '../../pages/home/Illustrations';
+import { localToday } from '../../utils/trainingPlan';
+import { yearInSeason } from '../../wrapped/years';
 import PlanNext from './PlanNext';
 import { RUN } from './RunUi';
 
@@ -15,6 +17,7 @@ const api = import.meta.env.VITE_API_URL;
 export default function DashboardRunningCard() {
   const { t, i18n } = useTranslation();
   const locale = i18n.language === 'he' ? 'he-IL' : 'en-US';
+  const wrapped = yearInSeason(localToday());
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
 
@@ -117,6 +120,13 @@ export default function DashboardRunningCard() {
           </Link>
         )}
       </div>
+      {last && wrapped && (
+        <Link to={`/running/wrapped/${wrapped}`} className="flex min-h-11 items-center gap-2 border-t-2 border-ink-100 px-5 py-2 text-sm font-bold text-ink-900 hover:underline sm:px-6">
+          <Clapperboard className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <span className="min-w-0 flex-1">{t('running.wrapped.banner', { year: wrapped })}</span>
+          <ArrowRight className="h-4 w-4 shrink-0 rtl:rotate-180" aria-hidden="true" />
+        </Link>
+      )}
       <PlanNext unit={unit} className="border-t-2 border-ink-100 px-5 py-2 sm:px-6" />
     </section>
   );

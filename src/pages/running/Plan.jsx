@@ -1,18 +1,18 @@
-// src/pages/running/Plan.jsx — /running/plan: the member's training plan. Opens on this week alone; the
-// other weeks and the chart are behind one button. Tapping a session edits it. Several named
+// src/pages/running/Plan.jsx — /running/plan: the member's training plan. Opens on this week, with arrows to the
+// others; the whole plan at a glance is one tap away. Tapping a session edits it. Several named
 // plans, one of them the main one. Spreadsheets only come in and go out (the ⋯ menu).
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, Download, Ellipsis, LogOut, Pencil, Plus, Trash2, Upload, Users } from 'lucide-react';
 import authFetch from '../../utils/authFetch';
-import { browserTz, formatDistance } from '../../utils/runFormat';
+import { browserTz } from '../../utils/runFormat';
 import {
-  PHASES, addDays, currentWeek, emptySession, emptyWeek, fieldCls, phaseLabel, plannedKm, sessionDate, shortDate,
-  snapStart, weekStart, weekdayOf,
+  PHASES, currentWeek, emptySession, emptyWeek, fieldCls, phaseLabel, sessionDate, shortDate, snapStart, weekdayOf,
 } from '../../utils/trainingPlan';
 import { Button, EmptyState, Tag } from '../../components/ui';
 import { Panel, outlineBtn } from '../../components/running/RunUi';
+import PlanOverview from '../../components/running/PlanOverview';
 import PlanWeek from '../../components/running/PlanWeek';
 import { ImportDialog, NewPlanDialog, PeopleDialog, UsualDays } from '../../components/running/PlanDialogs';
 import { RunArt } from '../home/Illustrations';
@@ -58,32 +58,6 @@ function Menu({ label, trigger, triggerClass, align = 'end', children }) {
 }
 const itemCls = 'flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-start text-sm font-semibold text-ink-900 hover:bg-ink-50';
 
-// Kilometres per week (sessions per week in a plan without running); a bar opens its week.
-function PlanShape({ plan, now, unit, onPick }) {
-  const { t } = useTranslation();
-  const km = plan.weeks.map(plannedKm);
-  const byKm = km.some(Boolean);
-  const values = byKm ? km : plan.weeks.map(w => w.sessions.length);
-  const max = Math.max(...values, 1);
-  return (
-    <div>
-      {/* time runs left→right in every language, like the weekly chart */}
-      <div dir="ltr" className="flex h-24 items-end gap-0.5 sm:gap-1">
-        {values.map((v, i) => {
-          const label = `${t('running.plan.week', { n: i + 1 })}: ${byKm ? formatDistance(v * 1000, unit, { digits: 1 }) : t('running.plan.nSessions', { count: v })}`;
-          return (
-            <button key={i} type="button" onClick={() => onPick(i)} aria-label={label} title={label} className="group flex h-full min-w-0 flex-1 items-end rounded">
-              <span style={{ height: `${Math.max(4, (v / max) * 100)}%` }}
-                className={`block w-full rounded-t ${i === now ? 'bg-brand-500' : i < now ? 'bg-ink-300' : 'bg-ink-200'} group-hover:opacity-70`} />
-            </button>
-          );
-        })}
-      </div>
-      <p className="mt-1.5 text-center text-xs text-ink-500">{byKm ? t('running.plan.perWeek', { unit }) : t('running.plan.sessionsPerWeek')}</p>
-    </div>
-  );
-}
-
 export default function Plan() {
   const { t, i18n } = useTranslation();
   const { prefs } = useOutletContext();
@@ -95,7 +69,8 @@ export default function Plan() {
   const [list, setList] = useState(null);          // { plans, main_id }
   const [plan, setPlan] = useState(null);          // as saved
   const [draft, setDraft] = useState(null);        // while editing; id null = a new plan
-  const [openWeeks, setOpenWeeks] = useState(new Set());
+  const [week, setWeekShown] = useState(0);        // the week on screen
+  const [openWeeks, setOpenWeeks] = useState(new Set()); // while editing the whole plan
   const [openSession, setOpenSession] = useState(null);
   const [showAll, setShowAll] = useState(false);
   const [dialog, setDialog] = useState(null);      // 'new' | { drafts }
@@ -117,7 +92,7 @@ export default function Plan() {
   const show = useCallback((p) => {
     loadedId.current = p.id;
     setPlan(p);
-    setOpenWeeks(new Set([Math.min(Math.max(currentWeek(p), 0), p.weeks.length - 1)]));
+    setWeekShown(Math.min(Math.max(currentWeek(p), 0), p.weeks.length - 1));
     setOpenSession(null);
     setShowAll(false);
   }, []);
@@ -245,7 +220,7 @@ export default function Plan() {
     setOpenWeeks(o => new Set([...o, draft.weeks.length]));
     setDraft(d => ({ ...d, weeks: [...d.weeks, emptyWeek(d.days)] }));
   };
-  const startEdit = () => { setError(null); setOpenSession(null); setDraft(structuredClone(plan)); };
+  const startEdit = () => { setError(null); setOpenSession(null); setOpenWeeks(new Set([from])); setDraft(structuredClone(plan)); };
   const stopEdit = () => {
     if (JSON.stringify(draft) !== JSON.stringify(plan) && !confirm(t('running.plan.discard'))) return;
     setDraft(null); setNotice(null); setError(null);
@@ -325,17 +300,15 @@ export default function Plan() {
   // ---------- page ----------
   const p = draft || plan;
   const now = p ? currentWeek(p) : 0;
-  const jump = (i) => {
-    setOpenWeeks(o => new Set([...o, i]));
-    setTimeout(() => document.getElementById(`week-${i}`)?.scrollIntoView({ block: 'center' }), 0);
-  };
+  const from = p ? Math.min(week, p.weeks.length - 1) : 0;
+  const goTo = (i) => { setWeekShown(i); setOpenSession(null); setShowAll(false); };
   const toggleWeek = (i) => setOpenWeeks(o => { const n = new Set(o); if (!n.delete(i)) n.add(i); return n; });
 
   const shared = (
     <>
       <input ref={fileRef} type="file" accept=".xlsx,.csv" className="hidden" onChange={readFile} aria-label={t('running.plan.importExcel')} />
       {dialog === 'new' && <NewPlanDialog locale={locale} onClose={() => setDialog(null)} onImport={pickFile}
-        onCreate={(d) => { setDialog(null); setError(null); setOpenWeeks(new Set([0])); setShowAll(false); setDraft(d); }} />}
+        onCreate={(d) => { setDialog(null); setError(null); setWeekShown(0); setOpenWeeks(new Set([0])); setShowAll(false); setDraft(d); }} />}
       {dialog?.drafts && <ImportDialog drafts={dialog.drafts} current={plan?.owned === false ? null : plan} locale={locale} onSave={saveImport} onClose={() => setDialog(null)} />}
       {dialog === 'people' && plan && <PeopleDialog plan={plan} onInvite={invitePerson} onRemove={removePerson} onClose={() => setDialog(null)} />}
       {error && (
@@ -374,8 +347,7 @@ export default function Plan() {
   const total = p.weeks.length;
   const main = p.id === list?.main_id;
   const owned = p.owned !== false, people = p.people || [];
-  const from = Math.min(Math.max(now, 0), total - 1);
-  const visible = p.weeks.map((_, i) => i).filter(i => showAll || i === from || (editing && openWeeks.has(i)));
+  const visible = editing ? p.weeks.map((_, i) => i).filter(i => showAll || i === from || openWeeks.has(i)) : showAll ? [] : [from];
   const race = p.weeks.map((w, i) => ({ i, s: w.sessions.find(s => s.type === 'race') })).filter(x => x.s).pop();
   const summary = [
     now < 0 ? t('running.plan.starts', { date: shortDate(p.start_date, locale) }) : now >= total ? t('running.plan.finished') : t('running.plan.weekOf', { n: now + 1, total }),
@@ -387,8 +359,8 @@ export default function Plan() {
       {shared}
       <datalist id="plan-phases">{[...new Set([...PHASES, ...p.weeks.map(w => w.phase)].map(x => phaseLabel(t, x)))].filter(Boolean).map(x => <option key={x} value={x} />)}</datalist>
       <header>
-        <div className="relative flex flex-wrap items-center gap-2">
-          <div className="me-auto min-w-0">
+        <div className="relative flex items-center gap-2">
+          <div className="min-w-0 flex-1">
             {editing ? <h2 dir="auto" className="text-2xl font-bold text-ink-900">{draft.id ? t('running.plan.editTitle') : t('running.plan.new')}</h2> : (
               <h2 className="text-2xl font-bold text-ink-900">
                 <Menu align="start" triggerClass="flex min-h-11 items-center gap-1.5 text-start" trigger={<><bdi className="break-words">{p.name}</bdi> <ChevronDown className="h-5 w-5 shrink-0" aria-hidden="true" /></>}>
@@ -404,7 +376,7 @@ export default function Plan() {
           </div>
           {!editing && (
             <>
-              {!main && <button type="button" onClick={makeMain} className={`${outlineBtn} min-h-11`}>{t('running.plan.makeMain')}</button>}
+              {!people.length && <button type="button" onClick={() => setDialog('people')} aria-label={t('running.together.planTitle')} title={t('running.together.planTitle')} className={`${outlineBtn} h-11 w-11 !px-0`}><Users className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" /></button>}
               <Menu label={t('running.plan.options')} trigger={<Ellipsis className="h-5 w-5" aria-hidden="true" />} triggerClass={`${outlineBtn} h-11 w-11 !px-0`}>
                 {owned && <button type="button" className={itemCls} onClick={startEdit}><Pencil className="h-4 w-4" aria-hidden="true" /> {t('running.plan.editWhole')}</button>}
                 <button type="button" className={itemCls} onClick={() => setDialog('people')}><Users className="h-4 w-4" aria-hidden="true" /> {t('running.together.planTitle')}</button>
@@ -419,10 +391,11 @@ export default function Plan() {
           )}
         </div>
         <p className="mt-1 text-ink-600">{summary}</p>
-        {!editing && (
+        {!editing && !main && <button type="button" onClick={makeMain} className={`${outlineBtn} mt-2 min-h-11`}>{t('running.plan.makeMain')}</button>}
+        {!editing && people.length > 0 && (
           <button type="button" onClick={() => setDialog('people')} className="inline-flex min-h-11 max-w-full items-center gap-1.5 text-start text-sm font-bold text-brand-700 hover:underline dark:text-brand-300">
             <Users className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            <bdi className="min-w-0 truncate">{people.length ? t('running.together.with', { names: people.map(x => (x.status === 'pending' ? `${x.name} (${t('running.together.waiting')})` : x.name)).join(', ') }) : t('running.together.planTitle')}</bdi>
+            <bdi className="min-w-0 truncate">{t('running.together.with', { names: people.map(x => (x.status === 'pending' ? `${x.name} (${t('running.together.waiting')})` : x.name)).join(', ') })}</bdi>
           </button>
         )}
       </header>
@@ -444,18 +417,19 @@ export default function Plan() {
             <UsualDays days={draft.days} locale={locale} onChange={days => setDraft(d => ({ ...d, days }))} />
           </div>
         </Panel>
-      ) : showAll && (
-        <div>
-          <PlanShape plan={p} now={now} unit={unit} onPick={jump} />
-          <p dir="ltr" className="-mt-5 flex justify-between text-xs text-ink-500">
-            <bdi>{shortDate(p.start_date, locale)}</bdi><bdi>{shortDate(addDays(weekStart(p, total - 1), 6), locale)}</bdi>
-          </p>
+      ) : (
+        <div role="group" aria-label={t('running.plan.view')} className="grid grid-cols-2 gap-1 rounded-full border-2 border-ink-900 bg-surface p-1">
+          {[[false, t('running.plan.oneWeek')], [true, t('running.plan.wholePlan')]].map(([all, text]) => (
+            <button key={text} type="button" aria-pressed={showAll === all} onClick={() => setShowAll(all)}
+              className={`min-h-11 rounded-full px-3 text-sm font-bold ${showAll === all ? 'bg-ink-900 text-cream' : 'text-ink-700 hover:bg-ink-100'}`}>{text}</button>
+          ))}
         </div>
       )}
 
+      {!editing && showAll && <PlanOverview plan={p} now={now} unit={unit} locale={locale} onPick={goTo} />}
       <div className="space-y-3">
         {visible.map(i => (
-          <PlanWeek key={i} plan={p} index={i} isNow={i === now} past={i < now} unit={unit} locale={locale}
+          <PlanWeek key={i} onGo={goTo} plan={p} index={i} isNow={i === now} past={i < now} unit={unit} locale={locale}
             open={openWeeks.has(i)} onToggle={() => toggleWeek(i)} openSession={openSession}
             onOpenSession={sid => setOpenSession(o => (o === sid ? null : sid))} onTick={tick} onUnlink={unlink} onSave={saveSession} onRemove={removeSession} onMine={saveMine} busy={busy === 'tick'} edit={edit} />
         ))}
@@ -466,7 +440,10 @@ export default function Plan() {
             <Pencil className="h-4 w-4" aria-hidden="true" /> {t('running.plan.editWhole')}
           </button>
         )}
-        {(showAll || visible.length < total) && (
+        {!editing && !showAll && now >= 0 && now < total && from !== now && (
+          <button type="button" onClick={() => goTo(now)} className="min-h-11 text-sm font-bold text-brand-700 hover:underline dark:text-brand-300">{t('running.plan.backToNow')}</button>
+        )}
+        {editing && (showAll || visible.length < total) && (
           <button type="button" onClick={() => setShowAll(v => !v)} className="min-h-11 text-sm font-bold text-brand-700 hover:underline dark:text-brand-300">
             {showAll ? t('running.plan.showThisWeek') : t('running.plan.showAll', { count: total })}
           </button>

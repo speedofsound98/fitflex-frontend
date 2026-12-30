@@ -655,8 +655,6 @@
       "finished": "Finished",
       "raceOn": "race on {{date}}",
       "week": "Week {{n}}",
-      "perWeek": "{{unit}} per week",
-      "sessionsPerWeek": "Sessions per week",
       "showAll": "Show all {{count}} weeks",
       "nWeeks_one": "{{count}} week",
       "nWeeks_other": "{{count}} weeks",
@@ -754,7 +752,13 @@
       "remove": "Remove",
       "savedShort": "Saved",
       "editWhole": "Edit whole plan",
-      "showThisWeek": "Show only this week"
+      "showThisWeek": "Show only this week",
+      "view": "View",
+      "oneWeek": "Week by week",
+      "wholePlan": "Whole plan",
+      "previousWeek": "Previous week",
+      "nextWeek": "Next week",
+      "backToNow": "Back to this week"
     },
     "together": {
       "title": "Ran with",
