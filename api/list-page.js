@@ -1,4 +1,4 @@
-// GET /studios, /pricing, /blog and /he/blog (rewritten here by vercel.json) → the app with the
+// GET /studios, /pricing, and /blog and /privacy in both languages (rewritten here by vercel.json) → the app with the
 // page's own title, description and canonical address in the HTML. Served as plain index.html
 // they carried the home page's canonical, which tells Google they are copies of the home page.
 // The app fills in the content; no backend call, so a sleeping API can't slow these pages.
@@ -12,7 +12,7 @@ import { CACHE_OK, CACHE_SHORT } from './studio-page.js';
 export function renderListPage(indexHtml, page) {
   const url = `${SITE_URL}${page.path}`;
   const alternates = page.translated
-    ? [['en', listPage('blog', 'en').path], ['he', listPage('blog', 'he').path], ['x-default', listPage('blog', 'en').path]]
+    ? [['en', page.paths.en], ['he', page.paths.he], ['x-default', page.paths.en]]
     : [];
   const head = [
     `<title>${esc(page.title)}</title>`,

@@ -12,7 +12,7 @@ import Toggle from '../components/Toggle';
 import usePageTitle from '../hooks/usePageTitle';
 import AppointmentMatrix from '../components/AppointmentMatrix';
 import { inputClass } from '../components/AuthShell';
-import { Button, Tag, PageHeader, EmptyState } from '../components/ui';
+import { Button, Tag, PageHeader, EmptyState, SiteFooter } from '../components/ui';
 import { Section, TabBar, Notice, Stat, outlineBtn, textBtn, dangerTextBtn, linkCls, labelCls, thCls, tdCls } from '../components/WorkTools';
 import { StudioArt, ShiatsuArt, CreditsArt } from './home/Illustrations';
 
@@ -271,6 +271,7 @@ export default function StudioDashboard() {
   );
 
   return (
+    <>
     <div className="min-h-screen bg-paper">
       <Navbar />
       {/* English-only page, like the studio settings: keep it left-to-right in Hebrew too. */}
@@ -760,5 +761,7 @@ export default function StudioDashboard() {
 
       </div>
     </div>
+    <SiteFooter />
+    </>
   );
 }

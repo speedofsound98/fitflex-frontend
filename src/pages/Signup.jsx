@@ -14,7 +14,7 @@ import { saveUserKinds } from '../utils/userKinds';
 const KIND_ART = { run: RunArt, yoga: YogaArt, shiatsu: ShiatsuArt, pilates: PilatesArt, lift: LiftArt };
 
 export default function Signup() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   usePageTitle('Sign up');
   const [searchParams] = useSearchParams();
   const [role, setRole] = useState(searchParams.get('role') === 'studio' ? 'studio' : 'user');
@@ -123,6 +123,7 @@ export default function Signup() {
         <Button type="submit" disabled={loading} className="w-full mt-2">
           {loading ? t('auth.creatingAccount') : (role === 'user' ? t('auth.signupAsMember') : t('auth.signupAsStudio'))}
         </Button>
+        <p className="text-center text-xs text-ink-600">{t('auth.privacyNote')} <Link to={i18n?.language?.startsWith('he') ? '/he/privacy' : '/privacy'} className="font-bold text-brand-700 hover:underline dark:text-brand-400">{t('footer.privacy')}</Link></p>
       </form>
     </AuthShell>
   );

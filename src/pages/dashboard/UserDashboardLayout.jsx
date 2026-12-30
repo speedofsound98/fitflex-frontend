@@ -5,7 +5,7 @@ import { useNavigate, NavLink, Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { LayoutDashboard, Dumbbell, Building2, Ticket, Footprints, CheckCircle2, AlertCircle } from 'lucide-react';
 import Navbar from '../../components/NavBar';
-import { PageHeader } from '../../components/ui';
+import { PageHeader, SiteFooter } from '../../components/ui';
 import usePageTitle from '../../hooks/usePageTitle';
 
 export default function UserDashboardLayout() {
@@ -102,6 +102,7 @@ export default function UserDashboardLayout() {
     }`;
 
   return (
+    <>
     <div className="min-h-screen bg-paper">
       <Navbar />
       <div className="pt-28 pb-16 px-4 max-w-6xl mx-auto">
@@ -134,5 +135,7 @@ export default function UserDashboardLayout() {
         <Outlet context={ctx} />
       </div>
     </div>
+    <SiteFooter />
+    </>
   );
 }

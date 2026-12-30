@@ -293,6 +293,7 @@ export default function HomeWorld({ onSimple }) {
       )}
 
       <p className="absolute bottom-3 start-5 text-xs text-ink-700/80 pointer-events-none">{t('landing.world.controls')}</p>
+      <Link to={rtl ? '/he/privacy' : '/privacy'} className="absolute bottom-1.5 end-5 py-1.5 text-xs font-semibold text-ink-800 hover:underline">{t('footer.privacy')}</Link>
 
       {intro && (
         <div className="absolute inset-0 grid place-items-center bg-ink-900/10">

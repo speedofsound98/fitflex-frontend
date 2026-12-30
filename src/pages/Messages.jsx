@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { ArrowLeft, MessageCircle, Send } from 'lucide-react';
 import Navbar from '../components/NavBar';
 import { inputClass } from '../components/AuthShell';
-import { PageHeader, EmptyState, Button, Tag } from '../components/ui';
+import { PageHeader, EmptyState, Button, Tag, SiteFooter } from '../components/ui';
 import { PackArt } from './home/Illustrations';
 import usePageTitle from '../hooks/usePageTitle';
 
@@ -100,6 +100,7 @@ export default function Messages() {
   const hasActive = !!(activeType && activeId);
 
   return (
+    <>
     <div className="min-h-screen bg-paper">
       <Navbar />
       <main className="pt-28 pb-16 px-4 max-w-5xl mx-auto">
@@ -205,5 +206,7 @@ export default function Messages() {
         )}
       </main>
     </div>
+    <SiteFooter />
+    </>
   );
 }

@@ -3,7 +3,7 @@
 // backend API and the deployment's own index.html faked.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import studioPage, { CACHE_OK, CACHE_SHORT } from './studio-page.js'
-import sitemap, { buildSitemap } from './sitemap.js'
+import sitemap, { buildSitemap, STATIC_PAGES } from './sitemap.js'
 import { resetIndexCache } from './_lib/fetching.js'
 import { SITE_URL } from '../src/utils/studioPage.js'
 import { JSDOM } from 'jsdom'
@@ -186,7 +186,7 @@ describe('api/sitemap', () => {
     expect(res.headers['cache-control']).toContain('s-maxage=3600')
     const xml = res.body
     expect(xml).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"')
-    for (const p of ['/', '/studios', '/pricing', '/blog', '/he/blog', '/blog/first-run', '/studios/laurence-berman', '/he/studios/laurence-berman']) {
+    for (const p of ['/', '/studios', '/pricing', '/blog', '/he/blog', '/privacy', '/he/privacy', '/blog/first-run', '/studios/laurence-berman', '/he/studios/laurence-berman']) {
       expect(xml).toContain(`<loc>${SITE_URL}${p}</loc>`)
     }
     expect(xml.match(/<loc>[^<]*laurence-berman<\/loc>/g)).toHaveLength(2)
@@ -197,7 +197,7 @@ describe('api/sitemap', () => {
     // well-formed XML
     const doc = new (await import('jsdom')).JSDOM(xml, { contentType: 'application/xml' }).window.document
     expect(doc.querySelector('parsererror')).toBeNull()
-    expect(doc.getElementsByTagName('url')).toHaveLength(5 + 2 + 1)
+    expect(doc.getElementsByTagName('url')).toHaveLength(STATIC_PAGES.length + 2 + 1)
   })
 
   it('API down → static pages only, with a short cache', async () => {
@@ -205,7 +205,7 @@ describe('api/sitemap', () => {
     await sitemap(req('/api/sitemap'), res, { fetchImpl: fakeFetch({ apiDown: true }) })
     expect(res.statusCode).toBe(200)
     expect(res.headers['cache-control']).toBe('public, max-age=0, s-maxage=60')
-    expect(res.body.match(/<url>/g)).toHaveLength(5)
+    expect(res.body.match(/<url>/g)).toHaveLength(STATIC_PAGES.length)
   })
 
   it('escapes and skips bad entries', () => {

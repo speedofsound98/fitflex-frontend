@@ -19,7 +19,7 @@ const PACKS = [
 function renderAt(url = '/pricing') {
   render(<MemoryRouter initialEntries={[url]}><Pricing open /></MemoryRouter>)
 }
-const packCards = () => screen.getAllByRole('listitem')
+const packCards = () => within(screen.getByRole('main')).getAllByRole('listitem')
 
 beforeEach(() => {
   authFetch.mockReset()

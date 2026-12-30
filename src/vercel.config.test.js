@@ -92,6 +92,8 @@ describe('vercel.json', () => {
     expect(destinationFor('/pricing')).toBe('/api/list-page?list=pricing&lang=en')
     expect(destinationFor('/blog')).toBe('/api/list-page?list=blog&lang=en')
     expect(destinationFor('/he/blog')).toBe('/api/list-page?list=blog&lang=he')
+    expect(destinationFor('/privacy')).toBe('/api/list-page?list=privacy&lang=en')
+    expect(destinationFor('/he/privacy')).toBe('/api/list-page?list=privacy&lang=he')
     // index.html has the home page's canonical, so only the home page may be served from it.
     for (const { loc } of STATIC_PAGES) {
       if (loc !== '/') expect(destinationFor(loc), loc).toMatch(/^\/api\//)

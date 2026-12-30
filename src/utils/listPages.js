@@ -21,6 +21,18 @@ const PAGES = {
       description: `One ${BRAND} credit balance works at every studio. Use credits to book classes, and get them back if you cancel before the class starts.`,
     },
   },
+  privacy: {
+    en: {
+      path: '/privacy',
+      title: `Privacy Policy — ${BRAND}`,
+      description: `What ${BRAND} knows about you, why, who else sees it, and how to have it deleted.`,
+    },
+    he: {
+      path: '/he/privacy',
+      title: `מדיניות פרטיות | ${BRAND}`,
+      description: `מה ${BRAND} יודעת עליכם, למה, מי עוד רואה את זה ואיך מוחקים.`,
+    },
+  },
   blog: {
     en: {
       path: '/blog',
@@ -41,5 +53,5 @@ export function listPage(page, lang = 'en') {
   const versions = Object.hasOwn(PAGES, page) ? PAGES[page] : null;
   if (!versions) return null;
   const lg = versions[normLang(lang)] ? normLang(lang) : 'en';
-  return { ...versions[lg], lang: lg, translated: Boolean(versions.he) };
+  return { ...versions[lg], lang: lg, translated: Boolean(versions.he), paths: { en: versions.en.path, he: versions.he?.path } };
 }
