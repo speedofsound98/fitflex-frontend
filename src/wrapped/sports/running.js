@@ -4,6 +4,7 @@
 import { H, SAFE, W, clamp, easeOut, lerp } from '../engine';
 
 const ROAD = 1500;
+const STRIDE = 0.69;           // seconds for two steps; also one beat of the music, so the feet land on it
 const ink = '#15202b';
 // bg background, fg words, shadow under the big words, hot the one accent, far/near the city, road and its dashes
 const dawn = { bg: '#f2a65a', fg: '#2a1a10', shadow: '#fff1dd', hot: '#ffffff', far: '#eb9750', near: '#dd8145', road: '#3a2a22', dash: '#f6d6b0', shirt: '#ffffff', skin: '#1d2733', sun: '#ffd9a6' };
@@ -74,7 +75,7 @@ function world({ art, c, time, duration }, data, scene) {
     ctx.fillRect(0, ROAD, W, H - ROAD);
     ctx.fillStyle = c.dash;
     for (let x = -((time * 520) % 200); x < W; x += 200) ctx.fillRect(x, ROAD + 88, 104, 12);
-    const step = time * 1.45;
+    const step = time / STRIDE;
     if (busy) { runner(ctx, scene === 'close' ? 800 : 540, ROAD + 66, 1.6, step, { shirt: c.shirt, skin: c.dash }); return; }
     if (scene === 'together') runner(ctx, 330, ROAD - 122, 1.9, step + 0.12, { shirt: c.hot, skin: c.skin });
     runner(ctx, scene === 'together' ? 610 : 470, ROAD - 128, 2, step, c);
@@ -204,6 +205,12 @@ export default {
     dawn: [dawn, cream, plum, green],
     night: [night, dusk, plum],
     track: [clay, lane],
+  },
+  // The tune per look: a chord a bar, bass note first (60 = middle C). See ../music.js.
+  music: {
+    dawn: { beat: STRIDE, chords: [[36, 60, 64, 67], [43, 59, 62, 67], [45, 60, 64, 69], [41, 60, 65, 69]] },      // C G Am F
+    night: { beat: STRIDE, chords: [[45, 57, 60, 64], [41, 57, 60, 65], [36, 55, 60, 64], [43, 55, 59, 62]] },     // Am F C G
+    track: { beat: STRIDE, chords: [[38, 57, 62, 66], [47, 59, 62, 66], [43, 59, 62, 67], [45, 57, 61, 64]] },     // D Bm G A
   },
   world,
   scenes,

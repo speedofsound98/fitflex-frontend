@@ -7,6 +7,7 @@ Everything is drawn in the browser. The file is made on the member's device and 
 |---|---|
 | Which scenes, their order and length, when the link shows | `years.js` |
 | Colours, the runner, the city, how a scene looks | `sports/running.js` |
+| The music: chords and tempo per look | `music` in `sports/running.js`; the instruments are in `music.js` |
 | What a scene says, and the numbers in it | `sports/runningWords.js`, and `running.wrapped.video` in both locale files |
 | What the member's Claude is asked, and what is accepted back | `story.js` |
 | Text sizes, fonts, how scenes change | `engine.js` |
@@ -15,6 +16,9 @@ Everything is drawn in the browser. The file is made on the member's device and 
 **Next year (2027):** copy the 2026 entry in `years.js`, change the key and the two dates, and pick looks and scenes.
 A new look is a list of colour sets in `sports/running.js`; scenes take turns using them. Don't change a look 2026
 uses unless last year's videos should change too. Nothing on the server changes.
+
+**Music** is composed in the browser from the chords, so it belongs to no one else. Don't add recorded songs: that needs a licence.
+A new look needs its own line under `music`.
 
 **A new scene:** add it to `scenes` in the sport's file (`when(data)` says if there's enough data, `draw(kit, data, words)`
 draws it), its words in `runningWords.js`, a default line in both locale files, and its place in `years.js`.

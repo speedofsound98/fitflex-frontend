@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import en from '../locales/en.json';
 import he from '../locales/he.json';
 import { makeFilm } from './engine';
+import { score } from './music';
 import { YEARS, yearInSeason } from './years';
 import { buildPrompt, readStory } from './story';
 import running from './sports/running';
@@ -29,6 +30,7 @@ describe('years', () => {
     for (const { sports } of Object.values(YEARS)) {
       for (const id of sports.running.looks) {
         expect(running.looks[id]?.length).toBeGreaterThan(0);
+        expect(running.music[id]?.chords.length).toBeGreaterThan(0);
         for (const d of [en, he]) expect(d.running.wrapped.looks[id]).toBeTruthy();
       }
       for (const [id, seconds] of sports.running.scenes) {
@@ -48,6 +50,15 @@ describe('film', () => {
       const f = film(data, lang);
       expect(f.parts).toHaveLength(10);
       for (const p of f.parts) for (const t of [p.at, p.at + 0.2, p.at + p.seconds - 0.01]) expect(() => f.draw(fakeCtx(), t)).not.toThrow();
+    }
+  });
+  it('has music that starts with it and never runs past its end, however short', () => {
+    const short = film({ ...data, runs: 1, active_days: 1, bests: [], elevation_gain_m: 0, longest: null, months_m: Array(12).fill(0), together: { runs: 0, partner: null } });
+    for (const f of [film(data), short]) for (const tune of Object.values(running.music)) {
+      const notes = score(f, tune);
+      expect(notes[0].at).toBe(0);
+      for (const n of notes) { expect(n.length).toBeGreaterThan(0); expect(n.at + n.length).toBeLessThanOrEqual(f.duration + 1e-9); }
+      expect(new Set(notes.map(n => n.kind))).toContain('kick');
     }
   });
   it('leaves out scenes there is nothing to say in', () => {
