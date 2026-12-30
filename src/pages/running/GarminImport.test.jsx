@@ -4,6 +4,7 @@ import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { zipSync, strToU8 } from 'fflate'
 import authFetch from '../../utils/authFetch'
 import GarminImport from './GarminImport'
+import { isActivityFit } from '../../utils/fitFile'
 
 // t(key, default, opts): use the English default with {{x}} filled in, like i18next would.
 const fill = (s, o = {}) => String(s).replace(/\{\{(\w+)\}\}/g, (_, k) => (o[k] ?? ''))
@@ -97,6 +98,33 @@ describe('GarminImport: zips', () => {
     await pick([file('broken.zip', strToU8('PK\x03\x04 not really a zip'))])
     await waitFor(() => expect(screen.getByText(/1 unreadable/)).toBeInTheDocument())
     expect(authFetch).not.toHaveBeenCalled()
+  })
+})
+
+// The start of a .fit file: header, then file_id with its type (4 = activity, 32 = daily log).
+const fit = (type) => {
+  const b = new Uint8Array(60)
+  b.set([14, 0x20, 0, 0, 0, 0, 0, 0, 0x2e, 0x46, 0x49, 0x54, 0, 0, 0x40, 0, 0, 0, 0, 2, 3, 4, 0x8c, 0, 1, 0, 0x00, 1, 2, 3, 4, type])
+  return b
+}
+
+describe('GarminImport: daily logs in an export', () => {
+  it('sends only recorded activities, together, and counts the rest as not runs', async () => {
+    const entries = {}
+    for (let i = 0; i < 1200; i++) entries[`d/${i}.fit`] = fit(i % 100 === 0 ? 4 : 32)
+    const { pick } = setup()
+    await pick([file('Part1.zip', zipSync(entries))])
+    await screen.findByText('Import finished.')
+    expect(uploads()).toHaveLength(1)
+    expect(uploads()[0].names).toEqual(Array.from({ length: 12 }, (_, i) => `${i * 100}.fit`))
+    expect(screen.getByText(/1200 of 1200 files/)).toBeInTheDocument()
+    expect(screen.getByText(/1188 not runs/)).toBeInTheDocument()
+  })
+
+  it('sends a .fit it cannot make sense of, so the server decides', () => {
+    expect(isActivityFit(fit(4))).toBe(true)
+    expect(isActivityFit(fit(32))).toBe(false)
+    for (const odd of [new Uint8Array(0), new Uint8Array(5), strToU8('not a fit file at all'), fit(32).slice(0, 28)]) expect(isActivityFit(odd)).toBe(true)
   })
 })
 

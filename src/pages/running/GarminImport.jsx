@@ -12,12 +12,15 @@ import { unzip, unzipSync } from 'fflate';
 import authFetch from '../../utils/authFetch';
 import { formatDistance, browserTz } from '../../utils/runFormat';
 import GarminExportHelp from './GarminExportHelp';
+import { isActivityFit } from '../../utils/fitFile';
 import { RUN } from '../../components/running/RunUi';
 
 const api = import.meta.env.VITE_API_URL;
 const BATCH_BYTES = 10 * 1024 * 1024 - 128 * 1024; // leave room for multipart overhead
 const BATCH_FILES = 50;
 const MAX_FILE = 10 * 1024 * 1024;
+const READ_BYTES = 40 * 1024 * 1024;               // how much is unpacked and looked at in one go
+const READ_FILES = 500;
 const MAX_ENTRIES = 20000;
 const TRACK_RE = /\.(fit|gpx|tcx)$/i;
 const ZIP_RE = /\.zip$/i;
@@ -87,11 +90,11 @@ async function planSources(files) {
   return { sources, unreadable };
 }
 
-function batchesOf(items) {
+function batchesOf(items, maxFiles = BATCH_FILES, maxBytes = BATCH_BYTES) {
   const out = [];
   let cur = [], bytes = 0;
   for (const it of items) {
-    if (cur.length && (cur.length >= BATCH_FILES || bytes + it.size > BATCH_BYTES)) { out.push(cur); cur = []; bytes = 0; }
+    if (cur.length && (cur.length >= maxFiles || bytes + it.size > maxBytes)) { out.push(cur); cur = []; bytes = 0; }
     cur.push(it); bytes += it.size;
   }
   if (cur.length) out.push(cur);
@@ -117,6 +120,27 @@ export default function GarminImport({ unit = 'km', onImported }) {
     return { res, body };
   }
 
+  // Uploads one batch and adds the server's counts to `p`. Being signed out or over the limit stops the import.
+  async function send(batch, p) {
+    const { res, body } = await upload(batch);
+    if (res.status === 401 || res.status === 429) {
+      setError(body.error || t('running.garmin.importFailed', 'Import failed.'));
+      cancelled.current = true;
+      return;
+    }
+    if (res.ok) {
+      p.inserted += body.inserted || 0;
+      p.duplicates += body.duplicates || 0;
+      p.upgraded += body.upgraded || 0;
+      p.skipped += body.skipped || 0;
+      p.failed += body.failed_files || 0;
+      p.distance_m += body.distance_m || 0;
+    } else {
+      p.failed += batch.length;
+    }
+    p.done += batch.length;
+  }
+
   async function run(fileList) {
     const files = Array.from(fileList || []);
     if (!files.length || busy) return;
@@ -140,35 +164,25 @@ export default function GarminImport({ unit = 'km', onImported }) {
         const ok = src.items.filter((it) => it.size <= MAX_FILE);
         const zipBytes = src.kind === 'zip' ? await src.load() : null;
 
-        for (const batch of batchesOf(ok)) {
+        // Unpack a part, keep only recorded activities (see isActivityFit), and send those in full batches.
+        let waiting = [];
+        const parts = batchesOf(ok, READ_FILES, READ_BYTES);
+        for (const [i, part] of parts.entries()) {
           if (cancelled.current) break;
-          const data = zipBytes ? await extract(zipBytes, batch.map((it) => it.name)) : null;
-          const withData = [];
-          for (const it of batch) {
+          const data = zipBytes ? await extract(zipBytes, part.map((it) => it.name)) : null;
+          for (const it of part) {
             const d = zipBytes ? data[it.name] : await readFile(it.file);
-            if (d) withData.push({ ...it, data: d });
-            else { p.failed++; p.done++; }
-          }
-          if (withData.length) {
-            const { res, body } = await upload(withData);
-            if (res.status === 401 || res.status === 429) {
-              setError(body.error || t('running.garmin.importFailed', 'Import failed.'));
-              cancelled.current = true;
-              break;
-            }
-            if (res.ok) {
-              p.inserted += body.inserted || 0;
-              p.duplicates += body.duplicates || 0;
-              p.upgraded += body.upgraded || 0;
-              p.skipped += body.skipped || 0;
-              p.failed += body.failed_files || 0;
-              p.distance_m += body.distance_m || 0;
-            } else {
-              p.failed += withData.length;
-            }
-            p.done += withData.length;
+            if (!d) { p.failed++; p.done++; } else if (/\.fit$/i.test(it.name) && !isActivityFit(d)) { p.skipped++; p.done++; } else waiting.push({ ...it, data: d });
           }
           setProgress({ ...p });
+          const batches = batchesOf(waiting);
+          // The last batch may still have room: it waits for the next part.
+          waiting = i < parts.length - 1 ? batches.pop() || [] : [];
+          for (const batch of batches) {
+            if (cancelled.current) break;
+            await send(batch, p);
+            setProgress({ ...p });
+          }
         }
       }
       p.phase = cancelled.current ? 'stopped' : 'done';
