@@ -9,6 +9,8 @@
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
     { "source": "/studios", "destination": "/api/list-page?list=studios&lang=en" },
     { "source": "/pricing", "destination": "/api/list-page?list=pricing&lang=en" },
+    { "source": "/privacy", "destination": "/api/list-page?list=privacy&lang=en" },
+    { "source": "/he/privacy", "destination": "/api/list-page?list=privacy&lang=he" },
     { "source": "/blog", "destination": "/api/list-page?list=blog&lang=en" },
     { "source": "/he/blog", "destination": "/api/list-page?list=blog&lang=he" },
     { "source": "/studios/:key", "destination": "/api/studio-page?key=:key&lang=en" },

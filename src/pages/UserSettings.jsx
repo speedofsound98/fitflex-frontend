@@ -9,7 +9,7 @@ import KindsSettings from '../components/KindsSettings';
 import Navbar from '../components/NavBar';
 import Toggle from '../components/Toggle';
 import { inputClass } from '../components/AuthShell';
-import { Button, EmptyState, PageHeader } from '../components/ui';
+import { Button, EmptyState, PageHeader, SiteFooter } from '../components/ui';
 import { CreditsArt } from './home/Illustrations';
 import usePageTitle from '../hooks/usePageTitle';
 
@@ -185,6 +185,7 @@ export default function UserSettings() {
   );
 
   return (
+    <>
     <div className="min-h-screen bg-paper">
       <Navbar />
       <div className="pt-28 pb-16 px-4 max-w-2xl mx-auto">
@@ -400,5 +401,7 @@ export default function UserSettings() {
         </div>
       </div>
     </div>
+    <SiteFooter />
+    </>
   );
 }

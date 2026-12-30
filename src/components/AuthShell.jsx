@@ -5,10 +5,11 @@
 import React from 'react';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import Navbar from './NavBar';
-import { PageHeader } from './ui';
+import { PageHeader, SiteFooter } from './ui';
 
 export default function AuthShell({ kicker, title, subtitle, children, footer, Art }) {
   return (
+    <>
     <div className="min-h-screen bg-cream">
       <Navbar />
       <main className="pt-28 pb-16 px-4">
@@ -29,6 +30,8 @@ export default function AuthShell({ kicker, title, subtitle, children, footer, A
         </div>
       </main>
     </div>
+    <SiteFooter />
+    </>
   );
 }
 

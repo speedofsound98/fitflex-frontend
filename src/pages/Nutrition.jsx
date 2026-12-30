@@ -10,7 +10,7 @@ import {
 import Navbar from '../components/NavBar';
 import { inputClass } from '../components/AuthShell';
 import NutritionProfileForm from '../components/NutritionProfileForm';
-import { PageHeader, EmptyState, Button, Tag } from '../components/ui';
+import { PageHeader, EmptyState, Button, Tag, SiteFooter } from '../components/ui';
 import { CreditsArt } from './home/Illustrations';
 import usePageTitle from '../hooks/usePageTitle';
 
@@ -286,6 +286,7 @@ export default function Nutrition() {
   );
 
   return (
+    <>
     <div className="min-h-screen bg-paper">
       <Navbar />
       <main className="pt-28 pb-16 px-4 max-w-3xl mx-auto">
@@ -559,5 +560,7 @@ export default function Nutrition() {
 
       </main>
     </div>
+    <SiteFooter />
+    </>
   );
 }

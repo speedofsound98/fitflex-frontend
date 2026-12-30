@@ -8,7 +8,7 @@ import Navbar from '../components/NavBar';
 import Toggle from '../components/Toggle';
 import { inputClass } from '../components/AuthShell';
 import usePageTitle from '../hooks/usePageTitle';
-import { Button, Tag, PageHeader } from '../components/ui';
+import { Button, Tag, PageHeader, SiteFooter } from '../components/ui';
 import { Section, TabBar, Notice, outlineBtn, linkCls } from '../components/WorkTools';
 import {
   SITE_URL, SERVICES, SERVICE_LABELS, SLUG_RULE, HE_FIELDS, validateProfileForm, studioPath, pageChecklist,
@@ -244,6 +244,7 @@ export default function StudioSettings() {
   ];
 
   return (
+    <>
     <div className="min-h-screen bg-paper">
       <Navbar />
       {/* English-only page: keep it left-to-right even when the app is in Hebrew. */}
@@ -564,5 +565,7 @@ export default function StudioSettings() {
 
       </div>
     </div>
+    <SiteFooter />
+    </>
   );
 }

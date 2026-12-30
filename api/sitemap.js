@@ -13,6 +13,8 @@ export const STATIC_PAGES = [
   { loc: '/pricing', changefreq: 'weekly', priority: '0.8' },
   { loc: '/blog', changefreq: 'weekly', priority: '0.8' },
   { loc: '/he/blog', changefreq: 'weekly', priority: '0.7' },
+  { loc: '/privacy', changefreq: 'yearly', priority: '0.2' },
+  { loc: '/he/privacy', changefreq: 'yearly', priority: '0.2' },
 ];
 const POST_SLUG = /^[a-z0-9-]{1,100}$/;
 

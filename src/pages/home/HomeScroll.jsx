@@ -212,7 +212,7 @@ export default function HomeScroll({ canWorld = false, onWorld }) {
           );
         })}
 
-        <SiteFooter className="bg-[#f4ecdf]" style={{ zIndex: SCENES.length + 2 }} />
+        <SiteFooter style={{ zIndex: SCENES.length + 2 }} />
       </main>
     </div>
   );

@@ -3,6 +3,7 @@
 // hand-writing class strings, so the look stays one look.
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { CONTACT_EMAIL } from '../utils/contact';
 import { useTranslation } from 'react-i18next';
 
 const TONES = {
@@ -60,19 +61,45 @@ export function EmptyState({ Art, title, body, action }) {
   );
 }
 
+// Every page a visitor, member or studio can open, by topic. The race board and admin aren't listed.
+function footerColumns(t, role, lang) {
+  const he = lang === 'he';
+  const account = {
+    user: [['/dashboard', t('nav.dashboard')], ['/dashboard/bookings', t('footer.bookings')], ['/messages', t('nav.messages')], ['/settings', t('nav.settings')]],
+    studio: [['/studio', t('nav.dashboard')], ['/studio/blog', t('nav.myBlog')], ['/messages', t('nav.messages')], ['/studio/settings', t('nav.settings')]],
+  }[role] || [['/login', t('auth.login')], ['/signup', t('auth.createAccount')]];
+  return [
+    { title: t('footer.explore'), links: [['/studios', t('footer.studios')], ['/groups', t('nav.communities')], [he ? '/he/blog' : '/blog', t('nav.blog')], ['/pricing', t('nav.pricing')]] },
+    // Members only; a visitor is sent to log in.
+    role !== 'studio' && { title: t('footer.training'), links: [['/running', t('nav.running')], ['/running/plan', t('nav.trainingPlan')], ['/running/routes', t('running.routes.tab')], ['/running/statistics', t('running.stats.tab')], ['/nutrition', t('nav.nutrition')]] },
+    { title: t('footer.account'), links: account },
+    { title: 'FitFlex', links: [[he ? '/he/privacy' : '/privacy', t('footer.privacy')], [`mailto:${CONTACT_EMAIL}`, t('footer.contact')]] },
+  ].filter(Boolean);
+}
+
 export function SiteFooter({ className = 'bg-cream', style }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = (i18n?.language || 'en').startsWith('he') ? 'he' : 'en';
+  const link = 'inline-flex min-h-11 items-center hover:text-ink-900 hover:underline sm:min-h-8';
   return (
     <footer className={`relative px-6 sm:px-10 py-10 border-t border-ink-100 text-ink-700 ${className}`} style={style}>
-      <div className="max-w-5xl mx-auto flex flex-col sm:flex-row gap-4 sm:items-center justify-between text-sm">
-        <span className="landing-script text-3xl leading-none text-brand-700 dark:text-brand-400">FitFlex</span>
-        <nav className="flex flex-wrap gap-x-6 gap-y-2" aria-label={t('footer.nav', 'Footer')}>
-          <Link to="/studios" className="hover:text-ink-900 hover:underline">{t('footer.studios')}</Link>
-          <Link to="/pricing" className="hover:text-ink-900 hover:underline">{t('nav.pricing')}</Link>
-          <Link to="/blog" className="hover:text-ink-900 hover:underline">{t('nav.blog')}</Link>
-          <Link to="/groups" className="hover:text-ink-900 hover:underline">{t('nav.communities')}</Link>
+      <div className="max-w-5xl mx-auto text-sm">
+        <nav className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4" aria-label={t('footer.nav', 'Footer')}>
+          {footerColumns(t, localStorage.getItem('userRole'), lang).map(c => (
+            <div key={c.title}>
+              <h2 className="mb-1 font-bold text-ink-900">{c.title}</h2>
+              <ul>
+                {c.links.map(([to, text]) => (
+                  <li key={to}>{to.startsWith('mailto:') ? <a href={to} className={link}>{text}</a> : <Link to={to} className={link}>{text}</Link>}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </nav>
-        <span className="text-ink-600">{t('footer.rights', { year: new Date().getFullYear() })}</span>
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-ink-200 pt-6">
+          <span className="landing-script text-3xl leading-none text-brand-700 dark:text-brand-400">FitFlex</span>
+          <span className="text-ink-600">{t('footer.rights', { year: new Date().getFullYear() })}</span>
+        </div>
       </div>
     </footer>
   );

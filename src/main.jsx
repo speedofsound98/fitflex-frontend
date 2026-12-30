@@ -22,6 +22,7 @@ import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import AdminDashboard from './pages/AdminDashboard';
 import Pricing from './pages/Pricing';
+import Privacy from './pages/Privacy';
 import Groups from './pages/Groups';
 import GroupProfile from './pages/GroupProfile';
 import EventDetail from './pages/EventDetail';
@@ -82,6 +83,8 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 
         {/* Public */}
         <Route path="/pricing" element={<Pricing />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/he/privacy" element={<Privacy />} />
         <Route path="/groups" element={<Groups />} />
         <Route path="/groups/:id" element={<GroupProfile />} />
         <Route path="/events/:eventId" element={<EventDetail />} />

@@ -6,6 +6,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { TrendingUp, CalendarDays, Plus, Watch, Users, Map as MapIcon, Medal } from 'lucide-react';
 import Navbar from '../../components/NavBar';
+import { SiteFooter } from '../../components/ui';
 import authFetch from '../../utils/authFetch';
 import usePageTitle from '../../hooks/usePageTitle';
 import { RunArt } from '../home/Illustrations';
@@ -68,6 +69,7 @@ export default function RunningLayout() {
   const tabStyle = ({ isActive }) => (isActive ? { background: RUN.bg, color: RUN.fg, borderColor: '#15202b' } : undefined);
 
   return (
+    <>
     <div className="min-h-screen bg-paper">
       <Navbar />
       <div className="pt-20 pb-16 sm:pt-28 px-4 max-w-6xl mx-auto">
@@ -113,5 +115,7 @@ export default function RunningLayout() {
         <Outlet context={{ stats, prefs, refresh, savePrefs, version }} />
       </div>
     </div>
+    <SiteFooter />
+    </>
   );
 }

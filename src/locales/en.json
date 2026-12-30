@@ -35,7 +35,13 @@
   "footer": {
     "studios": "Studios",
     "rights": "© {{year}} FitFlex. All rights reserved.",
-    "nav": "Footer"
+    "nav": "Footer",
+    "explore": "Explore",
+    "training": "Training",
+    "account": "Account",
+    "bookings": "My bookings",
+    "privacy": "Privacy policy",
+    "contact": "Contact us"
   },
   "auth": {
     "email": "Email",
@@ -96,7 +102,8 @@
       "saved": "Saved.",
       "cleared": "Cleared.",
       "failed": "Couldn't save. Try again."
-    }
+    },
+    "privacyNote": "How we use your data:"
   },
   "studios": {
     "directory": "Directory",

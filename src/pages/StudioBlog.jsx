@@ -10,7 +10,7 @@ import Navbar from '../components/NavBar';
 import usePageTitle from '../hooks/usePageTitle';
 import { PostForm } from './AdminBlog';
 import { postPath, studioBlogPath } from '../utils/blogPage';
-import { Button, Tag, PageHeader, EmptyState } from '../components/ui';
+import { Button, Tag, PageHeader, EmptyState, SiteFooter } from '../components/ui';
 import { Section, Notice, outlineBtnSm, dangerBtnSm, linkCls } from '../components/WorkTools';
 import { YogaArt } from './home/Illustrations';
 
@@ -79,6 +79,7 @@ export default function StudioBlog() {
   }
 
   return (
+    <>
     <div className="min-h-screen bg-paper" dir="ltr" lang="en">
       <Navbar />
       <div className="max-w-4xl mx-auto px-4 pt-28 pb-16">
@@ -167,5 +168,7 @@ export default function StudioBlog() {
         )}
       </div>
     </div>
+    <SiteFooter />
+    </>
   );
 }
