@@ -425,6 +425,8 @@
         "all2": "Click \"Export Your Data\", then \"Request Data Export\".",
         "all3": "Garmin emails you a download link, usually within 48 hours (big accounts can take longer, up to 30 days). Check your spam folder.",
         "all4": "Drop the downloaded .zip here as it is. It is unpacked in your browser and only the runs are imported; duplicates are skipped.",
+        "all5": "Got a folder instead of a .zip? Some computers unzip it for you. Your runs are in this folder inside it:",
+        "all6": "Drop all the .zip files from there (their names end in Part1, Part2 and so on). You don't need the other folders.",
         "oneTitle": "One run at a time",
         "one1": "Open",
         "one1b": "and click the run.",
