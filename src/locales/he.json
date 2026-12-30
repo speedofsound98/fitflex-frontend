@@ -665,8 +665,6 @@
       "finished": "הסתיימה",
       "raceOn": "המרוץ ב־{{date}}",
       "week": "שבוע {{n}}",
-      "perWeek": "{{unit}} לשבוע",
-      "sessionsPerWeek": "אימונים בשבוע",
       "showAll": "הצגת כל {{count}} השבועות",
       "nWeeks_one": "שבוע אחד",
       "nWeeks_two": "שבועיים",
@@ -767,7 +765,13 @@
       "remove": "הסרה",
       "savedShort": "נשמר",
       "editWhole": "עריכת כל התוכנית",
-      "showThisWeek": "רק השבוע הנוכחי"
+      "showThisWeek": "רק השבוע הנוכחי",
+      "view": "תצוגה",
+      "oneWeek": "לפי שבוע",
+      "wholePlan": "כל התוכנית",
+      "previousWeek": "השבוע הקודם",
+      "nextWeek": "השבוע הבא",
+      "backToNow": "חזרה לשבוע הנוכחי"
     },
     "together": {
       "title": "רצנו יחד",

@@ -1,17 +1,18 @@
-// src/components/running/PlanWeek.jsx — one week of a training plan: a single line, opened into its
-// sessions. Tapping a session edits it in place; editing the whole plan shows every field at once.
+// src/components/running/PlanWeek.jsx — one week of a training plan, with arrows to the weeks around it. Tapping
+// a session edits it in place. While the whole plan is edited, a week is a line that opens into every field.
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronDown, Minus, Pencil, Plus, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Pencil, Plus, X } from 'lucide-react';
 import { formatDistance } from '../../utils/runFormat';
 import {
-  OTHER_TYPES, RUN_TYPES, TYPE_TONE, asMine, dayName, dayOf, doneKm, emptySession, fieldCls, inDayOrder, inputToKm, isException, isRun,
+  OTHER_TYPES, RUN_TYPES, TYPE_TONE, addDays, asMine, dayName, dayOf, doneKm, emptySession, fieldCls, inDayOrder, inputToKm, isException, isRun,
   kmToInput, localToday, phaseKey, phaseLabel, plannedKm, sessionDate, shortDate, weekStart, weekdayOf,
 } from '../../utils/trainingPlan';
 import { Button, Tag } from '../ui';
 import { outlineBtn } from './RunUi';
 
+const arrowCls = 'grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-900 hover:bg-ink-100 disabled:opacity-25';
 const linkCls = 'inline-flex min-h-11 items-center gap-1 text-sm font-bold text-brand-700 hover:underline dark:text-brand-300';
 
 function Amount({ session, unit }) {
@@ -21,17 +22,15 @@ function Amount({ session, unit }) {
 }
 
 // Fields for one session with their own Save, so a small change doesn't need the whole plan in edit mode.
-function SessionEditor({ plan, session, unit, locale, busy, onSave, onRemove, onClose, children }) {
+function SessionEditor({ plan, index, session, unit, locale, busy, onSave, onRemove, onClose, children }) {
   const { t } = useTranslation();
   const [d, setD] = useState(session);
   const change = (patch) => setD(v => ({ ...v, ...patch }));
   return (
     <form className="pb-4" onSubmit={e => { e.preventDefault(); onSave(d); }}>
-      <ul>
-        <SessionFields plan={plan} session={d} unit={unit} locale={locale} onChange={change} flat
-          onDay={day => change({ day: d.slot !== null && day === plan.days[d.slot] ? null : day })} />
-      </ul>
-      <div className="flex flex-wrap items-center gap-2 pt-1">
+      <SessionFields plan={plan} index={index} session={d} unit={unit} locale={locale} onChange={change} flat
+        onDay={day => change({ day: d.slot !== null && day === plan.days[d.slot] ? null : day })} />
+      <div className="flex flex-wrap items-center gap-2 pt-3">
         <Button type="submit" size="sm" className="min-h-11" disabled={busy}>{t('common.save')}</Button>
         <button type="button" onClick={onClose} className={`${outlineBtn} min-h-11`}>{t('common.cancel')}</button>
         {onRemove && <button type="button" onClick={onRemove} disabled={busy} className={`${linkCls} !text-ink-600 ms-auto`}>{t('running.plan.remove')}</button>}
@@ -79,7 +78,7 @@ function Others({ session: s, people, unit }) {
   const news = (s.others || []).filter(o => o.done || o.mine).map(o => ({ ...o, name: people.find(p => p.id === o.id)?.name }));
   if (!news.length) return null;
   return (
-    <ul className="-mt-1.5 flex flex-wrap gap-x-4 pb-2.5 ps-9 text-xs text-ink-600">
+    <ul className="-mt-1.5 flex flex-wrap gap-x-4 pb-2.5 ps-[2.875rem] text-xs text-ink-600">
       {news.map(o => (
         <li key={o.id} className="inline-flex items-center gap-1">
           {o.done && <Check className="h-3.5 w-3.5 text-ink-900" strokeWidth={3} aria-label={t('running.plan.done')} />}
@@ -96,7 +95,7 @@ function SessionRow({ plan, index, session: s, unit, locale, open, onOpen, onTic
   const [justMe, setJustMe] = useState(false);
   const owned = plan.owned !== false, shared = !owned || plan.people?.some(p => p.status === 'accepted');
   const m = asMine(s);
-  const past = sessionDate(plan, index, s) < localToday();
+  const date = sessionDate(plan, index, s), today = date === localToday(), past = date < localToday();
   const status = s.result ? 'done' : m.skipped ? 'skipped' : past ? 'missed' : 'planned';
   const run = s.result?.run;
   const type = t(`running.plan.types.${s.type}`);
@@ -104,26 +103,38 @@ function SessionRow({ plan, index, session: s, unit, locale, open, onOpen, onTic
   const Editor = !owned || (shared && justMe) ? MineEditor : SessionEditor;
   const close = () => { setJustMe(false); onOpen(); };
   return (
-    <li className="border-t border-ink-100">
+    <li aria-current={today ? 'date' : undefined} className={`-mx-4 border-t border-ink-100 px-4 sm:-mx-5 sm:px-5 ${today ? 'bg-ink-50' : ''}`}>
       <div className="flex items-center">
         <button type="button" onClick={() => (run ? onUnlink(s) : onTick(s, !s.result))} disabled={busy} aria-pressed={!!s.result}
           aria-label={`${type}, ${t(status === 'skipped' ? 'running.together.skipped' : `running.plan.${status}`)}. ${t(run ? 'running.plan.unlink' : s.result ? 'running.plan.markNotDone' : 'running.plan.markDone')}`}
-          className="group -ms-2.5 grid h-14 w-11 shrink-0 place-items-center">
-          <span className={`grid h-6 w-6 place-items-center rounded-full border-2 transition-colors ${s.result ? 'border-ink-900 bg-ink-900 text-cream' : 'border-ink-300 text-ink-500 group-hover:border-ink-900'}`}>
-            {s.result ? <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" /> : past ? <Minus className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" /> : null}
+          className="group -ms-2.5 grid h-16 w-11 shrink-0 place-items-center">
+          <span className={`grid h-7 w-7 place-items-center rounded-full border-2 transition-colors ${s.result ? 'border-ink-900 bg-ink-900 text-cream' : 'border-ink-300 text-ink-500 group-hover:border-ink-900'}`}>
+            {s.result ? <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" /> : null}
           </span>
         </button>
-        <button type="button" onClick={close} aria-expanded={open} className="group flex min-h-14 min-w-0 flex-1 items-center gap-3 text-start">
-          <span className="w-11 shrink-0 text-sm font-semibold text-ink-900">{dayName(dayOf(plan, s), locale)}</span>
-          <Tag tone={TYPE_TONE[s.type] || 'cream'} className="shrink-0">{type}</Tag>
-          <span className={`ms-auto shrink-0 tabular-nums ${m.skipped ? 'text-sm text-ink-600' : 'font-bold text-ink-900'}`}>{m.skipped ? t('running.together.skipped') : <Amount session={m} unit={unit} />}</span>
+        <button type="button" onClick={close} aria-expanded={open} className="group flex min-h-16 min-w-0 flex-1 items-center gap-2 py-2 text-start sm:gap-3">
+          <span className="w-12 shrink-0 leading-tight">
+            <span className={`block text-sm font-bold ${today ? 'text-brand-700 dark:text-brand-300' : 'text-ink-900'}`}>{today ? t('running.plan.today') : dayName(dayOf(plan, s), locale)}</span>{' '}
+            <span className="block text-xs text-ink-500">{shortDate(date, locale)}</span>
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center justify-between gap-2">
+              <Tag tone={TYPE_TONE[s.type] || 'cream'} className="shrink-0">{type}</Tag>
+              <span className={`shrink-0 tabular-nums ${m.skipped ? 'text-sm text-ink-600' : 'font-bold text-ink-900'}`}>
+                {m.skipped ? t('running.together.skipped')
+                  : run && m.km ? <span dir="ltr">{formatDistance(run.distance_m, unit, { digits: 1, withUnit: false })} / {formatDistance(m.km * 1000, unit, { digits: 1 })}</span>
+                    : <Amount session={m} unit={unit} />}
+              </span>
+            </span>
+            {s.note && !open && <span dir="auto" className="mt-1 line-clamp-2 text-sm text-ink-600">{s.note}</span>}
+          </span>
           <span className="sr-only">{t('running.plan.edit')}</span>
           <Pencil className="h-4 w-4 shrink-0 text-ink-500 group-hover:text-ink-900" strokeWidth={1.75} aria-hidden="true" />
         </button>
       </div>
       <Others session={s} people={plan.people || []} unit={unit} />
       {open && (
-        <Editor plan={plan} session={s} unit={unit} locale={locale} busy={busy} onSave={onSave} onMine={onMine} onRemove={() => onRemove(s)} onClose={close}>
+        <Editor plan={plan} index={index} session={s} unit={unit} locale={locale} busy={busy} onSave={onSave} onMine={onMine} onRemove={() => onRemove(s)} onClose={close}>
           {owned && shared && !justMe && <button type="button" onClick={() => setJustMe(true)} className={linkCls}>{t('running.together.onlyMine')}</button>}
           {(run || canSuggest) && (
             <div className="flex flex-wrap items-center gap-x-5 pt-2 text-sm">
@@ -138,7 +149,7 @@ function SessionRow({ plan, index, session: s, unit, locale, open, onOpen, onTic
   );
 }
 
-function SessionFields({ plan, session: s, unit, locale, onChange, onDay, onRemove, flat = false }) {
+function SessionFields({ plan, index, session: s, unit, locale, onChange, onDay, onRemove, flat = false }) {
   const { t } = useTranslation();
   const id = (k) => `${k}-${s.id}`;
   const measure = !isRun(s.type) ? 'min' : s.measure || (s.min && !s.km ? 'min' : 'km');
@@ -146,37 +157,60 @@ function SessionFields({ plan, session: s, unit, locale, onChange, onDay, onRemo
     ? { km: inputToKm(v, unit), min: null }
     : { km: null, min: Math.min(1440, Math.max(0, Math.round(Number(v) || 0))) || null });
   const label = 'mb-1 block text-xs font-semibold text-ink-600';
-  return (
-    <li className={`grid items-end gap-2 py-3 sm:flex ${flat ? 'grid-cols-2 pt-0' : 'grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_2.75rem] border-t border-ink-100'}`}>
-      <div className="sm:w-36 sm:shrink-0">
-        <label htmlFor={id('type')} className={label}>{t('running.plan.activity')}</label>
-        <select id={id('type')} value={s.type} className={fieldCls}
-          onChange={e => { const type = e.target.value; onChange(isRun(type) === isRun(s.type) ? { type } : { type, km: null, min: null, measure: undefined }); }}>
-          <optgroup label={t('running.plan.running')}>{RUN_TYPES.map(k => <option key={k} value={k}>{t(`running.plan.types.${k}`)}</option>)}</optgroup>
-          <optgroup label={t('running.plan.otherSports')}>{OTHER_TYPES.map(k => <option key={k} value={k}>{t(`running.plan.types.${k}`)}</option>)}</optgroup>
-        </select>
+  const activity = (
+    <>
+      <label htmlFor={id('type')} className={label}>{t('running.plan.activity')}</label>
+      <select id={id('type')} value={s.type} className={fieldCls}
+        onChange={e => { const type = e.target.value; onChange(isRun(type) === isRun(s.type) ? { type } : { type, km: null, min: null, measure: undefined }); }}>
+        <optgroup label={t('running.plan.running')}>{RUN_TYPES.map(k => <option key={k} value={k}>{t(`running.plan.types.${k}`)}</option>)}</optgroup>
+        <optgroup label={t('running.plan.otherSports')}>{OTHER_TYPES.map(k => <option key={k} value={k}>{t(`running.plan.types.${k}`)}</option>)}</optgroup>
+      </select>
+    </>
+  );
+  const amount = (
+    <>
+      <div className="w-20 shrink-0">
+        <label htmlFor={id('amount')} className={label}>{measure === 'km' ? t('running.distance') : t('running.time')}</label>
+        {/* keyed by measure and unit, so a switch starts from the stored value; typing isn't rewritten mid-number */}
+        <input key={measure + unit} id={id('amount')} type="number" inputMode="decimal" min="0" step="any" className={`${fieldCls} tabular-nums`}
+          defaultValue={measure === 'km' ? kmToInput(s.km, unit) : s.min || ''} onChange={e => setAmount(e.target.value)} />
       </div>
+      {isRun(s.type) ? (
+        <select aria-label={t('running.plan.measure')} value={measure} className={`${fieldCls} !w-20 shrink-0`}
+          onChange={e => onChange({ measure: e.target.value, km: null, min: null })}>
+          <option value="km">{unit}</option><option value="min">{t('running.plan.min')}</option>
+        </select>
+      ) : <span className="flex h-11 shrink-0 items-center text-sm text-ink-600">{t('running.plan.min')}</span>}
+    </>
+  );
+  if (flat) {
+    return (
+      <div className="space-y-3">
+        <DayPicker plan={plan} index={index} value={dayOf(plan, s)} locale={locale} onPick={onDay} />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>{activity}</div>
+          <div className="flex items-end gap-2">{amount}</div>
+        </div>
+        <div>
+          <label htmlFor={id('note')} className={label}>{t('running.plan.note')}</label>
+          <textarea id={id('note')} dir="auto" rows={2} maxLength={300} value={s.note} onChange={e => onChange({ note: e.target.value })} className={`${fieldCls} block py-2`} />
+        </div>
+      </div>
+    );
+  }
+  return (
+    <li className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_2.75rem] items-end gap-2 border-t border-ink-100 py-3 sm:flex">
+      <div className="sm:w-36 sm:shrink-0">{activity}</div>
       <div className="sm:w-24 sm:shrink-0">
         <label htmlFor={id('day')} className={label}>{t('running.plan.day')}</label>
         <select id={id('day')} value={dayOf(plan, s)} className={fieldCls} onChange={e => onDay(Number(e.target.value))}>
           {[0, 1, 2, 3, 4, 5, 6].map(d => <option key={d} value={d}>{dayName(d, locale)}</option>)}
         </select>
       </div>
-      {!flat && <button type="button" onClick={onRemove} aria-label={t('running.plan.removeSession')}
-        className="grid h-11 w-11 shrink-0 place-items-center rounded-full sm:order-last text-ink-500 hover:bg-ink-50 hover:text-ink-900"><X className="h-4 w-4" aria-hidden="true" /></button>}
+      <button type="button" onClick={onRemove} aria-label={t('running.plan.removeSession')}
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-full sm:order-last text-ink-500 hover:bg-ink-50 hover:text-ink-900"><X className="h-4 w-4" aria-hidden="true" /></button>
       <div className="col-span-full flex items-end gap-2 sm:min-w-0 sm:flex-1">
-        <div className="w-20 shrink-0">
-          <label htmlFor={id('amount')} className={label}>{measure === 'km' ? t('running.distance') : t('running.time')}</label>
-          {/* keyed by measure and unit, so a switch starts from the stored value; typing isn't rewritten mid-number */}
-          <input key={measure + unit} id={id('amount')} type="number" inputMode="decimal" min="0" step="any" className={`${fieldCls} tabular-nums`}
-            defaultValue={measure === 'km' ? kmToInput(s.km, unit) : s.min || ''} onChange={e => setAmount(e.target.value)} />
-        </div>
-        {isRun(s.type) ? (
-          <select aria-label={t('running.plan.measure')} value={measure} className={`${fieldCls} !w-20 shrink-0`}
-            onChange={e => onChange({ measure: e.target.value, km: null, min: null })}>
-            <option value="km">{unit}</option><option value="min">{t('running.plan.min')}</option>
-          </select>
-        ) : <span className="flex h-11 shrink-0 items-center text-sm text-ink-600">{t('running.plan.min')}</span>}
+        {amount}
         <div className="min-w-0 flex-1">
           <label htmlFor={id('note')} className={label}>{t('running.plan.note')}</label>
           <input id={id('note')} dir="auto" maxLength={300} value={s.note} onChange={e => onChange({ note: e.target.value })} className={fieldCls} />
@@ -186,29 +220,77 @@ function SessionFields({ plan, session: s, unit, locale, onChange, onDay, onRemo
   );
 }
 
-export default function PlanWeek({ plan, index, isNow, past, unit, locale, open, onToggle, openSession, onOpenSession, onTick, onUnlink, onSave, onRemove, onMine, busy, edit }) {
+// The week's seven days with their dates: moving a session is one tap.
+function DayPicker({ plan, index, value, locale, onPick }) {
+  const { t } = useTranslation();
+  const start = weekStart(plan, index);
+  return (
+    <div role="group" aria-label={t('running.plan.day')} className="grid grid-cols-7 gap-1">
+      {[0, 1, 2, 3, 4, 5, 6].map(n => {
+        const date = addDays(start, n), d = weekdayOf(date), on = d === value;
+        return (
+          <button key={d} type="button" aria-pressed={on} aria-label={`${dayName(d, locale, 'long')} ${shortDate(date, locale)}`} onClick={() => onPick(d)}
+            className={`flex h-12 min-w-0 flex-col items-center justify-center rounded-lg border-2 text-xs leading-tight ${on ? 'border-ink-900 bg-ink-900 text-cream' : 'border-ink-200 text-ink-700 hover:border-ink-900'}`}>
+            <span>{dayName(d, locale, locale === 'he-IL' ? 'narrow' : 'short')}</span>
+            <b className="text-sm tabular-nums">{Number(date.slice(8))}</b>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export default function PlanWeek({ plan, index, isNow, past, unit, locale, open, onToggle, onGo, openSession, onOpenSession, onTick, onUnlink, onSave, onRemove, onMine, busy, edit }) {
   const { t } = useTranslation();
   const [adding, setAdding] = useState(null);       // a new session until it's saved
   const week = plan.weeks[index];
-  const planned = plannedKm(week), done = doneKm(week);
+  const planned = plannedKm(week), done = doneKm(week), start = weekStart(plan, index);
   const exceptions = week.sessions.some(s => isException(plan, s));
   const km = (v, withUnit = true) => formatDistance(v * 1000, unit, { digits: 1, withUnit });
   return (
-    <section id={`week-${index}`} className={`scroll-mt-28 rounded-2xl bg-surface ${isNow ? 'pop-card' : 'border-2 border-ink-100'}`}>
-      <h3>
-        <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-start sm:px-5">
-          <span className="min-w-0 flex-1">
-            {/* bdi: in Hebrew the week's number and the date's number would otherwise run together */}
-            <bdi className={`font-bold text-ink-900 ${isNow ? 'text-xl' : ''}`}>{isNow ? t('running.thisWeek') : t('running.plan.week', { n: index + 1 })}</bdi>
-            <bdi className="ms-2 text-sm font-normal text-ink-500">{shortDate(weekStart(plan, index), locale)}</bdi>
-          </span>
-          <span className="shrink-0 font-bold tabular-nums text-ink-900">
-            {planned ? <span dir="ltr">{(isNow || past) && done ? `${km(done, false)} / ${km(planned)}` : km(planned)}</span> : t('running.plan.nSessions', { count: week.sessions.length })}
-          </span>
-          <ChevronDown className={`h-4 w-4 shrink-0 text-ink-500 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
-        </button>
-      </h3>
-      {open && !edit && (
+    <section id={`week-${index}`} className={`scroll-mt-28 overflow-hidden rounded-2xl bg-surface ${isNow || !edit ? 'pop-card' : 'border-2 border-ink-100'}`}>
+      {edit ? (
+        <h3>
+          <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-start sm:px-5">
+            <span className="min-w-0 flex-1">
+              {/* bdi: in Hebrew the week's number and the date's number would otherwise run together */}
+              <bdi className={`font-bold text-ink-900 ${isNow ? 'text-xl' : ''}`}>{isNow ? t('running.thisWeek') : t('running.plan.week', { n: index + 1 })}</bdi>
+              <bdi className="ms-2 text-sm font-normal text-ink-500">{shortDate(weekStart(plan, index), locale)}</bdi>
+            </span>
+            <span className="shrink-0 font-bold tabular-nums text-ink-900">
+              {planned ? <span dir="ltr">{(isNow || past) && done ? `${km(done, false)} / ${km(planned)}` : km(planned)}</span> : t('running.plan.nSessions', { count: week.sessions.length })}
+            </span>
+            <ChevronDown className={`h-4 w-4 shrink-0 text-ink-500 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </button>
+        </h3>
+      ) : (
+        <header className="px-4 pb-4 pt-3 sm:px-5">
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={() => onGo(index - 1)} disabled={index === 0} aria-label={t('running.plan.previousWeek')} className={arrowCls}>
+              <ChevronLeft className="h-5 w-5 rtl:rotate-180" aria-hidden="true" />
+            </button>
+            <div className="min-w-0 flex-1 text-center">
+              <h3 className="text-xl font-bold text-ink-900">{isNow ? t('running.thisWeek') : t('running.plan.week', { n: index + 1 })}</h3>
+              <p className="text-sm text-ink-600">
+                <bdi>{shortDate(start, locale)} – {shortDate(addDays(start, 6), locale)}</bdi>{week.phase && <> · <bdi>{phaseLabel(t, week.phase)}</bdi></>}
+              </p>
+            </div>
+            <button type="button" onClick={() => onGo(index + 1)} disabled={index === plan.weeks.length - 1} aria-label={t('running.plan.nextWeek')} className={arrowCls}>
+              <ChevronRight className="h-5 w-5 rtl:rotate-180" aria-hidden="true" />
+            </button>
+          </div>
+          {planned > 0 && (
+            <div className="mt-3 flex items-center gap-3">
+              <div className="h-3 flex-1 overflow-hidden rounded-full border-2 border-ink-900 bg-surface" role="progressbar" aria-label={t('running.distance')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round((done / planned) * 100))}>
+                <div className="h-full bg-brand-500" style={{ width: `${Math.min(100, (done / planned) * 100)}%` }} />
+              </div>
+              <span dir="ltr" className="shrink-0 font-bold tabular-nums text-ink-900">{isNow || past || done ? `${km(done, false)} / ${km(planned)}` : km(planned)}</span>
+            </div>
+          )}
+          {week.note && <p dir="auto" className="mt-3 text-sm text-ink-700">{week.note}</p>}
+        </header>
+      )}
+      {!edit && (
         <div className="px-4 pb-2 sm:px-5">
           {week.sessions.length === 0 && !adding && <p className="border-t border-ink-100 py-4 text-sm text-ink-500">{t('running.plan.restWeek')}</p>}
           <ul>
@@ -218,10 +300,10 @@ export default function PlanWeek({ plan, index, isNow, past, unit, locale, open,
                 onSave={d => onSave(index, d)} onRemove={x => onRemove(index, x)} onMine={onMine} />
             ))}
           </ul>
-          <div className="border-t border-ink-100">
+          <div className="-mx-4 border-t border-ink-100 px-4 sm:-mx-5 sm:px-5">
             {adding ? (
               <div className="pt-3">
-                <SessionEditor plan={plan} session={adding} unit={unit} locale={locale} busy={busy} onClose={() => setAdding(null)}
+                <SessionEditor plan={plan} index={index} session={adding} unit={unit} locale={locale} busy={busy} onClose={() => setAdding(null)}
                   onSave={async (d) => { if (await onSave(index, d)) setAdding(null); }} />
               </div>
             ) : plan.owned !== false && week.sessions.length < 21 && (

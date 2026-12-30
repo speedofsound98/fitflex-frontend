@@ -70,14 +70,14 @@ export default function RunningLayout() {
   return (
     <div className="min-h-screen bg-paper">
       <Navbar />
-      <div className="pt-28 pb-16 px-4 max-w-6xl mx-auto">
+      <div className="pt-20 pb-16 sm:pt-28 px-4 max-w-6xl mx-auto">
         {/* the section's band: fixed colours (allowed to stay light in dark mode) */}
         <header className="mb-5 flex items-stretch overflow-hidden rounded-2xl border-2"
           style={{ background: RUN.bg, color: RUN.fg, borderColor: '#15202b' }}>
-          <div className="min-w-0 flex-1 px-5 py-6 sm:px-8 sm:py-8">
-            <h1 className="page-title" style={{ color: RUN.fg, '--title-shadow': RUN.shadow }}>{t('running.title')}</h1>
-            <p className="mt-2 max-w-md font-semibold">{t('running.subtitle')}</p>
-            <div className="mt-4 inline-flex gap-1 rounded-full border-2 p-1" style={{ borderColor: RUN.fg, background: RUN.shadow }} role="group" aria-label={t('running.units')}>
+          <div className="flex min-w-0 flex-1 items-center justify-between gap-3 px-4 py-4 min-[360px]:px-5 sm:block sm:px-8 sm:py-8">
+            <h1 className="page-title max-[359px]:!text-4xl" style={{ color: RUN.fg, '--title-shadow': RUN.shadow }}>{t('running.title')}</h1>
+            <p className="mt-2 hidden max-w-md font-semibold sm:block">{t('running.subtitle')}</p>
+            <div className="inline-flex shrink-0 gap-1 sm:mt-4 rounded-full border-2 p-1" style={{ borderColor: RUN.fg, background: RUN.shadow }} role="group" aria-label={t('running.units')}>
               {['km', 'mi'].map(u => (
                 <button
                   key={u}
