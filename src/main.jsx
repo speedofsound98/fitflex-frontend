@@ -39,6 +39,7 @@ import Runners from './pages/running/Runners';
 import RunnerView from './pages/running/RunnerView';
 // Leaflet is heavy: the run page loads on demand.
 const RunDetail = React.lazy(() => import('./pages/running/RunDetail'));
+const Wrapped = React.lazy(() => import('./pages/running/Wrapped'));
 const RouteBuilder = React.lazy(() => import('./pages/running/RouteBuilder'));
 import RouteList from './pages/running/RouteList';
 import Blog from './pages/Blog';
@@ -109,6 +110,7 @@ ReactDOM.createRoot(document.getElementById('root')).render(
           <Route path="routes" element={<RouteList />} />
           <Route path="routes/new" element={<React.Suspense fallback={<div className="py-16 text-center text-ink-400">…</div>}><RouteBuilder /></React.Suspense>} />
           <Route path="routes/:id" element={<React.Suspense fallback={<div className="py-16 text-center text-ink-400">…</div>}><RouteBuilder /></React.Suspense>} />
+          <Route path="wrapped/:year?" element={<React.Suspense fallback={<div className="py-16 text-center text-ink-400">…</div>}><Wrapped /></React.Suspense>} />
           <Route path="runs/:id" element={<React.Suspense fallback={<div className="py-16 text-center text-ink-400">…</div>}><RunDetail /></React.Suspense>} />
         </Route>
         <Route path="/settings" element={<RoleRoute allow={['user']}><UserSettings /></RoleRoute>} />

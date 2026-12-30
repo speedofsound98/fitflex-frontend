@@ -90,7 +90,9 @@ function NotificationBell() {
     setNotifications(prev => prev.map(n => ({ ...n, read: true })));
   }
 
-  const typeIcon = { booking: '📅', cancellation: '❌', message: '📣', enquiry: '💬', dm: '💬', follow: '👤', event: '🎉', post: '📝', comment: '💬', broadcast: '📣' };
+  const typeIcon = { booking: '📅', cancellation: '❌', message: '📣', enquiry: '💬', dm: '💬', follow: '👤', event: '🎉', post: '📝', comment: '💬', broadcast: '📣', run_together: '🏃', plan_invite: '🏃' };
+  // Notifications that need an answer open the page where it's given.
+  const typeLink = { run_together: '/running', plan_invite: '/running' };
   const timeAgo = (date) => {
     const mins = Math.floor((Date.now() - new Date(date)) / 60000);
     if (mins < 1) return 'just now';
@@ -131,7 +133,9 @@ function NotificationBell() {
                 <div className="flex items-start gap-2">
                   <span className="text-lg flex-shrink-0">{typeIcon[n.type] || '🔔'}</span>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-ink-800 truncate">{n.title}</p>
+                    {typeLink[n.type]
+                      ? <Link to={typeLink[n.type]} onClick={() => setOpen(false)} className="block text-sm font-semibold text-ink-800 hover:underline">{n.title}</Link>
+                      : <p className="text-sm font-semibold text-ink-800 truncate">{n.title}</p>}
                     <p className="text-xs text-ink-500 mt-0.5 line-clamp-2">{n.body}</p>
                     <p className="text-xs text-ink-300 mt-1">{timeAgo(n.created_at)}</p>
                   </div>

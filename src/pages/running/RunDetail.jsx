@@ -4,9 +4,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Trash2, Watch, Map as MapIcon, Loader2 } from 'lucide-react';
+import { Pencil, Trash2, Watch, Map as MapIcon, Loader2 } from 'lucide-react';
 import authFetch from '../../utils/authFetch';
 import RunMap from '../../components/running/RunMap';
+import EditRun from '../../components/running/EditRun';
+import RunTogether from '../../components/running/RunTogether';
 import StreamChart from '../../components/running/StreamChart';
 import { formatClock, formatDistance, formatDuration, formatPace, formatPacePerKm, toUnit } from '../../utils/runFormat';
 import { computeSplits, distanceAxis, paceSeries, smooth } from '../../utils/runStreams';
@@ -39,6 +41,7 @@ export default function RunDetail() {
   const [run, setRun] = useState(null);
   const [state, setState] = useState('loading');
   const [hover, setHover] = useState(null);
+  const [editing, setEditing] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -170,6 +173,11 @@ export default function RunDetail() {
               {savingRoute ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <MapIcon className="w-4 h-4" aria-hidden="true" />} {t('running.run.saveRoute')}
             </button>
           ) : null}
+          {!run.details && !editing && (
+            <button type="button" onClick={() => setEditing(true)} className={outlineBtn}>
+              <Pencil className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> {t('running.together.editRun')}
+            </button>
+          )}
           <button type="button" onClick={remove} className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-bold text-ink-600 hover:text-red-700 hover:bg-red-50">
             <Trash2 className="w-4 h-4" aria-hidden="true" /> {t('running.delete')}
           </button>
@@ -186,8 +194,11 @@ export default function RunDetail() {
           {s.avg_hr ? <Big label={t('running.run.avgHr')} value={`${s.avg_hr}`} /> : null}
           {s.calories ? <Big label={t('running.run.calories')} value={`${s.calories}`} /> : null}
         </div>
+        {editing && <EditRun run={run} unit={unit} onClose={() => setEditing(false)} onSaved={(a) => { setRun(a); setEditing(false); refresh?.(); }} />}
         {run.notes && <p dir="auto" className="mt-5 max-w-prose text-ink-700 whitespace-pre-wrap">{run.notes}</p>}
       </Card>
+
+      <RunTogether key={run.id} runId={run.id} unit={unit} />
 
       {run.geometry?.length >= 2 && (
         <Card className="!p-1.5 !border-ink-900">

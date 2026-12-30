@@ -4,7 +4,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, Download, Ellipsis, Pencil, Plus, Trash2, Upload } from 'lucide-react';
+import { ChevronDown, Download, Ellipsis, LogOut, Pencil, Plus, Trash2, Upload, Users } from 'lucide-react';
 import authFetch from '../../utils/authFetch';
 import { browserTz, formatDistance } from '../../utils/runFormat';
 import {
@@ -14,7 +14,7 @@ import {
 import { Button, EmptyState, Tag } from '../../components/ui';
 import { Panel, outlineBtn } from '../../components/running/RunUi';
 import PlanWeek from '../../components/running/PlanWeek';
-import { ImportDialog, NewPlanDialog, UsualDays } from '../../components/running/PlanDialogs';
+import { ImportDialog, NewPlanDialog, PeopleDialog, UsualDays } from '../../components/running/PlanDialogs';
 import { RunArt } from '../home/Illustrations';
 
 const api = `${import.meta.env.VITE_API_URL}/running/plans`;
@@ -28,7 +28,7 @@ async function call(path, method = 'GET', body) {
     ...(body && !file ? { headers: { 'Content-Type': 'application/json' } } : {}),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(data.error || 'Failed'), { code: data.code, status: res.status });
+  if (!res.ok) throw Object.assign(new Error(data.error || 'Failed'), { code: res.status === 429 ? 'limit' : data.code, status: res.status });
   return data;
 }
 
@@ -128,6 +128,14 @@ export default function Plan() {
     return () => { live = false; };
   }, [t]);
 
+  // An invitation just accepted: the list doesn't have that plan yet.
+  const tried = useRef(null);
+  useEffect(() => {
+    if (!list || !wanted || tried.current === wanted || list.plans.some(p => p.id === wanted)) return;
+    tried.current = wanted;
+    call('').then(setList).catch(() => {});
+  }, [list, wanted]);
+
   const id = list && (list.plans.some(p => p.id === wanted) ? wanted : list.main_id);
   useEffect(() => {
     if (!id || loadedId.current === id) return undefined;
@@ -159,6 +167,22 @@ export default function Plan() {
   };
   const tick = (s, done) => patch(s, { done });
   const unlink = async (s) => { if (await patch(s, { unlink: s.result.run.id })) say(t('running.plan.unlinked')); };
+
+  // ---------- a shared plan ----------
+  const saveMine = async (s, mine) => { if (await patch(s, { mine })) { setOpenSession(null); say(t('running.plan.savedShort')); } };
+  const invitePerson = async (p) => { setPlan((await call(`/${plan.id}/people?${tz()}`, 'POST', { user_id: p.id })).plan); };
+  const removePerson = async (p) => {
+    try { setPlan((await call(`/${plan.id}/people/${p.id}?${tz()}`, 'DELETE')).plan); } catch (e) { explain(e); }
+  };
+  const leave = async () => {
+    if (!confirm(t('running.together.leavePlanConfirm', { name: plan.name }))) return;
+    try {
+      await call(`/${plan.id}/people/${localStorage.getItem('userId')}`, 'DELETE');
+      loadedId.current = null; setPlan(null);
+      await reloadList();
+      setParams({}, { replace: true });
+    } catch (e) { explain(e); }
+  };
 
   // ---------- one session, edited in place ----------
   const saveWeeks = async (weeks, days = plan.days, rev = plan.rev) => {
@@ -312,7 +336,8 @@ export default function Plan() {
       <input ref={fileRef} type="file" accept=".xlsx,.csv" className="hidden" onChange={readFile} aria-label={t('running.plan.importExcel')} />
       {dialog === 'new' && <NewPlanDialog locale={locale} onClose={() => setDialog(null)} onImport={pickFile}
         onCreate={(d) => { setDialog(null); setError(null); setOpenWeeks(new Set([0])); setShowAll(false); setDraft(d); }} />}
-      {dialog?.drafts && <ImportDialog drafts={dialog.drafts} current={plan} locale={locale} onSave={saveImport} onClose={() => setDialog(null)} />}
+      {dialog?.drafts && <ImportDialog drafts={dialog.drafts} current={plan?.owned === false ? null : plan} locale={locale} onSave={saveImport} onClose={() => setDialog(null)} />}
+      {dialog === 'people' && plan && <PeopleDialog plan={plan} onInvite={invitePerson} onRemove={removePerson} onClose={() => setDialog(null)} />}
       {error && (
         <div role="alert" className="rounded-2xl border-2 border-red-200 bg-red-100 p-3.5 text-sm font-medium text-red-700">
           {error.text}
@@ -348,6 +373,7 @@ export default function Plan() {
 
   const total = p.weeks.length;
   const main = p.id === list?.main_id;
+  const owned = p.owned !== false, people = p.people || [];
   const from = Math.min(Math.max(now, 0), total - 1);
   const visible = p.weeks.map((_, i) => i).filter(i => showAll || i === from || (editing && openWeeks.has(i)));
   const race = p.weeks.map((w, i) => ({ i, s: w.sessions.find(s => s.type === 'race') })).filter(x => x.s).pop();
@@ -368,7 +394,7 @@ export default function Plan() {
                 <Menu align="start" triggerClass="flex min-h-11 items-center gap-1.5 text-start" trigger={<><bdi className="break-words">{p.name}</bdi> <ChevronDown className="h-5 w-5 shrink-0" aria-hidden="true" /></>}>
                   {list.plans.map(x => (
                     <button key={x.id} type="button" className={itemCls} aria-current={x.id === p.id || undefined} onClick={() => select(x.id)}>
-                      <bdi className="min-w-0 flex-1 truncate">{x.name}</bdi>{x.id === list.main_id && <Tag>{t('running.plan.main')}</Tag>}
+                      <span className="min-w-0 flex-1 truncate"><bdi>{x.name}</bdi>{x.shared_by && <span className="block text-xs font-normal text-ink-600">{t('running.together.sharedBy', { name: x.shared_by })}</span>}</span>{x.id === list.main_id && <Tag>{t('running.plan.main')}</Tag>}
                     </button>
                   ))}
                   <button type="button" className={`${itemCls} border-t border-ink-100`} onClick={() => setDialog('new')}><Plus className="h-4 w-4" aria-hidden="true" /> {t('running.plan.new')}</button>
@@ -380,16 +406,25 @@ export default function Plan() {
             <>
               {!main && <button type="button" onClick={makeMain} className={`${outlineBtn} min-h-11`}>{t('running.plan.makeMain')}</button>}
               <Menu label={t('running.plan.options')} trigger={<Ellipsis className="h-5 w-5" aria-hidden="true" />} triggerClass={`${outlineBtn} h-11 w-11 !px-0`}>
-                <button type="button" className={itemCls} onClick={startEdit}><Pencil className="h-4 w-4" aria-hidden="true" /> {t('running.plan.editWhole')}</button>
+                {owned && <button type="button" className={itemCls} onClick={startEdit}><Pencil className="h-4 w-4" aria-hidden="true" /> {t('running.plan.editWhole')}</button>}
+                <button type="button" className={itemCls} onClick={() => setDialog('people')}><Users className="h-4 w-4" aria-hidden="true" /> {t('running.together.planTitle')}</button>
                 <button type="button" className={itemCls} onClick={() => setDialog('new')}><Plus className="h-4 w-4" aria-hidden="true" /> {t('running.plan.new')}</button>
                 <button type="button" className={itemCls} onClick={pickFile}><Upload className="h-4 w-4" aria-hidden="true" /> {t('running.plan.importExcel')}</button>
                 <button type="button" className={itemCls} onClick={exportFile}><Download className="h-4 w-4" aria-hidden="true" /> {t('running.plan.exportExcel')}</button>
-                <button type="button" className={`${itemCls} border-t border-ink-100`} onClick={remove}><Trash2 className="h-4 w-4" aria-hidden="true" /> {t('running.plan.delete')}</button>
+                {owned
+                  ? <button type="button" className={`${itemCls} border-t border-ink-100`} onClick={remove}><Trash2 className="h-4 w-4" aria-hidden="true" /> {t('running.plan.delete')}</button>
+                  : <button type="button" className={`${itemCls} border-t border-ink-100`} onClick={leave}><LogOut className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" /> {t('running.together.leavePlan')}</button>}
               </Menu>
             </>
           )}
         </div>
         <p className="mt-1 text-ink-600">{summary}</p>
+        {!editing && (
+          <button type="button" onClick={() => setDialog('people')} className="inline-flex min-h-11 max-w-full items-center gap-1.5 text-start text-sm font-bold text-brand-700 hover:underline dark:text-brand-300">
+            <Users className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <bdi className="min-w-0 truncate">{people.length ? t('running.together.with', { names: people.map(x => (x.status === 'pending' ? `${x.name} (${t('running.together.waiting')})` : x.name)).join(', ') }) : t('running.together.planTitle')}</bdi>
+          </button>
+        )}
       </header>
 
       {editing ? (
@@ -422,11 +457,11 @@ export default function Plan() {
         {visible.map(i => (
           <PlanWeek key={i} plan={p} index={i} isNow={i === now} past={i < now} unit={unit} locale={locale}
             open={openWeeks.has(i)} onToggle={() => toggleWeek(i)} openSession={openSession}
-            onOpenSession={sid => setOpenSession(o => (o === sid ? null : sid))} onTick={tick} onUnlink={unlink} onSave={saveSession} onRemove={removeSession} busy={busy === 'tick'} edit={edit} />
+            onOpenSession={sid => setOpenSession(o => (o === sid ? null : sid))} onTick={tick} onUnlink={unlink} onSave={saveSession} onRemove={removeSession} onMine={saveMine} busy={busy === 'tick'} edit={edit} />
         ))}
       </div>
       <div className="flex flex-wrap gap-x-6">
-        {!editing && showAll && (
+        {!editing && owned && showAll && (
           <button type="button" onClick={startEdit} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand-700 hover:underline dark:text-brand-300">
             <Pencil className="h-4 w-4" aria-hidden="true" /> {t('running.plan.editWhole')}
           </button>
