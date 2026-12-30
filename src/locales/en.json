@@ -753,6 +753,162 @@
       "savedShort": "Saved",
       "editWhole": "Edit whole plan",
       "showThisWeek": "Show only this week"
+    },
+    "together": {
+      "title": "Ran with",
+      "add": "Add someone",
+      "invite": "Invite",
+      "waiting": "waiting for a yes",
+      "uncheck": "Take {{name}} off this run",
+      "leave": "I wasn't on this run",
+      "leaveConfirm": "Take yourself off this shared run? Your own run stays, and they can't add you to it again.",
+      "whatShows": "People on the run see each other's name, distance and time for it. Never the map, notes or other runs.",
+      "searchHint": "Search for a member by name.",
+      "editRun": "Edit distance or time",
+      "invites": "Invitations",
+      "runInvite": "{{name}} says you ran together",
+      "planInvite": "{{name}} invited you to a training plan",
+      "yesRun": "Yes, we ran together",
+      "yesPlan": "Join the plan",
+      "no": "No, thanks",
+      "yourRun": "Which run was it?",
+      "copy": "Not logged yet: add a copy of theirs",
+      "copyHint": "We'll add this run to yours. You can change the distance and time after.",
+      "planShows": "Everyone on the plan sees who did each session and any distance they changed. Never each other's runs. Only the person who made the plan can change it for everyone.",
+      "planTitle": "Train together",
+      "uncheckPlan": "Take {{name}} off this plan",
+      "owner": "made the plan",
+      "close": "Close",
+      "with": "With {{names}}",
+      "sharedBy": "Shared by {{name}}",
+      "leavePlan": "Leave this plan",
+      "leavePlanConfirm": "Leave \"{{name}}\"? Your ticks on it go away; your runs stay. They can't invite you to it again.",
+      "mineHint": "This changes the session only for you.",
+      "skip": "Skip this one",
+      "skipped": "skipping",
+      "asPlanned": "Back to the plan",
+      "onlyMine": "Change it only for me",
+      "errors": {
+        "declined": "They chose not to be on this one.",
+        "already": "They're already invited.",
+        "full": "There's no room for more people here.",
+        "limit": "That's a lot of invitations. Try again in an hour.",
+        "taken": "That run is already shared with other people.",
+        "gone": "This invitation is no longer there.",
+        "failed": "That didn't work. Try again."
+      }
+    },
+    "wrapped": {
+      "banner": "Your {{year}} in running, as a video for your story",
+      "title": "Your {{year}} in running",
+      "soFar": "{{year}} isn't over. New runs are added when you open this page.",
+      "aria": "A video of your year in running, {{year}}. {{count}} runs.",
+      "play": "Play",
+      "pause": "Pause",
+      "position": "Position in the video",
+      "make": "Make the video",
+      "making": "Making the video, {{pct}}%",
+      "ready": "Your video is ready.",
+      "share": "Share",
+      "download": "Download",
+      "music": "It has no sound. Add music in Instagram.",
+      "unsupported": "This browser can't make the video. Open this page in an up to date Chrome or Safari.",
+      "failed": "The video didn't work out. Try again.",
+      "colours": "Colours",
+      "looks": {
+        "dawn": "Dawn",
+        "night": "Night",
+        "track": "Track"
+      },
+      "scenesTitle": "What's in it",
+      "scenes": {
+        "distance": "Total distance",
+        "months": "Month by month",
+        "longest": "Longest run",
+        "bests": "Best times",
+        "rhythm": "Usual day and hour",
+        "days": "Every day of the year",
+        "climb": "Climbing",
+        "together": "Runs with others"
+      },
+      "empty": "No runs in {{year}} yet",
+      "missing": "There's no video for {{year}}",
+      "error": "We couldn't load your year. Try refreshing.",
+      "claude": {
+        "title": "Let your Claude write it",
+        "body": "Open it in your own Claude, on your own plan. It writes the lines and picks the colours. Then paste its answer here. FitFlex never gets access to your Claude account.",
+        "open": "Open in Claude",
+        "copy": "Copy the request",
+        "copied": "Copied. Paste it into Claude.",
+        "copyFailed": "Couldn't copy. Open the request below and copy it from there.",
+        "see": "See exactly what Claude gets",
+        "paste": "Claude's answer",
+        "use": "Use it",
+        "used": "Done. The video has its new lines.",
+        "unreadable": "We couldn't read that. Copy Claude's whole answer and try again.",
+        "someDropped_one": "Done, except for one line that was too long or had a number in it.",
+        "someDropped_other": "Done, except for {{count}} lines that were too long or had a number in them.",
+        "reset": "Back to the original lines"
+      },
+      "video": {
+        "unit_km": "kilometres",
+        "unit_mi": "miles",
+        "open": {
+          "label": "My year in running",
+          "line": "One run at a time."
+        },
+        "distance": {
+          "label": "{{unit}} this year",
+          "fact_one": "About {{count}} marathon",
+          "fact_other": "About {{count}} marathons",
+          "line": "My shoes would like a word."
+        },
+        "months": {
+          "label": "was my biggest month: {{distance}}",
+          "line": "No idea what got into me."
+        },
+        "longest": {
+          "label": "{{unit}}, my longest run",
+          "line": "I talked about it for a week."
+        },
+        "bests": {
+          "value": "Best times",
+          "line": "Worth the sore legs.",
+          "5k": "5K",
+          "10k": "10K",
+          "hm": "Half marathon",
+          "fm": "Marathon"
+        },
+        "rhythm": {
+          "label": "is my running day",
+          "fact": "Usually around {{time}}",
+          "line": "Don't call. I'm out."
+        },
+        "days": {
+          "label": "days with a run",
+          "fact_one": "{{count}} week in a row",
+          "fact_other": "{{count}} weeks in a row with a run",
+          "line": "Every big dot is one of them."
+        },
+        "climb": {
+          "label": "metres of climbing",
+          "labelFeet": "feet of climbing",
+          "line": "I blame the hills."
+        },
+        "together": {
+          "label_one": "run with company",
+          "label_other": "runs with company",
+          "fact": "Most often with {{name}}",
+          "line": "It goes faster when you talk."
+        },
+        "close": {
+          "value": "See you in {{next}}",
+          "line": "Same shoes. Maybe new ones.",
+          "runs": "runs",
+          "hours": "hours",
+          "days": "days"
+        }
+      }
     }
   },
   "messages": {

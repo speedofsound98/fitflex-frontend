@@ -2,7 +2,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Footprints, TrendingUp, Trophy, Gauge, Calendar, Target, Trash2, Pencil, Check, X } from 'lucide-react';
+import { Clapperboard, Footprints, TrendingUp, Trophy, Gauge, Calendar, Target, Trash2, Pencil, Check, X } from 'lucide-react';
+import { yearInSeason } from '../../wrapped/years';
+import { localToday } from '../../utils/trainingPlan';
 import PlanNext from '../../components/running/PlanNext';
 import authFetch from '../../utils/authFetch';
 import WeeklyMileageChart from '../../components/running/WeeklyMileageChart';
@@ -125,10 +127,16 @@ export default function Progress() {
   const goalKm = prefs.weekly_goal_km;
   const goalPct = goalKm ? Math.min(100, (wk.distance_m / (goalKm * 1000)) * 100) : null;
   const tot = stats.totals;
+  const wrapped = tot.all.runs > 0 && yearInSeason(localToday());
 
   return (
     <div className="space-y-6">
       <PlanNext unit={unit} always className="rounded-2xl border-2 border-ink-900 bg-surface px-5 py-3" />
+      {wrapped && (
+        <Link to={`/running/wrapped/${wrapped}`} className="pop-card flex min-h-14 items-center gap-3 rounded-2xl px-5 py-3 font-bold" style={{ background: RUN.bg, color: RUN.fg }}>
+          <Clapperboard className="h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" /> {t('running.wrapped.banner', { year: wrapped })}
+        </Link>
+      )}
       <div className="grid gap-6 lg:grid-cols-3">
         {/* This week: the headline */}
         <Panel className="lg:col-span-1">

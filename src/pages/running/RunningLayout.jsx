@@ -9,6 +9,7 @@ import Navbar from '../../components/NavBar';
 import authFetch from '../../utils/authFetch';
 import usePageTitle from '../../hooks/usePageTitle';
 import { RunArt } from '../home/Illustrations';
+import Invites from '../../components/running/Invites';
 import { RUN } from '../../components/running/RunUi';
 import { browserTz } from '../../utils/runFormat';
 
@@ -106,6 +107,8 @@ export default function RunningLayout() {
         </nav>
 
         {error && <div role="alert" className="mb-6 p-3.5 rounded-2xl text-sm font-medium bg-red-100 text-red-700 border-2 border-red-200">{error}</div>}
+
+        <Invites unit={prefs.unit} onChange={refresh} />
 
         <Outlet context={{ stats, prefs, refresh, savePrefs, version }} />
       </div>

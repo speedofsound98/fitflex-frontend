@@ -42,8 +42,10 @@ export const sessionDate = (plan, i, s) => addDays(plan.start_date, i * 7 + posi
 export const inDayOrder = (plan, week) => [...week.sessions].sort((a, b) => position(plan, a) - position(plan, b));
 
 const sum = (list, f) => Math.round(list.reduce((n, x) => n + (f(x) || 0), 0) * 100) / 100;
-export const plannedKm = (week) => sum(week.sessions, s => s.km);
-export const doneKm = (week) => sum(week.sessions, s => (s.result?.run ? s.result.run.distance_m / 1000 : s.result && s.km));
+// On a shared plan `mine` is my own version of a session: another amount, or skipped.
+export const asMine = (s) => (!s.mine ? s : s.mine.skip ? { ...s, km: null, min: null, skipped: true } : { ...s, km: s.mine.km, min: s.mine.min });
+export const plannedKm = (week) => sum(week.sessions, s => asMine(s).km);
+export const doneKm = (week) => sum(week.sessions, s => (s.result?.run ? s.result.run.distance_m / 1000 : s.result && asMine(s).km));
 
 let n = 0;
 export const newSessionId = () => `n${Date.now().toString(36)}${(n++).toString(36)}`;
@@ -65,7 +67,7 @@ export const inputToKm = (v, unit) => {
 
 // The next session still to do, today or later.
 export function nextSession(plan, today = localToday()) {
-  return plan.weeks.flatMap(w => w.sessions).filter(s => !s.result && s.date >= today)
+  return plan.weeks.flatMap(w => w.sessions).map(asMine).filter(s => !s.result && !s.skipped && s.date >= today)
     .sort((a, b) => a.date.localeCompare(b.date))[0] || null;
 }
 

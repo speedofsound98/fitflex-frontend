@@ -111,6 +111,14 @@ Replaces the old spreadsheet page; `/training-plan` redirects here. The backend'
 - **Spreadsheets only in and out:** `training-plan-excel.js` (backend) reads "Run 1 km / type" columns, weekday columns, and our own export (one row per session). Nothing is saved until the member has checked the draft. `.xlsx` and `.csv`, 2 MB.
 - **API:** listed at the top of `training-plan.js`. Saving needs the `rev` the plan was loaded with; an older one gets a 409.
 
+## Together: shared runs and plans
+- **Ran with** (a run's page): invite someone, they say yes and pick which of their runs it was, or get a copy they can correct. Everyone keeps their own run, so distances can differ. Untick a name to take them off. A no is final.
+- **Shared plan** (Plan → Train together): the owner invites. Only the owner changes the plan for everyone. Each member ticks their own sessions and can change the amount or skip one just for themselves.
+- Invitations wait at the top of every Running page, and the bell links there.
+
+## Wrapped (`/running/wrapped/<year>`)
+The year as a story video. How to change it, and what to do for 2027: `src/wrapped/README.md`.
+
 ## Out of scope for now
 Social features (kudos, segments, leaderboards), live GPS recording.
 

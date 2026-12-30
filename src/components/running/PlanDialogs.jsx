@@ -3,6 +3,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addDays, dayName, emptyWeek, fieldCls, localToday, shortDate, snapStart } from '../../utils/trainingPlan';
 import { Button } from '../ui';
+import { Check } from 'lucide-react';
+import PeoplePicker from './PeoplePicker';
 import { outlineBtn } from './RunUi';
 
 const labelCls = 'block text-sm font-semibold text-ink-700';
@@ -37,6 +39,37 @@ function StartDate({ value, onChange, locale }) {
       <input type="date" required min="2000-01-01" max="2099-12-31" value={value} onChange={e => onChange(e.target.value)} className={`${fieldCls} mt-1 font-normal`} />
       {start && start !== value && <span className="mt-1 block font-normal text-ink-600">{t('running.plan.snapped', { date: shortDate(start, locale) })}</span>}
     </label>
+  );
+}
+
+// Who trains on the plan. The owner invites and unticks; everyone else sees who's in.
+export function PeopleDialog({ plan, onInvite, onRemove, onClose }) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const owned = plan.owned !== false;
+  const remove = async (p) => { setBusy(true); await onRemove(p); setBusy(false); };
+  return (
+    <Dialog title={t('running.together.planTitle')} onClose={onClose}>
+      {plan.people.length > 0 && (
+        <ul className="mb-4 divide-y divide-ink-100">
+          {plan.people.map(p => (
+            <li key={p.id} className="flex min-h-12 items-center gap-3">
+              {owned && (
+                <button type="button" role="checkbox" aria-checked="true" disabled={busy} onClick={() => remove(p)}
+                  aria-label={t('running.together.uncheckPlan', { name: p.name })} title={t('running.together.uncheckPlan', { name: p.name })} className="-ms-2.5 grid h-11 w-11 shrink-0 place-items-center">
+                  <span className={`grid h-6 w-6 place-items-center rounded-md border-2 ${p.status === 'accepted' ? 'border-ink-900 bg-ink-900 text-cream' : 'border-dashed border-ink-400 text-ink-600'}`}><Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" /></span>
+                </button>
+              )}
+              <span className="min-w-0 flex-1 truncate font-bold text-ink-900"><bdi>{p.name}</bdi></span>
+              <span className="shrink-0 text-sm text-ink-600">{p.owner ? t('running.together.owner') : p.status === 'pending' ? t('running.together.waiting') : ''}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {owned && <PeoplePicker taken={plan.people.map(p => p.id)} onPick={onInvite} />}
+      <p className="mt-3 text-xs text-ink-500">{t('running.together.planShows')}</p>
+      <div className="mt-4 flex justify-end"><button type="button" onClick={onClose} className={`${outlineBtn} min-h-11`}>{t('running.together.close')}</button></div>
+    </Dialog>
   );
 }
 

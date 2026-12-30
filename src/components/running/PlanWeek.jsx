@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Check, ChevronDown, Minus, Pencil, Plus, X } from 'lucide-react';
 import { formatDistance } from '../../utils/runFormat';
 import {
-  OTHER_TYPES, RUN_TYPES, TYPE_TONE, dayName, dayOf, doneKm, emptySession, fieldCls, inDayOrder, inputToKm, isException, isRun,
+  OTHER_TYPES, RUN_TYPES, TYPE_TONE, asMine, dayName, dayOf, doneKm, emptySession, fieldCls, inDayOrder, inputToKm, isException, isRun,
   kmToInput, localToday, phaseKey, phaseLabel, plannedKm, sessionDate, shortDate, weekStart, weekdayOf,
 } from '../../utils/trainingPlan';
 import { Button, Tag } from '../ui';
@@ -41,41 +41,98 @@ function SessionEditor({ plan, session, unit, locale, busy, onSave, onRemove, on
   );
 }
 
-function SessionRow({ plan, index, session: s, unit, locale, open, onOpen, onTick, onUnlink, onSave, onRemove, busy }) {
+// My own version of a shared session. The plan and everyone else's stay as they are.
+function MineEditor({ session: s, unit, busy, onMine, onClose, children }) {
   const { t } = useTranslation();
+  const m = asMine(s);
+  const byKm = isRun(s.type) && (!!m.km || !m.min) && !(s.min && !s.km && !m.km);
+  const [amount, setAmount] = useState(byKm ? kmToInput(m.km ?? s.km, unit) : m.min || s.min || '');
+  const save = (e) => {
+    e.preventDefault();
+    const km = byKm ? inputToKm(amount, unit) : null, min = byKm ? null : Math.min(1440, Math.round(Number(amount) || 0)) || null;
+    if (!km && !min) return;
+    onMine(s, km === s.km && min === s.min ? null : { km, min });
+  };
+  return (
+    <form className="pb-4" onSubmit={save}>
+      {s.note && <p dir="auto" className="pb-2 text-sm text-ink-700">{s.note}</p>}
+      <p className="pb-2 text-sm text-ink-600">{t('running.together.mineHint')}</p>
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="w-28 text-xs font-semibold text-ink-600">{byKm ? `${t('running.distance')} (${unit})` : `${t('running.time')} (${t('running.plan.min')})`}
+          <input type="number" inputMode="decimal" min="0" step="any" value={amount} onChange={e => setAmount(e.target.value)} className={`${fieldCls} mt-1 font-normal tabular-nums`} />
+        </label>
+        <Button type="submit" size="sm" className="min-h-11" disabled={busy}>{t('common.save')}</Button>
+        <button type="button" onClick={onClose} className={`${outlineBtn} min-h-11`}>{t('common.cancel')}</button>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-5 pt-1">
+        {!m.skipped && <button type="button" disabled={busy} onClick={() => onMine(s, { skip: true })} className={`${linkCls} !text-ink-600`}>{t('running.together.skip')}</button>}
+        {s.mine && <button type="button" disabled={busy} onClick={() => onMine(s, null)} className={`${linkCls} !text-ink-600`}>{t('running.together.asPlanned')}</button>}
+      </div>
+      {children}
+    </form>
+  );
+}
+
+// How the others are doing with this session: a tick, their own amount, or skipping.
+function Others({ session: s, people, unit }) {
+  const { t } = useTranslation();
+  const news = (s.others || []).filter(o => o.done || o.mine).map(o => ({ ...o, name: people.find(p => p.id === o.id)?.name }));
+  if (!news.length) return null;
+  return (
+    <ul className="-mt-1.5 flex flex-wrap gap-x-4 pb-2.5 ps-9 text-xs text-ink-600">
+      {news.map(o => (
+        <li key={o.id} className="inline-flex items-center gap-1">
+          {o.done && <Check className="h-3.5 w-3.5 text-ink-900" strokeWidth={3} aria-label={t('running.plan.done')} />}
+          <bdi>{o.name}</bdi>
+          {o.mine && (o.mine.skip ? <span>({t('running.together.skipped')})</span> : <Amount session={o.mine} unit={unit} />)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function SessionRow({ plan, index, session: s, unit, locale, open, onOpen, onTick, onUnlink, onSave, onRemove, onMine, busy }) {
+  const { t } = useTranslation();
+  const [justMe, setJustMe] = useState(false);
+  const owned = plan.owned !== false, shared = !owned || plan.people?.some(p => p.status === 'accepted');
+  const m = asMine(s);
   const past = sessionDate(plan, index, s) < localToday();
-  const status = s.result ? 'done' : past ? 'missed' : 'planned';
+  const status = s.result ? 'done' : m.skipped ? 'skipped' : past ? 'missed' : 'planned';
   const run = s.result?.run;
   const type = t(`running.plan.types.${s.type}`);
-  const canSuggest = !s.result && !past && isRun(s.type) && s.km >= 1 && s.km <= 50;
+  const canSuggest = !s.result && !past && isRun(s.type) && m.km >= 1 && m.km <= 50;
+  const Editor = !owned || (shared && justMe) ? MineEditor : SessionEditor;
+  const close = () => { setJustMe(false); onOpen(); };
   return (
     <li className="border-t border-ink-100">
       <div className="flex items-center">
         <button type="button" onClick={() => (run ? onUnlink(s) : onTick(s, !s.result))} disabled={busy} aria-pressed={!!s.result}
-          aria-label={`${type}, ${t(`running.plan.${status}`)}. ${t(run ? 'running.plan.unlink' : s.result ? 'running.plan.markNotDone' : 'running.plan.markDone')}`}
+          aria-label={`${type}, ${t(status === 'skipped' ? 'running.together.skipped' : `running.plan.${status}`)}. ${t(run ? 'running.plan.unlink' : s.result ? 'running.plan.markNotDone' : 'running.plan.markDone')}`}
           className="group -ms-2.5 grid h-14 w-11 shrink-0 place-items-center">
           <span className={`grid h-6 w-6 place-items-center rounded-full border-2 transition-colors ${s.result ? 'border-ink-900 bg-ink-900 text-cream' : 'border-ink-300 text-ink-500 group-hover:border-ink-900'}`}>
             {s.result ? <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" /> : past ? <Minus className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" /> : null}
           </span>
         </button>
-        <button type="button" onClick={onOpen} aria-expanded={open} className="group flex min-h-14 min-w-0 flex-1 items-center gap-3 text-start">
+        <button type="button" onClick={close} aria-expanded={open} className="group flex min-h-14 min-w-0 flex-1 items-center gap-3 text-start">
           <span className="w-11 shrink-0 text-sm font-semibold text-ink-900">{dayName(dayOf(plan, s), locale)}</span>
           <Tag tone={TYPE_TONE[s.type] || 'cream'} className="shrink-0">{type}</Tag>
-          <span className="ms-auto shrink-0 font-bold tabular-nums text-ink-900"><Amount session={s} unit={unit} /></span>
+          <span className={`ms-auto shrink-0 tabular-nums ${m.skipped ? 'text-sm text-ink-600' : 'font-bold text-ink-900'}`}>{m.skipped ? t('running.together.skipped') : <Amount session={m} unit={unit} />}</span>
           <span className="sr-only">{t('running.plan.edit')}</span>
           <Pencil className="h-4 w-4 shrink-0 text-ink-500 group-hover:text-ink-900" strokeWidth={1.75} aria-hidden="true" />
         </button>
       </div>
+      <Others session={s} people={plan.people || []} unit={unit} />
       {open && (
-        <SessionEditor plan={plan} session={s} unit={unit} locale={locale} busy={busy} onSave={onSave} onRemove={() => onRemove(s)} onClose={onOpen}>
+        <Editor plan={plan} session={s} unit={unit} locale={locale} busy={busy} onSave={onSave} onMine={onMine} onRemove={() => onRemove(s)} onClose={close}>
+          {owned && shared && !justMe && <button type="button" onClick={() => setJustMe(true)} className={linkCls}>{t('running.together.onlyMine')}</button>}
           {(run || canSuggest) && (
             <div className="flex flex-wrap items-center gap-x-5 pt-2 text-sm">
               {run && <Link to={`/running/runs/${run.id}`} className={linkCls}>{t('running.plan.matched', { distance: formatDistance(run.distance_m, unit, { digits: 1 }) })}</Link>}
               {run && <button type="button" onClick={() => onUnlink(s)} disabled={busy} className={`${linkCls} !text-ink-600`}>{t('running.plan.unlink')}</button>}
-              {canSuggest && <Link to={`/running/routes/new?suggest=1&km=${s.km}`} className={linkCls}>{t('running.plan.suggest')}</Link>}
+              {canSuggest && <Link to={`/running/routes/new?suggest=1&km=${m.km}`} className={linkCls}>{t('running.plan.suggest')}</Link>}
             </div>
           )}
-        </SessionEditor>
+        </Editor>
       )}
     </li>
   );
@@ -129,7 +186,7 @@ function SessionFields({ plan, session: s, unit, locale, onChange, onDay, onRemo
   );
 }
 
-export default function PlanWeek({ plan, index, isNow, past, unit, locale, open, onToggle, openSession, onOpenSession, onTick, onUnlink, onSave, onRemove, busy, edit }) {
+export default function PlanWeek({ plan, index, isNow, past, unit, locale, open, onToggle, openSession, onOpenSession, onTick, onUnlink, onSave, onRemove, onMine, busy, edit }) {
   const { t } = useTranslation();
   const [adding, setAdding] = useState(null);       // a new session until it's saved
   const week = plan.weeks[index];
@@ -158,7 +215,7 @@ export default function PlanWeek({ plan, index, isNow, past, unit, locale, open,
             {inDayOrder(plan, week).map(s => (
               <SessionRow key={s.id} plan={plan} index={index} session={s} unit={unit} locale={locale} busy={busy}
                 open={openSession === s.id} onOpen={() => onOpenSession(s.id)} onTick={onTick} onUnlink={onUnlink}
-                onSave={d => onSave(index, d)} onRemove={x => onRemove(index, x)} />
+                onSave={d => onSave(index, d)} onRemove={x => onRemove(index, x)} onMine={onMine} />
             ))}
           </ul>
           <div className="border-t border-ink-100">
@@ -167,7 +224,7 @@ export default function PlanWeek({ plan, index, isNow, past, unit, locale, open,
                 <SessionEditor plan={plan} session={adding} unit={unit} locale={locale} busy={busy} onClose={() => setAdding(null)}
                   onSave={async (d) => { if (await onSave(index, d)) setAdding(null); }} />
               </div>
-            ) : week.sessions.length < 21 && (
+            ) : plan.owned !== false && week.sessions.length < 21 && (
               <button type="button" className={linkCls} onClick={() => setAdding(emptySession({ day: isNow ? weekdayOf(localToday()) : weekdayOf(plan.start_date) }))}>
                 <Plus className="h-4 w-4" aria-hidden="true" /> {t('running.plan.addSession')}
               </button>
